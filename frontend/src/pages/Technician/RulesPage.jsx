@@ -1,0 +1,7 @@
+import { CaretRight, ListChecks, ShieldCheck } from "./phosphorShim";
+import { validationRules } from "./data";
+import { Badge, PageHeader } from "./components/UI";
+
+export default function RulesPage() {
+  return <><PageHeader eyebrow="VALIDATION ENGINE · RULESET V1" title="Catalogue des règles" subtitle="Les règles vérifient la qualité de la donnée ; elles ne calculent pas l’état métier du Twin." actions={<button className="btn primary"><ListChecks/> Nouvelle règle</button>}/><section className="panel"><div className="panel-head"><div><span className="section-kicker">RÈGLES DÉTERMINISTES</span><span className="muted-count">7 règles</span></div><div className="filters"><button className="filter active">Toutes</button><button className="filter">Qualité</button><button className="filter">Physiques</button><button className="filter">Temporelles</button></div></div><table><thead><tr><th>Règle</th><th>Champ concerné</th><th>Condition</th><th>Sévérité</th><th>Famille</th><th/></tr></thead><tbody>{validationRules.map((r)=><tr key={r[0]}><td><div className="rule-name"><span className={r[3] === "Avertissement" ? "warning":""}><ShieldCheck/></span><strong>{r[0]}</strong></div></td><td><code>{r[1]}</code></td><td>{r[2]}</td><td><Badge tone={r[3] === "Bloquante" ? "bad" : "warn"}>{r[3]}</Badge></td><td><Badge tone="neutral">{r[4]}</Badge></td><td><CaretRight/></td></tr>)}</tbody></table></section></>;
+}
