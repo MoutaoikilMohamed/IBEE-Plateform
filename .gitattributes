@@ -1,0 +1,2 @@
+*.pkl filter=lfs diff=lfs merge=lfs -text
+backend/app/ai/isolation_forest.pkl !text !filter !merge !diff

@@ -1,0 +1,80 @@
+export const adapterRegistry = [
+  {
+    id: "chirpstack",
+    name: "ChirpStackAdapter",
+    sourceLabel: "ChirpStack v4 · Kafka / webhook",
+    contract: "chirpstack-uplink-v4",
+    payloadType: "Uplink ChirpStack v4",
+    schema: "ChirpStackUplinkV4",
+    implementation: "infrastructure/iot/adapters/chirpstack.py",
+    strategies: ["object décodé", "data Base64"],
+    fields: [
+      ["deviceInfo.devEui | devEui", "device_eui", "string", "Sélection + lowercase", true],
+      ["time", "observed_at", "datetime", "Parse ISO 8601 ou received_at", false],
+      ["deduplicationId", "source_event_id", "string", "Copie de l'identité source", false],
+      ["object.temperature", "temperature_c", "float", "Alias + conversion numérique", false],
+      ["object.humidity", "humidity_pct", "float", "Alias + conversion numérique", false],
+      ["object.weightKg", "weight_kg", "float", "Alias + conversion numérique", false],
+      ["rxInfo[0].rssi", "rssi", "float", "Première réception gateway", false],
+    ],
+    payloadExample: JSON.stringify({
+      deviceInfo: { devEui: "70B3D57ED0045678" },
+      time: "2026-07-13T10:42:19Z",
+      deduplicationId: "uplink-789",
+      rxInfo: [{ rssi: -87, snr: 6.5 }],
+      object: { temperature: 34.2, humidity: 62, weightKg: 41.8 },
+    }, null, 2),
+  },
+  {
+    id: "mqtt",
+    name: "MqttAdapter",
+    sourceLabel: "MQTT JSON personnalisé",
+    contract: "mqtt-measurement-v1",
+    payloadType: "Message MQTT",
+    schema: "MqttMeasurementV1",
+    implementation: "infrastructure/iot/adapters/mqtt.py",
+    strategies: ["objet measurements", "champs racine"],
+    fields: [
+      ["device_eui | dev_eui | deviceId", "device_eui", "string", "Sélection + lowercase", true],
+      ["observed_at | timestamp", "observed_at", "datetime", "Parse ISO 8601 ou received_at", false],
+      ["message_id", "source_event_id", "string", "Copie de l'identité source", false],
+      ["measurements.temperature", "temperature_c", "float", "Alias + conversion numérique", false],
+      ["measurements.humidity", "humidity_pct", "float", "Alias + conversion numérique", false],
+      ["measurements.weightKg", "weight_kg", "float", "Alias + conversion numérique", false],
+    ],
+    payloadExample: JSON.stringify({
+      device_eui: "70B3D57ED0045678",
+      observed_at: "2026-07-13T10:42:19Z",
+      message_id: "mqtt-789",
+      measurements: { temperature: 28.4, humidity: 61 },
+    }, null, 2),
+  },
+  {
+    id: "simulator",
+    name: "SimulatorAdapter",
+    sourceLabel: "Simulation interne JSON",
+    contract: "simulator-measurement-v1",
+    payloadType: "Événement de simulation",
+    schema: "SimulatorMeasurementV1",
+    implementation: "infrastructure/iot/adapters/simulator.py",
+    strategies: ["objet measurements", "champs racine"],
+    fields: [
+      ["device_eui | dev_eui | devEui", "device_eui", "string", "Sélection + lowercase", true],
+      ["observed_at | time", "observed_at", "datetime", "Parse ISO 8601 ou received_at", false],
+      ["event_id", "source_event_id", "string", "Copie de l'identité source", false],
+      ["measurements.temperature", "temperature_c", "float", "Alias + conversion numérique", false],
+      ["measurements.humidity", "humidity_pct", "float", "Alias + conversion numérique", false],
+      ["measurements.battery_v", "battery_v", "float", "Copie + conversion numérique", false],
+    ],
+    payloadExample: JSON.stringify({
+      device_eui: "70B3D57ED0045678",
+      observed_at: "2026-07-13T10:42:19Z",
+      event_id: "simulation-789",
+      measurements: { temperature: 27.1, humidity: 59, battery_v: 3.9 },
+    }, null, 2),
+  },
+];
+
+export function getAdapterDefinition(adapterId) {
+  return adapterRegistry.find((adapter) => adapter.id === adapterId) || adapterRegistry[0];
+}
