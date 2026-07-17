@@ -35,7 +35,7 @@ class SourceContractValidatorTests(unittest.TestCase):
         with self.assertRaises(AdapterMappingError) as context:
             self.validator.validate(envelope)
 
-        self.assertEqual(context.exception.code, "INVALID_PAYLOAD_STRUCTURE")
+        self.assertEqual(context.exception.code, "INVALID_PAYLOAD_TECHNICAL_STRUCTURE")
 
     def test_rejects_an_unregistered_contract_version(self) -> None:
         envelope = RawIoTEnvelope(

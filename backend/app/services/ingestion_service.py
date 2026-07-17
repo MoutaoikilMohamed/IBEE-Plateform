@@ -57,6 +57,7 @@ class IngestionService:
     ) -> IngestionOutcome:
         coordinator = PersistenceCoordinator(session)
         recorder = IngestionTraceRecorder(envelope)
+
         recorder.record(
             "RECEPTION",
             "IngestionService",
@@ -70,8 +71,10 @@ class IngestionService:
         )
 
         contract_started = recorder.start_step()
+
         try:
             validated_envelope = self._source_validator.validate(envelope)
+
         except AdapterMappingError as exc:
             recorder.record(
                 "SOURCE_CONTRACT",
@@ -86,6 +89,7 @@ class IngestionService:
                 ("BUSINESS_CONTEXT", "DeviceHiveResolver"),
                 ("VALIDATION", "ValidationEngine"),
             ], "Contrat source invalide")
+
             async with session.begin():
                 await coordinator.persist_quarantine(
                     stage="technical",
@@ -121,6 +125,7 @@ class IngestionService:
         )
 
         adapter = self._adapter_registry.get_adapter(validated_envelope)
+        
         adapter_started = recorder.start_step()
         try:
             command = adapter.to_measurement_command(validated_envelope)

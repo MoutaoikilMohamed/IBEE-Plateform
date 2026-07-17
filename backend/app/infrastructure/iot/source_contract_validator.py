@@ -24,6 +24,7 @@ DEFAULT_SOURCE_SCHEMAS: dict[ContractKey, SourceSchema] = {
 
 
 class SourceContractValidator:
+
     """Validates raw payloads against their source-specific contract."""
 
     def __init__(
@@ -47,10 +48,13 @@ class SourceContractValidator:
     def validate(self, envelope: RawIoTEnvelope) -> RawIoTEnvelope:
         schema = self.get_schema(envelope)
         try:
+
             schema.model_validate(envelope.payload)
+
         except ValidationError as exc:
             raise AdapterMappingError(
-                "INVALID_PAYLOAD_STRUCTURE",
+                "INVALID_PAYLOAD_TECHNICAL_STRUCTURE",
                 str(exc),
+                details={"violations": exc.errors()},
             ) from exc
         return envelope

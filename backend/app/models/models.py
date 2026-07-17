@@ -161,12 +161,14 @@ class Hive(SQLModel, table=True):
 class Device(SQLModel, table=True):
     __tablename__ = "device"
 
-    id           : Optional[int]      = Field(default=None, primary_key=True)
-    dev_eui      : str                = Field(index=True, unique=True)
-    hive_id      : Optional[int]      = Field(default=None, foreign_key="hive.id", index=True)
-    status       : str                = Field(default="unknown", index=True)
-    last_seen_at : Optional[datetime] = Field(default=None, index=True)
-    created_at   : datetime           = Field(default_factory=_utcnow, index=True)
+    id                : Optional[int]      = Field(default=None, primary_key=True)
+    dev_eui           : str                = Field(index=True, unique=True)
+    hive_id           : Optional[int]      = Field(default=None, foreign_key="hive.id", index=True)
+    telemetry_profile : str                = Field(default="IBEE_SENSOR_V1", index=True)
+    contract_version  : str                = Field(default="1.0.0")
+    status            : str                = Field(default="unknown", index=True)
+    last_seen_at      : Optional[datetime] = Field(default=None, index=True)
+    created_at        : datetime           = Field(default_factory=_utcnow, index=True)
 
 
 class Measurement(SQLModel, table=True):

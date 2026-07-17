@@ -85,6 +85,10 @@ ibee-ai/data/raw/
 # =========================
 *.pid
 
+# Local Apicurio Registry credentials
+infra/apicurio/secrets/*
+!infra/apicurio/secrets/*.example
+
 # =========================
 # Mac
 # =========================

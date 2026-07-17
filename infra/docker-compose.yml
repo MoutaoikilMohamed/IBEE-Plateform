@@ -72,6 +72,104 @@ services:
       db:
         condition: service_healthy
 
+  # ── Optional Apicurio Registry stack (local contract governance) ───────────
+  apicurio-db:
+    image: postgres:16-alpine
+    profiles: ["apicurio"]
+    environment:
+      POSTGRES_DB: apicurio_registry
+      POSTGRES_USER_FILE: /run/secrets/registry_db_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/registry_db_password
+    secrets:
+      - registry_db_user
+      - registry_db_password
+    volumes:
+      - apicurio_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apicurio -d apicurio_registry"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  apicurio-registry:
+    image: apicurio/apicurio-registry:3.2.4
+    profiles: ["apicurio"]
+    environment:
+      APICURIO_STORAGE_KIND: sql
+      APICURIO_STORAGE_SQL_KIND: postgresql
+      APICURIO_DATASOURCE_URL: jdbc:postgresql://apicurio-db:5432/apicurio_registry
+      APICURIO_DATASOURCE_USERNAME_FILE: /run/secrets/registry_db_user
+      APICURIO_DATASOURCE_PASSWORD_FILE: /run/secrets/registry_db_password
+      QUARKUS_HTTP_CORS_ORIGINS: http://localhost:8888,http://127.0.0.1:8888
+      # Local development only: allows resetting test artifacts from the UI/API.
+      APICURIO_REST_DELETION_ARTIFACT_ENABLED: "true"
+      APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED: "true"
+    secrets:
+      - registry_db_user
+      - registry_db_password
+    ports:
+      - "8082:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/apis/registry/v3/system/info"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    depends_on:
+      apicurio-db:
+        condition: service_healthy
+
+  apicurio-registry-ui:
+    image: apicurio/apicurio-registry-ui:3.2.4
+    profiles: ["apicurio"]
+    environment:
+      REGISTRY_API_URL: http://localhost:8082/apis/registry/v3
+    ports:
+      - "8888:8080"
+    depends_on:
+      apicurio-registry:
+        condition: service_healthy
+
+  # ── Optional DMN decision engine (local development only) ────────────────
+  # The engine evaluates versioned DMN policies. FastAPI remains responsible
+  # for ingestion orchestration, persistence, and Digital Twin projection.
+  camunda:
+    image: camunda/camunda:8.8.31
+    profiles: ["dmn"]
+    ports:
+      - "8088:8080"     # REST API and local Operate UI
+      - "26500:26500"   # Zeebe gRPC gateway, kept for future integrations
+      - "9600:9600"     # Local technical health and metrics endpoint
+    volumes:
+      - camunda_data:/usr/local/camunda/data
+    configs:
+      - source: camunda_orchestration_config
+        target: /usr/local/camunda/config/application.yaml
+    depends_on:
+      camunda-elasticsearch:
+        condition: service_healthy
+
+  # Camunda persists deployed decision definitions and decision history in its
+  # own search store. It is separate from I-BEE PostgreSQL domain data.
+  camunda-elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.10
+    profiles: ["dmn"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - camunda_elastic:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cat/health | grep -q green"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
   # ── Optional ChirpStack stack (local dev) ──────────────────────────────────
   mqtt:
     image: eclipse-mosquitto:2
@@ -131,6 +229,7 @@ services:
       - "8090:8080"
     volumes:
       - ./chirpstack/chirpstack.toml:/etc/chirpstack/chirpstack.toml:ro
+      - ./chirpstack/region_eu868.toml:/etc/chirpstack/region_eu868.toml:ro
     depends_on:
       chirpstack-db:
         condition: service_healthy
@@ -143,3 +242,94 @@ volumes:
   ibee_db:
   chirpstack_db:
   grafana_data:
+  apicurio_db:
+  camunda_data:
+  camunda_elastic:
+
+secrets:
+  registry_db_user:
+    file: ./apicurio/secrets/db_user.txt
+  registry_db_password:
+    file: ./apicurio/secrets/db_password.txt
+
+configs:
+  camunda_orchestration_config:
+    content: |
+      management:
+        server:
+          port: 9600
+        endpoints:
+          web:
+            exposure:
+              include: health,info,metrics,prometheus
+
+      server:
+        address: 0.0.0.0
+
+      spring:
+        profiles:
+          active: "identity,operate,tasklist,broker,consolidated-auth"
+
+      zeebe:
+        host: 0.0.0.0
+        broker:
+          gateway:
+            enable: true
+            network:
+              host: 0.0.0.0
+              port: 26500
+          network:
+            host: 0.0.0.0
+            commandApi:
+              port: 26501
+            internalApi:
+              port: 26502
+          data:
+            diskUsageCommandWatermark: 0.998
+            diskUsageReplicationWatermark: 0.999
+            freeSpace:
+              processing: 2GB
+              replication: 3GB
+          exporters:
+            elasticsearch:
+              className: "io.camunda.zeebe.exporter.ElasticsearchExporter"
+              args:
+                url: "http://camunda-elasticsearch:9200"
+                bulk:
+                  size: 1
+                index:
+                  prefix: "zeebe-record"
+            CamundaExporter:
+              className: "io.camunda.exporter.CamundaExporter"
+              args:
+                connect:
+                  type: elasticsearch
+                  url: "http://camunda-elasticsearch:9200"
+                createSchema: true
+
+      camunda:
+        security:
+          authentication:
+            method: "basic"
+            unprotectedApi: true
+          authorizations:
+            enabled: false
+          initialization:
+            users:
+              - username: "demo"
+                password: "demo"
+                name: "Demo User"
+                email: "demo@demo.local"
+            defaultRoles:
+              admin:
+                users:
+                  - "demo"
+        database:
+          index:
+            numberOfReplicas: 0
+        data:
+          secondary-storage:
+            type: elasticsearch
+            elasticsearch:
+              cluster-name: camunda-elasticsearch
+              url: "http://camunda-elasticsearch:9200"

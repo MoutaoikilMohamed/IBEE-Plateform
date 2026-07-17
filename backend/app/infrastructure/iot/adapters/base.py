@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 from app.domain.measurement_command import MeasurementCommand
 from app.infrastructure.iot.contracts import RawIoTEnvelope
@@ -9,9 +10,15 @@ from app.infrastructure.iot.contracts import RawIoTEnvelope
 class AdapterMappingError(ValueError):
     """Expected mapping failure to persist in the quarantine flow."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        details: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(message)
         self.code = code
+        self.details = details or {}
 
 
 class SourceAdapter(ABC):

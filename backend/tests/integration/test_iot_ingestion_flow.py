@@ -67,4 +67,4 @@ def test_invalid_source_contract_stops_before_adapter_selection(
         validated_envelope = SourceContractValidator().validate(envelope)
         adapter_registry.to_measurement_command(validated_envelope)
 
-    assert error.value.code == "INVALID_PAYLOAD_STRUCTURE"
+    assert error.value.code == "INVALID_PAYLOAD_TECHNICAL_STRUCTURE"

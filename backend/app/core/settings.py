@@ -100,5 +100,18 @@ class Settings(BaseModel):
     kafka_topic:   str  = os.getenv("KAFKA_TOPIC",   "chirpstack.events")
     kafka_enabled: bool = os.getenv("KAFKA_ENABLED", "true").lower() == "true"
 
+    apicurio_validation_enabled: bool = (
+        os.getenv("APICURIO_VALIDATION_ENABLED", "false").lower() == "true"
+    )
+    apicurio_registry_url: str = os.getenv(
+        "APICURIO_REGISTRY_URL",
+        "http://localhost:8082/apis/registry/v3",
+    ).rstrip("/")
+    apicurio_group_id: str = os.getenv("APICURIO_GROUP_ID", "ibee-iot")
+    apicurio_contract_artifact_id: str = os.getenv(
+        "APICURIO_CONTRACT_ARTIFACT_ID",
+        "ibee-sensor-payload",
+    )
+
 
 settings = Settings()

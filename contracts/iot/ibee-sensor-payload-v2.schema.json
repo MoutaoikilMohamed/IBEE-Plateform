@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I-BEE Sensor Payload v2.0.0",
+  "description": "Payload enrichi decode par le codec ChirpStack IBEE_SENSOR_V2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["temperature_c", "humidity_pct", "sound_level", "door_open", "gps_lat", "gps_lng", "battery_v"],
+  "properties": {
+    "temperature_c": { "type": ["number", "null"] },
+    "humidity_pct": { "type": ["number", "null"] },
+    "sound_level": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "door_open": { "type": "boolean" },
+    "gps_lat": { "type": ["number", "null"] },
+    "gps_lng": { "type": ["number", "null"] },
+    "battery_v": { "type": ["number", "null"] }
+  }
+}
