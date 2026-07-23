@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_connectivity" name="ConnectivityDecision" namespace="https://ibee.local/dmn/environmental">
+  <decision id="ConnectivityDecision" name="ConnectivityDecision">
+    <decisionTable id="ConnectivityDecisionTable" hitPolicy="UNIQUE">
+      <input id="connectivityStatusInput" label="Statut de connectivite"><inputExpression id="connectivityStatusExpression" typeRef="string"><text>connectivityStatus</text></inputExpression></input>
+      <input id="heartbeatAgeInput" label="Age du heartbeat en secondes"><inputExpression id="heartbeatAgeExpression" typeRef="number"><text>heartbeatAgeSeconds</text></inputExpression></input>
+      <output id="connectivityStateOutput" name="connectivityState" typeRef="string" />
+      <output id="connectivitySeverityOutput" name="connectivitySeverity" typeRef="string" />
+      <rule id="Connectivity_R1"><inputEntry id="Connectivity_R1_I1"><text>"OFFLINE"</text></inputEntry><inputEntry id="Connectivity_R1_I2"><text>-</text></inputEntry><outputEntry id="Connectivity_R1_O1"><text>"CONNECTIVITY_OFFLINE"</text></outputEntry><outputEntry id="Connectivity_R1_O2"><text>"CRITICAL"</text></outputEntry></rule>
+      <rule id="Connectivity_R2"><inputEntry id="Connectivity_R2_I1"><text>"UNKNOWN"</text></inputEntry><inputEntry id="Connectivity_R2_I2"><text>-</text></inputEntry><outputEntry id="Connectivity_R2_O1"><text>"CONNECTIVITY_UNKNOWN"</text></outputEntry><outputEntry id="Connectivity_R2_O2"><text>"DEGRADED"</text></outputEntry></rule>
+      <rule id="Connectivity_R3"><inputEntry id="Connectivity_R3_I1"><text>"DELAYED"</text></inputEntry><inputEntry id="Connectivity_R3_I2"><text>-</text></inputEntry><outputEntry id="Connectivity_R3_O1"><text>"CONNECTIVITY_DELAYED"</text></outputEntry><outputEntry id="Connectivity_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Connectivity_R4"><inputEntry id="Connectivity_R4_I1"><text>"OK"</text></inputEntry><inputEntry id="Connectivity_R4_I2"><text>&gt; 120</text></inputEntry><outputEntry id="Connectivity_R4_O1"><text>"HEARTBEAT_STALE"</text></outputEntry><outputEntry id="Connectivity_R4_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Connectivity_R5"><inputEntry id="Connectivity_R5_I1"><text>"OK"</text></inputEntry><inputEntry id="Connectivity_R5_I2"><text>&lt;= 120</text></inputEntry><outputEntry id="Connectivity_R5_O1"><text>"CONNECTIVITY_ONLINE"</text></outputEntry><outputEntry id="Connectivity_R5_O2"><text>"NORMAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

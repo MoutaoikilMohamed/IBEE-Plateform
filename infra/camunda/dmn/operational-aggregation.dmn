@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_aggregation" name="OperationalAggregation" namespace="https://ibee.local/dmn/operational">
+  <decision id="OperationalAggregation" name="OperationalAggregation">
+    <decisionTable id="OperationalAggregationTable" hitPolicy="PRIORITY">
+      <input id="energySeverityInput" label="Severite energie">
+        <inputExpression id="energySeverityExpression" typeRef="string"><text>energySeverity</text></inputExpression>
+      </input>
+      <input id="positionSeverityInput" label="Severite position">
+        <inputExpression id="positionSeverityExpression" typeRef="string"><text>positionSeverity</text></inputExpression>
+      </input>
+      <input id="lidSeverityInput" label="Severite couvercle">
+        <inputExpression id="lidSeverityExpression" typeRef="string"><text>lidSeverity</text></inputExpression>
+      </input>
+      <output id="globalSeverityOutput" name="globalSeverity" typeRef="string">
+        <outputValues id="globalSeverityValues"><text>"CRITICAL", "WARNING", "DEGRADED", "NORMAL"</text></outputValues>
+      </output>
+      <rule id="Aggregation_Energy"><inputEntry id="Aggregation_Energy_I1"><text>-</text></inputEntry><inputEntry id="Aggregation_Energy_I2"><text>-</text></inputEntry><inputEntry id="Aggregation_Energy_I3"><text>-</text></inputEntry><outputEntry id="Aggregation_Energy_O1"><text>energySeverity</text></outputEntry></rule>
+      <rule id="Aggregation_Position"><inputEntry id="Aggregation_Position_I1"><text>-</text></inputEntry><inputEntry id="Aggregation_Position_I2"><text>-</text></inputEntry><inputEntry id="Aggregation_Position_I3"><text>-</text></inputEntry><outputEntry id="Aggregation_Position_O1"><text>positionSeverity</text></outputEntry></rule>
+      <rule id="Aggregation_Lid"><inputEntry id="Aggregation_Lid_I1"><text>-</text></inputEntry><inputEntry id="Aggregation_Lid_I2"><text>-</text></inputEntry><inputEntry id="Aggregation_Lid_I3"><text>-</text></inputEntry><outputEntry id="Aggregation_Lid_O1"><text>lidSeverity</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

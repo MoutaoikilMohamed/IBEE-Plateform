@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.iot.contracts import RawIoTEnvelope
-from app.services.ingestion_service import IngestionService
+from app.services.operational_ingestion_service import OperationalIngestionService
 
 
 async def process_uplink(
@@ -15,24 +14,24 @@ async def process_uplink(
     *,
     transport: str,
 ) -> dict:
-    """Compatibility entry point for the ChirpStack webhook and Kafka consumer.
+    """Single entry point for ChirpStack webhook and Kafka operational uplinks."""
 
-    The previous implementation decoded and persisted the message directly.
-    It now delegates to the modular ingestion pipeline so every transport uses
-    the same contract validation, idempotency, quality validation and tracing.
-    """
-
-    outcome = await IngestionService().ingest(
-        RawIoTEnvelope(source="chirpstack", transport=transport, payload=payload),
+    normalized_transport = "http_webhook" if transport == "webhook" else transport
+    outcome = await OperationalIngestionService().ingest(
+        RawIoTEnvelope(
+            source="chirpstack",
+            transport=normalized_transport,
+            source_event_id=payload.get("deduplicationId"),
+            payload=payload,
+        ),
         session,
     )
-    if outcome.status == "technical_quarantine":
-        raise HTTPException(status_code=422, detail=outcome.reason_code)
 
     return {
-        "ok": outcome.status == "accepted",
+        "ok": outcome.status == "projected",
         "status": outcome.status,
-        "measurement_id": outcome.measurement_id,
+        "twin_id": outcome.twin_id,
         "hive_id": outcome.hive_id,
+        "source_event_id": outcome.source_event_id,
         "reason_code": outcome.reason_code,
     }

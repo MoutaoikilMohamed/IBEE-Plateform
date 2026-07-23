@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_battery_voltage" name="BatteryVoltageDecision" namespace="https://ibee.local/dmn/environmental">
+  <decision id="BatteryVoltageDecision" name="BatteryVoltageDecision">
+    <decisionTable id="BatteryVoltageDecisionTable" hitPolicy="UNIQUE">
+      <input id="batteryStatusInput" label="Statut d'acquisition"><inputExpression id="batteryStatusExpression" typeRef="string"><text>batteryStatus</text></inputExpression></input>
+      <input id="batteryVoltageInput" label="Tension batterie"><inputExpression id="batteryVoltageExpression" typeRef="number"><text>batteryVoltage</text></inputExpression></input>
+      <output id="batteryStateOutput" name="batteryState" typeRef="string" />
+      <output id="batterySeverityOutput" name="batterySeverity" typeRef="string" />
+      <rule id="Battery_R1"><inputEntry id="Battery_R1_I1"><text>not("OK")</text></inputEntry><inputEntry id="Battery_R1_I2"><text>-</text></inputEntry><outputEntry id="Battery_R1_O1"><text>"BATTERY_UNKNOWN"</text></outputEntry><outputEntry id="Battery_R1_O2"><text>"DEGRADED"</text></outputEntry></rule>
+      <rule id="Battery_R2"><inputEntry id="Battery_R2_I1"><text>"OK"</text></inputEntry><inputEntry id="Battery_R2_I2"><text>&lt; 3.2</text></inputEntry><outputEntry id="Battery_R2_O1"><text>"BATTERY_CRITICAL"</text></outputEntry><outputEntry id="Battery_R2_O2"><text>"CRITICAL"</text></outputEntry></rule>
+      <rule id="Battery_R3"><inputEntry id="Battery_R3_I1"><text>"OK"</text></inputEntry><inputEntry id="Battery_R3_I2"><text>[3.2..3.5)</text></inputEntry><outputEntry id="Battery_R3_O1"><text>"BATTERY_LOW"</text></outputEntry><outputEntry id="Battery_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Battery_R4"><inputEntry id="Battery_R4_I1"><text>"OK"</text></inputEntry><inputEntry id="Battery_R4_I2"><text>&gt;= 3.5</text></inputEntry><outputEntry id="Battery_R4_O1"><text>"BATTERY_NORMAL"</text></outputEntry><outputEntry id="Battery_R4_O2"><text>"NORMAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

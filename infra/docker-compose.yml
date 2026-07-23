@@ -19,7 +19,8 @@ services:
 
   backend:
     build:
-      context: ../backend
+      context: ..
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://ibee:ibee@db:5432/ibee
       KAFKA_ENABLED: "false"
@@ -70,64 +71,6 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       db:
-        condition: service_healthy
-
-  # ── Optional Apicurio Registry stack (local contract governance) ───────────
-  apicurio-db:
-    image: postgres:16-alpine
-    profiles: ["apicurio"]
-    environment:
-      POSTGRES_DB: apicurio_registry
-      POSTGRES_USER_FILE: /run/secrets/registry_db_user
-      POSTGRES_PASSWORD_FILE: /run/secrets/registry_db_password
-    secrets:
-      - registry_db_user
-      - registry_db_password
-    volumes:
-      - apicurio_db:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U apicurio -d apicurio_registry"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  apicurio-registry:
-    image: apicurio/apicurio-registry:3.2.4
-    profiles: ["apicurio"]
-    environment:
-      APICURIO_STORAGE_KIND: sql
-      APICURIO_STORAGE_SQL_KIND: postgresql
-      APICURIO_DATASOURCE_URL: jdbc:postgresql://apicurio-db:5432/apicurio_registry
-      APICURIO_DATASOURCE_USERNAME_FILE: /run/secrets/registry_db_user
-      APICURIO_DATASOURCE_PASSWORD_FILE: /run/secrets/registry_db_password
-      QUARKUS_HTTP_CORS_ORIGINS: http://localhost:8888,http://127.0.0.1:8888
-      # Local development only: allows resetting test artifacts from the UI/API.
-      APICURIO_REST_DELETION_ARTIFACT_ENABLED: "true"
-      APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED: "true"
-    secrets:
-      - registry_db_user
-      - registry_db_password
-    ports:
-      - "8082:8080"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/apis/registry/v3/system/info"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 20s
-    depends_on:
-      apicurio-db:
-        condition: service_healthy
-
-  apicurio-registry-ui:
-    image: apicurio/apicurio-registry-ui:3.2.4
-    profiles: ["apicurio"]
-    environment:
-      REGISTRY_API_URL: http://localhost:8082/apis/registry/v3
-    ports:
-      - "8888:8080"
-    depends_on:
-      apicurio-registry:
         condition: service_healthy
 
   # ── Optional DMN decision engine (local development only) ────────────────
@@ -242,15 +185,8 @@ volumes:
   ibee_db:
   chirpstack_db:
   grafana_data:
-  apicurio_db:
   camunda_data:
   camunda_elastic:
-
-secrets:
-  registry_db_user:
-    file: ./apicurio/secrets/db_user.txt
-  registry_db_password:
-    file: ./apicurio/secrets/db_password.txt
 
 configs:
   camunda_orchestration_config:

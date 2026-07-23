@@ -375,14 +375,10 @@ async def create_or_attach_device(
         device = Device(
             dev_eui=dev_eui,
             hive_id=payload.hive_id,
-            telemetry_profile=payload.telemetry_profile,
-            contract_version=payload.contract_version,
         )
         session.add(device)
     else:
         device.hive_id = payload.hive_id
-        device.telemetry_profile = payload.telemetry_profile
-        device.contract_version = payload.contract_version
         session.add(device)
 
     await session.commit()

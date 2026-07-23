@@ -3,6 +3,7 @@ from app.api import routes_auth, routes_messages # <-- Vérifiez cet import
 
 import asyncio
 import logging
+import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
 
@@ -20,51 +21,22 @@ from app.api.routes_notifications      import router as notifications_router
 from app.api.routes_support            import router as support_router
 from app.api.routes_threshold_profiles import router as threshold_profiles_router
 from app.api.routes_webhooks           import router as webhooks_router
-from app.api.routes_technician         import router as technician_router
+from app.api.routes_operational_technician import router as operational_technician_router
 from app.core.settings                 import settings
 from app.db.engine                     import AsyncSessionLocal, create_db_and_tables
 from app.ai.predict                    import warm_up
-from app.services.ruleset_service      import initialize_active_ruleset
-from app.services.sensor_silence_monitor import SensorSilenceMonitor
-from app.services.twin_recency_policy import TwinRecencyPolicy
 
 logger = logging.getLogger(__name__)
 
-
-def _recency_policy() -> TwinRecencyPolicy:
-    return TwinRecencyPolicy(
-        delayed_after_seconds=settings.twin_delayed_after_seconds,
-        offline_after_seconds=settings.twin_offline_after_seconds,
-    )
-
-
-async def _run_twin_monitor_forever() -> None:
-    policy = _recency_policy()
-    while True:
-        try:
-            async with AsyncSessionLocal() as session:
-                async with session.begin():
-                    outcome = await SensorSilenceMonitor(session, policy).run_once()
-            logger.debug(
-                "Twin monitor checked=%s twins_changed=%s metrics_changed=%s",
-                outcome.twins_checked,
-                outcome.twins_changed,
-                outcome.metrics_changed,
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logger.exception("Twin recency monitor failed")
-        await asyncio.sleep(settings.twin_monitor_interval_seconds)
+# psycopg's async driver requires a selector-based loop on Windows.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # ── Startup ───────────────────────────────────────────────────────────────
     await create_db_and_tables()
-    async with AsyncSessionLocal() as session:
-        async with session.begin():
-            await initialize_active_ruleset(session)
     warm_up()
 
     # ── Kafka consumer (primary ingestion path) ───────────────────────────────
@@ -79,19 +51,6 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Kafka disabled (KAFKA_ENABLED=false) — webhook-only mode.")
 
-    twin_monitor_task = None
-    if settings.twin_monitor_enabled:
-        async with AsyncSessionLocal() as session:
-            async with session.begin():
-                await SensorSilenceMonitor(session, _recency_policy()).run_once()
-        twin_monitor_task = asyncio.create_task(_run_twin_monitor_forever())
-        logger.info(
-            "Twin recency monitor started (interval=%ss, delayed=%ss, offline=%ss)",
-            settings.twin_monitor_interval_seconds,
-            settings.twin_delayed_after_seconds,
-            settings.twin_offline_after_seconds,
-        )
-
     yield
 
     # ── Shutdown ──────────────────────────────────────────────────────────────
@@ -102,12 +61,6 @@ async def lifespan(app: FastAPI):
         except asyncio.CancelledError:
             pass
         logger.info("Kafka consumer stopped.")
-    if twin_monitor_task is not None:
-        twin_monitor_task.cancel()
-        try:
-            await twin_monitor_task
-        except asyncio.CancelledError:
-            pass
         logger.info("Twin recency monitor stopped.")
 
 
@@ -143,7 +96,7 @@ app.include_router(apiculteurs_router,          prefix="/api",        tags=["api
 app.include_router(support_router,              prefix="/api",        tags=["support"])
 app.include_router(feedback_router,             prefix="/api",        tags=["feedback"])
 app.include_router(threshold_profiles_router,   prefix="/api")
-app.include_router(technician_router,           prefix="/api/technician", tags=["technician"])
+app.include_router(operational_technician_router, prefix="/api/technician/operational", tags=["technician-operational"])
 app.include_router(routes_messages.router, prefix="/api") # <-- Vérifiez cette ligne
 
 

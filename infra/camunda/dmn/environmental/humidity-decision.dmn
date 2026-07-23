@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_humidity" name="HumidityDecision" namespace="https://ibee.local/dmn/environmental">
+  <decision id="HumidityDecision" name="HumidityDecision">
+    <decisionTable id="HumidityDecisionTable" hitPolicy="UNIQUE">
+      <input id="humidityStatusInput" label="Statut d'acquisition">
+        <inputExpression id="humidityStatusExpression" typeRef="string"><text>humidityStatus</text></inputExpression>
+      </input>
+      <input id="humidityValueInput" label="Humidite relative">
+        <inputExpression id="humidityValueExpression" typeRef="number"><text>humidityPct</text></inputExpression>
+      </input>
+      <output id="humidityStateOutput" name="humidityState" typeRef="string" />
+      <output id="humiditySeverityOutput" name="humiditySeverity" typeRef="string" />
+      <rule id="Humidity_R1"><inputEntry id="Humidity_R1_I1"><text>not("OK")</text></inputEntry><inputEntry id="Humidity_R1_I2"><text>-</text></inputEntry><outputEntry id="Humidity_R1_O1"><text>"HUMIDITY_UNKNOWN"</text></outputEntry><outputEntry id="Humidity_R1_O2"><text>"DEGRADED"</text></outputEntry></rule>
+      <rule id="Humidity_R2"><inputEntry id="Humidity_R2_I1"><text>"OK"</text></inputEntry><inputEntry id="Humidity_R2_I2"><text>&lt; 20, &gt; 90</text></inputEntry><outputEntry id="Humidity_R2_O1"><text>"HUMIDITY_CRITICAL"</text></outputEntry><outputEntry id="Humidity_R2_O2"><text>"CRITICAL"</text></outputEntry></rule>
+      <rule id="Humidity_R3"><inputEntry id="Humidity_R3_I1"><text>"OK"</text></inputEntry><inputEntry id="Humidity_R3_I2"><text>[20..35), (80..90]</text></inputEntry><outputEntry id="Humidity_R3_O1"><text>"HUMIDITY_ATTENTION"</text></outputEntry><outputEntry id="Humidity_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Humidity_R4"><inputEntry id="Humidity_R4_I1"><text>"OK"</text></inputEntry><inputEntry id="Humidity_R4_I2"><text>[35..80]</text></inputEntry><outputEntry id="Humidity_R4_O1"><text>"HUMIDITY_NORMAL"</text></outputEntry><outputEntry id="Humidity_R4_O2"><text>"NORMAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

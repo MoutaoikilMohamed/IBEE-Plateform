@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_power" name="PowerDecision" namespace="https://ibee.local/dmn/operational">
+  <decision id="PowerDecision" name="PowerDecision">
+    <decisionTable id="PowerDecisionTable" hitPolicy="UNIQUE">
+      <input id="mainPowerInput" label="Alimentation principale">
+        <inputExpression id="mainPowerExpression" typeRef="boolean"><text>mainPowerPresent</text></inputExpression>
+      </input>
+      <input id="backupPowerInput" label="Secours disponible">
+        <inputExpression id="backupPowerExpression" typeRef="boolean"><text>backupPowerAvailable</text></inputExpression>
+      </input>
+      <output id="powerStateOutput" name="powerState" typeRef="string" />
+      <output id="powerSeverityOutput" name="powerSeverity" typeRef="string" />
+      <rule id="Power_R1"><inputEntry id="Power_R1_I1"><text>true</text></inputEntry><inputEntry id="Power_R1_I2"><text>true</text></inputEntry><outputEntry id="Power_R1_O1"><text>"MAIN_WITH_BACKUP"</text></outputEntry><outputEntry id="Power_R1_O2"><text>"NORMAL"</text></outputEntry></rule>
+      <rule id="Power_R2"><inputEntry id="Power_R2_I1"><text>true</text></inputEntry><inputEntry id="Power_R2_I2"><text>false</text></inputEntry><outputEntry id="Power_R2_O1"><text>"MAIN_WITHOUT_BACKUP"</text></outputEntry><outputEntry id="Power_R2_O2"><text>"DEGRADED"</text></outputEntry></rule>
+      <rule id="Power_R3"><inputEntry id="Power_R3_I1"><text>false</text></inputEntry><inputEntry id="Power_R3_I2"><text>true</text></inputEntry><outputEntry id="Power_R3_O1"><text>"BACKUP_POWER"</text></outputEntry><outputEntry id="Power_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Power_R4"><inputEntry id="Power_R4_I1"><text>false</text></inputEntry><inputEntry id="Power_R4_I2"><text>false</text></inputEntry><outputEntry id="Power_R4_O1"><text>"NO_POWER"</text></outputEntry><outputEntry id="Power_R4_O2"><text>"CRITICAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

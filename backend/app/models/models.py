@@ -131,6 +131,11 @@ class Hive(SQLModel, table=True):
         foreign_key="threshold_profile.id",
         index=True,
     )
+    operational_profile_id : Optional[int] = Field(
+        default=None,
+        foreign_key="operational_profile.id",
+        index=True,
+    )
     is_active     : bool               = Field(default=True)
     created_at    : datetime           = Field(default_factory=_utcnow, index=True)
     deleted_at    : Optional[datetime] = Field(default=None)
@@ -164,11 +169,117 @@ class Device(SQLModel, table=True):
     id                : Optional[int]      = Field(default=None, primary_key=True)
     dev_eui           : str                = Field(index=True, unique=True)
     hive_id           : Optional[int]      = Field(default=None, foreign_key="hive.id", index=True)
-    telemetry_profile : str                = Field(default="IBEE_SENSOR_V1", index=True)
-    contract_version  : str                = Field(default="1.0.0")
     status            : str                = Field(default="unknown", index=True)
     last_seen_at      : Optional[datetime] = Field(default=None, index=True)
     created_at        : datetime           = Field(default_factory=_utcnow, index=True)
+
+
+class OperationalProfile(SQLModel, table=True):
+    """Versioned operational policy assigned to a hive before state evaluation."""
+
+    __tablename__ = "operational_profile"
+
+    id             : Optional[int] = Field(default=None, primary_key=True)
+    name           : str           = Field(index=True)
+    version        : str           = Field(index=True)
+    is_active      : bool          = Field(default=True, index=True)
+    configuration  : dict          = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at     : datetime      = Field(default_factory=_utcnow, index=True)
+
+    __table_args__ = (
+        UniqueConstraint("name", "version", name="uq_operational_profile_name_version"),
+    )
+
+
+class OperationalTwin(SQLModel, table=True):
+    """Reliable current operational state projected for one hive."""
+
+    __tablename__ = "operational_twin"
+
+    id                    : Optional[int] = Field(default=None, primary_key=True)
+    hive_id               : int           = Field(foreign_key="hive.id", unique=True, index=True)
+    device_id             : int           = Field(foreign_key="device.id", index=True)
+    operational_profile_id: int           = Field(foreign_key="operational_profile.id", index=True)
+    global_severity       : str           = Field(default="NORMAL", index=True)
+    policy_version        : str           = Field(default="operational-policy-v1")
+    last_source_event_id  : Optional[str] = Field(default=None, index=True)
+    last_boot_id          : Optional[str] = Field(default=None)
+    last_sequence_number  : Optional[int] = Field(default=None)
+    last_observed_at      : Optional[datetime] = Field(default=None, index=True)
+    last_projected_at     : Optional[datetime] = Field(default=None, index=True)
+    revision              : int           = Field(default=0)
+    created_at            : datetime      = Field(default_factory=_utcnow, index=True)
+    updated_at            : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class OperationalTwinSignal(SQLModel, table=True):
+    """Current safe interpretation of one operational signal in a Twin."""
+
+    __tablename__ = "operational_twin_signal"
+
+    id                 : Optional[int] = Field(default=None, primary_key=True)
+    twin_id            : int           = Field(foreign_key="operational_twin.id", index=True)
+    signal_type        : str           = Field(index=True)
+    current_state      : str           = Field(index=True)
+    acquisition_status : str           = Field(index=True)
+    admissible         : bool          = Field(default=False)
+    local_state        : str           = Field(index=True)
+    local_severity     : str           = Field(index=True)
+    last_source_event_id: Optional[str] = Field(default=None, index=True)
+    last_observed_at   : datetime      = Field(index=True)
+    last_changed_at    : datetime      = Field(default_factory=_utcnow, index=True)
+
+    __table_args__ = (
+        UniqueConstraint("twin_id", "signal_type", name="uq_operational_twin_signal_type"),
+    )
+
+
+class OperationalTwinEvent(SQLModel, table=True):
+    """Immutable business event emitted for one meaningful operational change."""
+
+    __tablename__ = "operational_twin_event"
+
+    id               : Optional[int] = Field(default=None, primary_key=True)
+    twin_id          : int           = Field(foreign_key="operational_twin.id", index=True)
+    device_id        : int           = Field(foreign_key="device.id", index=True)
+    projection_id    : str           = Field(index=True)
+    event_type       : str           = Field(index=True)
+    signal_type      : Optional[str] = Field(default=None, index=True)
+    previous_value   : Optional[str] = Field(default=None)
+    new_value        : Optional[str] = Field(default=None)
+    severity         : str           = Field(index=True)
+    reason_codes     : list[str]     = Field(default_factory=list, sa_column=Column(JSON))
+    source_event_id  : str           = Field(index=True)
+    boot_id          : str
+    sequence_number  : int
+    observed_at      : datetime      = Field(index=True)
+    projected_at     : datetime      = Field(default_factory=_utcnow, index=True)
+    policy_version   : str
+
+
+class OperationalDecisionTrace(SQLModel, table=True):
+    """Immutable proof of one local-table evaluation accepted for projection."""
+
+    __tablename__ = "operational_decision_trace"
+
+    id                 : Optional[int] = Field(default=None, primary_key=True)
+    twin_id            : int           = Field(foreign_key="operational_twin.id", index=True)
+    hive_id            : int           = Field(foreign_key="hive.id", index=True)
+    device_id          : int           = Field(foreign_key="device.id", index=True)
+    source_event_id    : str           = Field(unique=True, index=True)
+    boot_id            : str
+    sequence_number    : int
+    global_severity    : str           = Field(index=True)
+    energy_state       : str
+    energy_severity    : str
+    position_state     : str
+    position_severity  : str
+    lid_state          : str
+    lid_severity       : str
+    primary_reasons    : list[str]     = Field(default_factory=list, sa_column=Column(JSON))
+    policy_version     : str           = Field(index=True)
+    observed_at        : datetime      = Field(index=True)
+    evaluated_at       : datetime      = Field(default_factory=_utcnow, index=True)
 
 
 class Measurement(SQLModel, table=True):
@@ -226,6 +337,21 @@ class ProcessedEvent(SQLModel, table=True):
     duplicate_count     : int           = Field(default=0)
     first_received_at   : datetime      = Field(default_factory=_utcnow, index=True)
     last_received_at    : datetime      = Field(default_factory=_utcnow)
+
+
+class ProcessedOperationalEvent(SQLModel, table=True):
+    """Idempotency reservation for one canonical operational observation."""
+
+    __tablename__ = "processed_operational_events"
+
+    id                   : Optional[int] = Field(default=None, primary_key=True)
+    source_identity      : str           = Field(unique=True, index=True)
+    observation_identity : str           = Field(unique=True, index=True)
+    payload_hash         : str
+    status               : str           = Field(default="pending", index=True)
+    duplicate_count      : int           = Field(default=0)
+    first_received_at    : datetime      = Field(default_factory=_utcnow, index=True)
+    last_received_at     : datetime      = Field(default_factory=_utcnow)
 
 
 class IngestionTrace(SQLModel, table=True):

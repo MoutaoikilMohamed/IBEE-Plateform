@@ -29,7 +29,7 @@ function getPageSize(view) {
 }
 
 function useAllHivesWithLatest(apiculteurId) {
-  const { data: hives = [], isLoading, isError } = useHiveList(apiculteurId)
+  const { data: hives = [], isLoading, isError, error } = useHiveList(apiculteurId)
 
   const latestQuery = useQuery({
     queryKey       : ['hives-latest-all', apiculteurId, hives.map(h => h.id)],
@@ -50,6 +50,7 @@ function useAllHivesWithLatest(apiculteurId) {
     hives      : latestQuery.data ?? hives.map(h => ({ ...h, _latest: null })),
     isLoading  : isLoading || latestQuery.isLoading,
     isError    : isError   || latestQuery.isError,
+    error      : error || latestQuery.error,
     lastUpdated: latestQuery.dataUpdatedAt,
   }
 }
@@ -65,7 +66,7 @@ function getHiveStatus(latest) {
 export function useHivesField() {
   const { apiculteurId } = useParams()
 
-  const { hives, isLoading, isError, lastUpdated } = useAllHivesWithLatest(apiculteurId)
+  const { hives, isLoading, isError, error, lastUpdated } = useAllHivesWithLatest(apiculteurId)
 
   const [search,       setSearch]       = useState('')
   const [filter,       setFilter]       = useState('Toutes')
@@ -120,6 +121,7 @@ export function useHivesField() {
     totalCount   : filtered.length,
     isLoading,
     isError,
+    error,
     search,      setSearch,
     filter,      setFilter,
     view,        setView,

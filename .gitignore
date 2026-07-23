@@ -52,6 +52,8 @@ yarn-error.log*
 
 # Vite
 vite.svg
+playwright-report/
+test-results/
 
 # =========================
 # Environment variables

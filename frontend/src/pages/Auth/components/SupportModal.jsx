@@ -26,11 +26,16 @@ const SupportModal = ({ onClose }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="support-dialog-title"
+        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"
+      >
 
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
           <div>
-            <h2 className="text-base font-bold text-gray-900">Contacter le support</h2>
+            <h2 id="support-dialog-title" className="text-base font-bold text-gray-900">Contacter le support</h2>
             <p className="text-xs text-gray-400 mt-0.5">Notre équipe vous répond sous 24 h</p>
           </div>
           <button
@@ -88,8 +93,9 @@ const SupportModal = ({ onClose }) => {
                 required
               />
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-semibold text-gray-600">Message</label>
+                <label htmlFor="support-message" className="text-sm font-semibold text-gray-600">Message</label>
                 <textarea
+                  id="support-message"
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800
                              placeholder:text-gray-300 focus:outline-none focus:border-amber-400 transition-colors resize-none"
                   rows={4}

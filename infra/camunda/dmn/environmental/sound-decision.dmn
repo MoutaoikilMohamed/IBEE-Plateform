@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_sound" name="SoundDecision" namespace="https://ibee.local/dmn/environmental">
+  <decision id="SoundDecision" name="SoundDecision">
+    <decisionTable id="SoundDecisionTable" hitPolicy="UNIQUE">
+      <input id="soundStatusInput" label="Statut d'acquisition"><inputExpression id="soundStatusExpression" typeRef="string"><text>soundStatus</text></inputExpression></input>
+      <input id="soundLevelInput" label="Niveau sonore"><inputExpression id="soundLevelExpression" typeRef="number"><text>soundLevelDb</text></inputExpression></input>
+      <output id="soundStateOutput" name="soundState" typeRef="string" />
+      <output id="soundSeverityOutput" name="soundSeverity" typeRef="string" />
+      <rule id="Sound_R1"><inputEntry id="Sound_R1_I1"><text>not("OK")</text></inputEntry><inputEntry id="Sound_R1_I2"><text>-</text></inputEntry><outputEntry id="Sound_R1_O1"><text>"SOUND_UNKNOWN"</text></outputEntry><outputEntry id="Sound_R1_O2"><text>"DEGRADED"</text></outputEntry></rule>
+      <rule id="Sound_R2"><inputEntry id="Sound_R2_I1"><text>"OK"</text></inputEntry><inputEntry id="Sound_R2_I2"><text>&gt; 95</text></inputEntry><outputEntry id="Sound_R2_O1"><text>"SOUND_CRITICAL"</text></outputEntry><outputEntry id="Sound_R2_O2"><text>"CRITICAL"</text></outputEntry></rule>
+      <rule id="Sound_R3"><inputEntry id="Sound_R3_I1"><text>"OK"</text></inputEntry><inputEntry id="Sound_R3_I2"><text>(75..95]</text></inputEntry><outputEntry id="Sound_R3_O1"><text>"SOUND_ATTENTION"</text></outputEntry><outputEntry id="Sound_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Sound_R4"><inputEntry id="Sound_R4_I1"><text>"OK"</text></inputEntry><inputEntry id="Sound_R4_I2"><text>&lt;= 75</text></inputEntry><outputEntry id="Sound_R4_O1"><text>"SOUND_NORMAL"</text></outputEntry><outputEntry id="Sound_R4_O2"><text>"NORMAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

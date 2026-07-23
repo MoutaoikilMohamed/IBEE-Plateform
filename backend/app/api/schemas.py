@@ -85,16 +85,12 @@ class HiveThresholdUpdate(BaseModel):
 class DeviceCreate(BaseModel):
     dev_eui           : str
     hive_id           : Optional[int] = None
-    telemetry_profile : str           = "IBEE_SENSOR_V1"
-    contract_version  : str           = "1.0.0"
 
 
 class DeviceOut(BaseModel):
     id                : int
     dev_eui           : str
     hive_id           : Optional[int]      = None
-    telemetry_profile : str
-    contract_version  : str
     status            : str
     last_seen_at      : Optional[datetime] = None
     created_at        : datetime

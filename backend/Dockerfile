@@ -5,14 +5,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt /app/requirements.txt
+COPY backend/requirements.txt /app/requirements.txt
 
 RUN pip install --no-cache-dir -U pip \
   && pip install --no-cache-dir -r requirements.txt
 
-COPY app /app/app
-COPY config /app/config
-COPY start.sh /app/start.sh
+COPY backend/app /app/app
+COPY backend/config /app/config
+COPY contracts /app/contracts
+COPY backend/start.sh /app/start.sh
 
 # Download AI models from GitHub Releases (too large or problematic for git)
 RUN apt-get update && apt-get install -y --no-install-recommends wget \

@@ -1,0 +1,33 @@
+{
+  "catalog_version": "1.0.0",
+  "profiles": [
+    {
+      "profile_id": "operational-tor",
+      "profile_version": "1.0.0",
+      "sensor_group": "TOR_OPERATIONAL",
+      "description": "Cinq signaux TOR fiables pour l'integrite, l'acces et l'alimentation de la ruche.",
+      "camunda_policy_group": "operational",
+      "decision_ids": [
+        "PowerDecision",
+        "PositionDecision",
+        "LidDecision",
+        "OperationalAggregation"
+      ]
+    },
+    {
+      "profile_id": "environmental-sensors",
+      "profile_version": "2.0.0",
+      "sensor_group": "ENVIRONMENTAL",
+      "description": "Mesures environnementales et de disponibilite : temperature, humidite, tension, son et heartbeat.",
+      "camunda_policy_group": "environmental",
+      "decision_ids": [
+        "TemperatureDecision",
+        "HumidityDecision",
+        "BatteryVoltageDecision",
+        "SoundDecision",
+        "ConnectivityDecision",
+        "EnvironmentalAggregation"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_lid" name="LidDecision" namespace="https://ibee.local/dmn/operational">
+  <decision id="LidDecision" name="LidDecision">
+    <decisionTable id="LidDecisionTable" hitPolicy="UNIQUE">
+      <input id="lidClosedInput" label="Couvercle ferme">
+        <inputExpression id="lidClosedExpression" typeRef="boolean"><text>lidClosed</text></inputExpression>
+      </input>
+      <input id="lidDurationInput" label="Duree ouverte en minutes">
+        <inputExpression id="lidDurationExpression" typeRef="number"><text>lidOpenDurationMinutes</text></inputExpression>
+      </input>
+      <output id="lidStateOutput" name="lidState" typeRef="string" />
+      <output id="lidSeverityOutput" name="lidSeverity" typeRef="string" />
+      <rule id="Lid_R1"><inputEntry id="Lid_R1_I1"><text>true</text></inputEntry><inputEntry id="Lid_R1_I2"><text>-</text></inputEntry><outputEntry id="Lid_R1_O1"><text>"CLOSED_NORMAL"</text></outputEntry><outputEntry id="Lid_R1_O2"><text>"NORMAL"</text></outputEntry></rule>
+      <rule id="Lid_R2"><inputEntry id="Lid_R2_I1"><text>false</text></inputEntry><inputEntry id="Lid_R2_I2"><text>null</text></inputEntry><outputEntry id="Lid_R2_O1"><text>"OPEN_DURATION_UNKNOWN"</text></outputEntry><outputEntry id="Lid_R2_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Lid_R3"><inputEntry id="Lid_R3_I1"><text>false</text></inputEntry><inputEntry id="Lid_R3_I2"><text>&lt; 2</text></inputEntry><outputEntry id="Lid_R3_O1"><text>"OPEN_RECENTLY"</text></outputEntry><outputEntry id="Lid_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Lid_R4"><inputEntry id="Lid_R4_I1"><text>false</text></inputEntry><inputEntry id="Lid_R4_I2"><text>[2..10]</text></inputEntry><outputEntry id="Lid_R4_O1"><text>"OPEN_PROLONGED"</text></outputEntry><outputEntry id="Lid_R4_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Lid_R5"><inputEntry id="Lid_R5_I1"><text>false</text></inputEntry><inputEntry id="Lid_R5_I2"><text>&gt; 10</text></inputEntry><outputEntry id="Lid_R5_O1"><text>"OPEN_CRITICAL"</text></outputEntry><outputEntry id="Lid_R5_O2"><text>"CRITICAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

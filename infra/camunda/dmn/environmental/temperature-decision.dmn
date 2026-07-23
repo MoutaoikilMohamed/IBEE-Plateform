@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="definitions_temperature" name="TemperatureDecision" namespace="https://ibee.local/dmn/environmental">
+  <decision id="TemperatureDecision" name="TemperatureDecision">
+    <decisionTable id="TemperatureDecisionTable" hitPolicy="UNIQUE">
+      <input id="temperatureStatusInput" label="Statut d'acquisition"><inputExpression id="temperatureStatusExpression" typeRef="string"><text>temperatureStatus</text></inputExpression></input>
+      <input id="temperatureValueInput" label="Temperature"><inputExpression id="temperatureValueExpression" typeRef="number"><text>temperatureC</text></inputExpression></input>
+      <output id="temperatureStateOutput" name="temperatureState" typeRef="string" />
+      <output id="temperatureSeverityOutput" name="temperatureSeverity" typeRef="string" />
+      <rule id="Temperature_R1"><inputEntry id="Temperature_R1_I1"><text>not("OK")</text></inputEntry><inputEntry id="Temperature_R1_I2"><text>-</text></inputEntry><outputEntry id="Temperature_R1_O1"><text>"TEMPERATURE_UNKNOWN"</text></outputEntry><outputEntry id="Temperature_R1_O2"><text>"DEGRADED"</text></outputEntry></rule>
+      <rule id="Temperature_R2"><inputEntry id="Temperature_R2_I1"><text>"OK"</text></inputEntry><inputEntry id="Temperature_R2_I2"><text>&lt; 0, &gt; 55</text></inputEntry><outputEntry id="Temperature_R2_O1"><text>"TEMPERATURE_CRITICAL"</text></outputEntry><outputEntry id="Temperature_R2_O2"><text>"CRITICAL"</text></outputEntry></rule>
+      <rule id="Temperature_R3"><inputEntry id="Temperature_R3_I1"><text>"OK"</text></inputEntry><inputEntry id="Temperature_R3_I2"><text>[0..10), (45..55]</text></inputEntry><outputEntry id="Temperature_R3_O1"><text>"TEMPERATURE_ATTENTION"</text></outputEntry><outputEntry id="Temperature_R3_O2"><text>"WARNING"</text></outputEntry></rule>
+      <rule id="Temperature_R4"><inputEntry id="Temperature_R4_I1"><text>"OK"</text></inputEntry><inputEntry id="Temperature_R4_I2"><text>[10..45]</text></inputEntry><outputEntry id="Temperature_R4_O1"><text>"TEMPERATURE_NORMAL"</text></outputEntry><outputEntry id="Temperature_R4_O2"><text>"NORMAL"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

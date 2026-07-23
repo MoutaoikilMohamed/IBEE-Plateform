@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ibee.local/contracts/iot/ibee-operational-sensor-payload",
+  "title": "I-BEE Operational Sensor Payload",
+  "description": "Contrat local unique de l'instantane operationnel produit par un ESP. Il contient les cinq signaux TOR, leur etat d'acquisition et leur diagnostic. Les metadonnees LoRa et les decisions metier sont exclues.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payload_version",
+    "boot_id",
+    "sample_sequence",
+    "firmware_version",
+    "observed_at",
+    "sensors"
+  ],
+  "properties": {
+    "payload_version": {
+      "const": "1.0.0",
+      "description": "Version fixe du payload decode par le codec ChirpStack."
+    },
+    "boot_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identifiant genere au demarrage du firmware."
+    },
+    "sample_sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Compteur monotone des cycles d'acquisition depuis boot_id."
+    },
+    "firmware_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Version du logiciel embarque ayant produit l'instantane."
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date UTC a laquelle le cycle d'acquisition a ete realise."
+    },
+    "sensors": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "description": "Les cinq signaux de la premiere famille operationnelle, lus durant le meme cycle.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signal_type",
+          "value",
+          "acquisition_status",
+          "diagnostic_code"
+        ],
+        "properties": {
+          "signal_type": {
+            "type": "string",
+            "enum": [
+              "HIVE_AT_REFERENCE",
+              "LID_CLOSED",
+              "MAIN_POWER_PRESENT",
+              "BACKUP_POWER_AVAILABLE",
+              "INSIDE_GEOFENCE"
+            ]
+          },
+          "value": {
+            "type": ["boolean", "null"],
+            "description": "Valeur du signal. null signifie que la valeur n'est pas exploitable."
+          },
+          "acquisition_status": {
+            "type": "string",
+            "enum": ["OK", "DISCONNECTED", "FAULT", "DEFAULTED", "UNKNOWN"],
+            "description": "Etat technique de lecture, distinct de la valeur et de toute decision metier."
+          },
+          "diagnostic_code": {
+            "type": ["string", "null"],
+            "description": "Diagnostic technique, par exemple OPEN_CIRCUIT, SHORT_CIRCUIT ou DEFAULT_VALUE."
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "acquisition_status": { "const": "OK" } } },
+            "then": { "properties": { "value": { "type": "boolean" } } }
+          },
+          {
+            "if": { "properties": { "acquisition_status": { "const": "DEFAULTED" } } },
+            "then": {
+              "properties": {
+                "value": { "type": "boolean" },
+                "diagnostic_code": { "const": "DEFAULT_VALUE" }
+              }
+            }
+          }
+        ]
+      },
+      "allOf": [
+        {
+          "contains": { "properties": { "signal_type": { "const": "HIVE_AT_REFERENCE" } }, "required": ["signal_type"] },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": { "properties": { "signal_type": { "const": "LID_CLOSED" } }, "required": ["signal_type"] },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": { "properties": { "signal_type": { "const": "MAIN_POWER_PRESENT" } }, "required": ["signal_type"] },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": { "properties": { "signal_type": { "const": "BACKUP_POWER_AVAILABLE" } }, "required": ["signal_type"] },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": { "properties": { "signal_type": { "const": "INSIDE_GEOFENCE" } }, "required": ["signal_type"] },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    }
+  }
+}

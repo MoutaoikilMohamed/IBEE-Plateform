@@ -1,29 +1,17 @@
-# I-BEE — Pages JSX
+# I-BEE - Cockpit Technicien Operationnel
 
-Ce dossier contient les interfaces du prototype sous forme de composants React JSX indépendants.
+Ce dossier regroupe le cockpit dedie au parcours des signaux operationnels de
+la ruche. Il ne contient plus les ecrans historiques de mesures environnementales.
 
-## Pages
+## Ecrans
 
-- `PipelinePage.jsx` — cockpit Source → Validation → Digital Twin.
-- `SourcesPage.jsx` — catalogue des sources IoT.
-- `SourceDetailPage.jsx` — détail et santé d’une source.
-- `AdaptersPage.jsx` — catalogue des adapters d’entrée.
-- `MappingPage.jsx` — mapping payload externe vers `MeasurementCommand`.
-- `ValidationPage.jsx` — centre de validation.
-- `FlowDetailPage.jsx` — traçabilité complète d’un uplink.
-- `RulesPage.jsx` — règles structurelles et physiques.
-- `LabPage.jsx` — test interactif d’un payload JSON.
-- `SuspiciousPage.jsx` — traitement humain des mesures suspectes.
-- `TwinsPage.jsx` — catalogue des Digital Twins.
-- `TwinPage.jsx` — jumeau numérique détaillé de la Ruche 1.
-- `SimulationPage.jsx` — simulation des valeurs et impact métier.
-- `ReportsPage.jsx` — rapports de tests et qualité.
+- `OperationalPages.jsx` : pipeline IoT, detail d'evenement, gouvernance des
+  contrats et sources, incidents, decisions, politiques, Operational Twins et
+  simulation sans persistance.
+- `useOperationalTechnicianData.js` : lecture du tableau de bord operationnel.
+- `components/AppShell.jsx` : navigation limitee aux trois piliers.
+- `PrototypeApp.jsx` : point d'entree du cockpit.
 
-## Composants partagés
-
-- `components/AppShell.jsx` — navigation et sélection des pages.
-- `components/UI.jsx` — badges, métriques, tableaux, capteurs et ruban du pipeline.
-- `data.js` — données de démonstration réutilisées.
-- `PrototypeApp.jsx` — point d’entrée du prototype.
-
-Le fichier `app/page.tsx` importe uniquement `PrototypeApp`, ce qui laisse chaque interface isolée et réutilisable dans un autre frontend React.
+Les donnees proviennent de l'API `/api/technician/operational` et des tables
+`operational_twin`, `operational_twin_signal`, `operational_twin_event` et
+`operational_decision_trace`.

@@ -58,6 +58,7 @@ const HivesField = () => {
     setPage,
     isLoading,
     isError,
+    error,
     search,        setSearch,
     filter,        setFilter,
     view,          setView,
@@ -67,9 +68,12 @@ const HivesField = () => {
   } = useHivesField();
 
   if (isError) {
+    const isUnauthorized = error?.response?.status === 401
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-600">
-        Impossible de charger les ruches. Vérifiez que le backend est accessible.
+        {isUnauthorized
+          ? 'Votre session a expiré. Veuillez vous reconnecter.'
+          : 'Impossible de charger les ruches. Vérifiez que le backend est accessible.'}
       </div>
     );
   }

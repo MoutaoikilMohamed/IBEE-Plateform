@@ -1,0 +1,32 @@
+import { useCallback, useEffect, useState } from "react";
+import { getOperationalDashboard } from "../../api/operationalTechnician";
+
+const EMPTY_DATA = {
+  summary: null,
+  sources: [],
+  contracts: [],
+  profiles: [],
+  policies: [],
+  twins: [],
+  events: [],
+  incidents: [],
+  decisions: [],
+  loading: true,
+  error: null,
+};
+
+export default function useOperationalTechnicianData() {
+  const [data, setData] = useState(EMPTY_DATA);
+  const refresh = useCallback(async () => {
+    setData((current) => ({ ...current, loading: true, error: null }));
+    try {
+      const payload = await getOperationalDashboard();
+      setData({ ...EMPTY_DATA, ...payload, loading: false, error: null });
+    } catch (error) {
+      setData((current) => ({ ...current, loading: false, error }));
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  return { ...data, refresh };
+}

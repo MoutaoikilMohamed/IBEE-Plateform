@@ -1,0 +1,171 @@
+import { Canvas } from "@react-three/fiber";
+import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { Suspense, useMemo, useRef } from "react";
+
+const MODEL_URL = "/models/ibee_connected_hive.glb";
+const INITIAL_CAMERA = new THREE.Vector3(3.1, 2.2, 4.1);
+const GROUND_Y = -1.08;
+
+// These are node names authored inside ibee_connected_hive.glb. The operational
+// Twin colours the real components; it does not add fictional sensor objects.
+const SIGNAL_MESHES = {
+  HIVE_AT_REFERENCE: ["SENSOR_HIVE_PRESENCE", "PRESENCE_MAGNET", "INDICATOR_PRESENCE"],
+  LID_CLOSED: ["HIVE_DOOR", "SENSOR_DOOR", "INDICATOR_DOOR"],
+  MAIN_POWER_PRESENT: ["IOT_CONTROL_BOX", "SENSOR_BATTERY", "INDICATOR_BATTERY"],
+  BACKUP_POWER_AVAILABLE: ["IOT_CONTROL_BOX", "SENSOR_BATTERY", "INDICATOR_BATTERY"],
+  INSIDE_GEOFENCE: ["SENSOR_TILT", "INDICATOR_TILT"],
+};
+
+const CONNECTIVITY_MESHES = ["SENSOR_COMMUNICATION", "COMMUNICATION_ANTENNA", "INDICATOR_COMMUNICATION"];
+
+function severityRank(state) {
+  return { critical: 4, rejected: 4, unavailable: 4, warning: 3, candidate: 3, degraded: 2, stale: 2, normal: 1, fresh: 1 }[state] || 0;
+}
+
+function stateColor(state) {
+  if (["critical", "rejected", "unavailable"].includes(state)) return "#e14b4b";
+  if (["warning", "candidate"].includes(state)) return "#ed9a18";
+  if (["degraded", "stale"].includes(state)) return "#4e82d7";
+  return "#18a35c";
+}
+
+function strongestSignalState(signalIds, sensorStates) {
+  return signalIds.reduce((selected, signalId) => {
+    const candidate = sensorStates[signalId]?.state || "normal";
+    return severityRank(candidate) > severityRank(selected) ? candidate : selected;
+  }, "normal");
+}
+
+function signalForNode(name) {
+  const matchingSignals = Object.entries(SIGNAL_MESHES)
+    .filter(([, nodes]) => nodes.includes(name))
+    .map(([signal]) => signal);
+  return matchingSignals.length ? matchingSignals : null;
+}
+
+function applyMaterialState(mesh, color, selected) {
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const styledMaterials = materials.map((material) => {
+    const styled = material.clone();
+    if (styled.color) styled.color.lerp(new THREE.Color(color), 0.68);
+    if ("emissive" in styled) {
+      styled.emissive = new THREE.Color(color);
+      styled.emissiveIntensity = selected ? 1.25 : 0.38;
+    }
+    return styled;
+  });
+  mesh.material = Array.isArray(mesh.material) ? styledMaterials : styledMaterials[0];
+}
+
+function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSelect }) {
+  const { scene } = useGLTF(MODEL_URL);
+  const model = useMemo(() => {
+    const clone = scene.clone(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 2.25 / (Math.max(size.x, size.y, size.z) || 1);
+
+    clone.position.sub(center);
+    clone.scale.setScalar(scale);
+    // The asset was authored with Z as its up axis. Convert it once, then
+    // calculate its true lower bound so the feet sit exactly on the scene floor.
+    clone.rotation.x = -Math.PI / 2;
+    clone.updateMatrixWorld(true);
+    const orientedBox = new THREE.Box3().setFromObject(clone);
+    clone.position.y -= orientedBox.min.y;
+    clone.traverse((node) => {
+      if (!node.isMesh) return;
+      node.castShadow = true;
+      node.receiveShadow = true;
+
+      const relatedSignals = signalForNode(node.name);
+      if (relatedSignals) {
+        const state = strongestSignalState(relatedSignals, sensorStates);
+        const selected = relatedSignals.includes(selectedSensor);
+        node.userData.operationalSignal = relatedSignals[0];
+        applyMaterialState(node, stateColor(state), selected);
+        return;
+      }
+
+      if (CONNECTIVITY_MESHES.includes(node.name)) {
+        const state = connectivity === "offline" ? "critical" : connectivity === "delayed" ? "warning" : "normal";
+        applyMaterialState(node, stateColor(state), false);
+      }
+    });
+    return clone;
+  }, [scene, sensorStates, selectedSensor, connectivity]);
+
+  const selectModelSignal = (event) => {
+    event.stopPropagation();
+    let node = event.object;
+    while (node) {
+      if (node.userData?.operationalSignal) {
+        onSelect(node.userData.operationalSignal);
+        return;
+      }
+      node = node.parent;
+    }
+  };
+
+  // Yaw is intentionally on a parent group: it keeps the converted model upright.
+  return <group position={[0, GROUND_Y, 0]} rotation={[0, 0.3, 0]}><primitive object={model} onClick={selectModelSignal} /></group>;
+}
+
+function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStates, onSelect }) {
+  const healthColor = stateColor(health);
+  const networkColor = stateColor(connectivity === "offline" ? "critical" : connectivity === "delayed" ? "warning" : "normal");
+
+  return <group>
+    <mesh position={[0, GROUND_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[1.53, 0.04, 12, 72]} />
+      <meshStandardMaterial color={healthColor} emissive={healthColor} emissiveIntensity={0.72} />
+    </mesh>
+    <mesh position={[0, GROUND_Y + 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[1.68, 0.014, 8, 72]} />
+      <meshBasicMaterial color={networkColor} transparent opacity={0.55} />
+    </mesh>
+    <ConnectedHiveModel sensorStates={sensorStates} selectedSensor={selectedSensor} connectivity={connectivity} onSelect={onSelect} />
+  </group>;
+}
+
+export default function OperationalTwinScene({ selectedSensor, health = "unknown", connectivity = "unknown", sensorStates = {}, onSelect }) {
+  const controlsRef = useRef(null);
+  const cameraRef = useRef(null);
+
+  const changeZoom = (factor) => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    camera.position.copy(camera.position.clone().multiplyScalar(factor).clampLength(3.2, 6.5));
+    controlsRef.current?.update();
+  };
+
+  const resetView = () => {
+    cameraRef.current?.position.copy(INITIAL_CAMERA);
+    controlsRef.current?.target.set(0, 0, 0);
+    controlsRef.current?.update();
+  };
+
+  return <div className="twin-3d-canvas" aria-label="Représentation 3D interactive de la ruche">
+    <div className="twin-3d-toolbar" aria-label="Commandes de la vue 3D">
+      <button type="button" title="Zoomer" aria-label="Zoomer" onClick={() => changeZoom(0.82)}>+</button>
+      <button type="button" title="Dézoomer" aria-label="Dézoomer" onClick={() => changeZoom(1.18)}>-</button>
+      <button type="button" title="Réinitialiser la vue" aria-label="Réinitialiser la vue" onClick={resetView}>↺</button>
+    </div>
+    <Canvas camera={{ position: INITIAL_CAMERA.toArray(), fov: 38 }} dpr={[1, 1.5]} shadows onCreated={({ camera }) => { cameraRef.current = camera; }}>
+      <color attach="background" args={["#f7faef"]} />
+      <ambientLight intensity={1.2} />
+      <directionalLight position={[4, 5, 3]} intensity={2.3} castShadow />
+      <pointLight position={[-3, 1.5, -2]} intensity={1.1} color="#ffcc7c" />
+      <Suspense fallback={null}>
+        <OperationalHiveScene selectedSensor={selectedSensor} health={health} connectivity={connectivity} sensorStates={sensorStates} onSelect={onSelect} />
+      </Suspense>
+      <ContactShadows position={[0, GROUND_Y - 0.01, 0]} opacity={0.22} scale={5} blur={2.4} far={1.6} />
+      <OrbitControls ref={controlsRef} target={[0, 0, 0]} enablePan={false} enableZoom minDistance={3.2} maxDistance={6.5} minPolarAngle={0.7} maxPolarAngle={1.45} autoRotate autoRotateSpeed={0.5} />
+    </Canvas>
+    <span className="twin-3d-hint">Glisser pour tourner · Molette pour zoomer · Cliquer un composant</span>
+  </div>;
+}
+
+useGLTF.preload(MODEL_URL);
