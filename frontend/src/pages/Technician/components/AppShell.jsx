@@ -16,6 +16,7 @@ import {
   OperationalPipelinePage,
   OperationalPoliciesPage,
   OperationalSimulationPage,
+  BiologicalStatePage,
   OperationalTwinDetailPage,
   OperationalTwinsPage,
 } from "../OperationalPages";
@@ -24,7 +25,7 @@ const nav = [
   { section: "VUE GLOBALE", items: [["pipeline", "Pipeline IoT", FlowArrow]] },
   { section: "PILIER 1 · CONFIANCE", items: [["governance", "Contrats et sources", Broadcast], ["event", "Détail d'un événement", Pulse], ["incidents", "Incidents techniques", WarningCircle]] },
   { section: "PILIER 2 · DÉCISION", items: [["decisions", "Centre de décisions", ShieldCheck], ["policies", "Politiques DMN", ListChecks]] },
-  { section: "PILIER 3 · EXPLOITATION", items: [["twins", "Operational Twins", Cube], ["twin", "Ruche opérationnelle", House], ["simulation", "Simulation", SlidersHorizontal]] },
+  { section: "PILIER 3 · EXPLOITATION", items: [["twins", "Operational Twins", Cube], ["twin", "Ruche opérationnelle", House], ["biological", "État biologique", Pulse], ["simulation", "Simulation", SlidersHorizontal]] },
 ];
 
 const pages = {
@@ -36,6 +37,7 @@ const pages = {
   policies: OperationalPoliciesPage,
   twins: OperationalTwinsPage,
   twin: OperationalTwinDetailPage,
+  biological: BiologicalStatePage,
   simulation: OperationalSimulationPage,
 };
 

@@ -29,6 +29,24 @@ const SIGNAL_HOTSPOTS = [
   { signalType: "INSIDE_GEOFENCE", nodeName: "INDICATOR_TILT", label: "Position", offset: [0, 0.18, 0] },
 ];
 
+// Demonstration mapping for the biological view. The GLB contains operational
+// hardware, not laboratory probes, so these anchors are visual references only.
+const BIOLOGICAL_SIGNAL_MESHES = {
+  BIO_TEMPERATURE: ["IOT_CONTROL_BOX", "SENSOR_TILT"],
+  BIO_HUMIDITY: ["SENSOR_COMMUNICATION", "INDICATOR_COMMUNICATION"],
+  BIO_WEIGHT: ["SENSOR_HIVE_PRESENCE", "PRESENCE_MAGNET"],
+  BIO_BATTERY: ["SENSOR_BATTERY", "INDICATOR_BATTERY"],
+  BIO_DOOR: ["HIVE_DOOR", "SENSOR_DOOR", "INDICATOR_DOOR"],
+};
+
+const BIOLOGICAL_HOTSPOTS = [
+  { signalType: "BIO_TEMPERATURE", nodeName: "IOT_CONTROL_BOX", label: "Température", offset: [-0.16, 0.2, 0] },
+  { signalType: "BIO_HUMIDITY", nodeName: "SENSOR_COMMUNICATION", label: "Humidité", offset: [0, 0.2, 0] },
+  { signalType: "BIO_WEIGHT", nodeName: "SENSOR_HIVE_PRESENCE", label: "Poids", offset: [0, 0.2, 0] },
+  { signalType: "BIO_BATTERY", nodeName: "SENSOR_BATTERY", label: "Batterie", offset: [0.16, 0.2, 0] },
+  { signalType: "BIO_DOOR", nodeName: "INDICATOR_DOOR", label: "Porte", offset: [0, 0.2, 0] },
+];
+
 function severityRank(state) {
   return { critical: 4, rejected: 4, unavailable: 4, warning: 3, candidate: 3, degraded: 2, stale: 2, normal: 1, fresh: 1 }[state] || 0;
 }
@@ -61,8 +79,8 @@ function strongestSignalState(signalIds, sensorStates) {
   }, "normal");
 }
 
-function signalForNode(name) {
-  const matchingSignals = Object.entries(SIGNAL_MESHES)
+function signalForNode(name, signalMeshes) {
+  const matchingSignals = Object.entries(signalMeshes)
     .filter(([, nodes]) => nodes.includes(name))
     .map(([signal]) => signal);
   return matchingSignals.length ? matchingSignals : null;
@@ -120,7 +138,7 @@ function SensorHotspot({ hotspot, state, selected, onSelect }) {
   </group>;
 }
 
-function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSelect }) {
+function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSelect, signalMeshes, hotspots: hotspotDefinitions }) {
   const { scene } = useGLTF(MODEL_URL);
   const { model, hotspots } = useMemo(() => {
     const clone = scene.clone(true);
@@ -142,7 +160,7 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
       node.castShadow = true;
       node.receiveShadow = true;
 
-      const relatedSignals = signalForNode(node.name);
+      const relatedSignals = signalForNode(node.name, signalMeshes);
       if (relatedSignals) {
         const state = strongestSignalState(relatedSignals, sensorStates);
         const selected = relatedSignals.includes(selectedSensor);
@@ -157,7 +175,7 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
       }
     });
 
-    const markerPositions = SIGNAL_HOTSPOTS.map((hotspot) => {
+    const markerPositions = hotspotDefinitions.map((hotspot) => {
       const anchor = clone.getObjectByName(hotspot.nodeName);
       const position = new THREE.Vector3(...hotspot.offset);
       if (anchor) anchor.getWorldPosition(position).add(new THREE.Vector3(...hotspot.offset));
@@ -195,7 +213,7 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
   </group>;
 }
 
-function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStates, onSelect }) {
+function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStates, onSelect, signalMeshes, hotspots }) {
   const healthColor = stateColor(health);
   const networkColor = stateColor(connectivity === "offline" ? "critical" : connectivity === "delayed" ? "warning" : "normal");
 
@@ -208,13 +226,16 @@ function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStat
       <torusGeometry args={[1.68, 0.014, 8, 72]} />
       <meshBasicMaterial color={networkColor} transparent opacity={0.55} />
     </mesh>
-    <ConnectedHiveModel sensorStates={sensorStates} selectedSensor={selectedSensor} connectivity={connectivity} onSelect={onSelect} />
+    <ConnectedHiveModel sensorStates={sensorStates} selectedSensor={selectedSensor} connectivity={connectivity} onSelect={onSelect} signalMeshes={signalMeshes} hotspots={hotspots} />
   </group>;
 }
 
-export default function OperationalTwinScene({ selectedSensor, health = "unknown", connectivity = "unknown", sensorStates = {}, onSelect }) {
+export default function OperationalTwinScene({ selectedSensor, health = "unknown", connectivity = "unknown", sensorStates = {}, onSelect, mode = "operational" }) {
   const controlsRef = useRef(null);
   const cameraRef = useRef(null);
+  const isBiological = mode === "biological";
+  const signalMeshes = isBiological ? BIOLOGICAL_SIGNAL_MESHES : SIGNAL_MESHES;
+  const hotspots = isBiological ? BIOLOGICAL_HOTSPOTS : SIGNAL_HOTSPOTS;
 
   const changeZoom = (factor) => {
     const camera = cameraRef.current;
@@ -241,7 +262,7 @@ export default function OperationalTwinScene({ selectedSensor, health = "unknown
       <directionalLight position={[4, 5, 3]} intensity={2.3} castShadow />
       <pointLight position={[-3, 1.5, -2]} intensity={1.1} color="#ffcc7c" />
       <Suspense fallback={null}>
-        <OperationalHiveScene selectedSensor={selectedSensor} health={health} connectivity={connectivity} sensorStates={sensorStates} onSelect={onSelect} />
+        <OperationalHiveScene selectedSensor={selectedSensor} health={health} connectivity={connectivity} sensorStates={sensorStates} onSelect={onSelect} signalMeshes={signalMeshes} hotspots={hotspots} />
       </Suspense>
       <ContactShadows position={[0, GROUND_Y - 0.01, 0]} opacity={0.22} scale={5} blur={2.4} far={1.6} />
       <OrbitControls ref={controlsRef} target={[0, 0, 0]} enablePan={false} enableZoom minDistance={3.2} maxDistance={6.5} minPolarAngle={0.7} maxPolarAngle={1.45} autoRotate autoRotateSpeed={0.5} />

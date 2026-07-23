@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { simulateOperationalDecision } from "../../api/operationalTechnician";
 import OperationalTwinScene from "../../features/twin3d/OperationalTwinScene";
 import {
-  Broadcast, CaretRight, Clock, Cube, Database, Flask, House,
+  Broadcast, CaretRight, Clock, Cube, Database, Door, Drop, Flask, HardDrives, House,
   ListChecks, Pulse, ShieldCheck, SlidersHorizontal, WarningCircle,
+  Scales, Thermometer,
 } from "./phosphorShim";
 import { Badge, Metric, PageHeader } from "./components/UI";
 
@@ -21,6 +22,14 @@ const INITIAL_SIGNALS = [
   { signal_type: "MAIN_POWER_PRESENT", value: true, acquisition_status: "OK" },
   { signal_type: "BACKUP_POWER_AVAILABLE", value: true, acquisition_status: "OK" },
   { signal_type: "INSIDE_GEOFENCE", value: true, acquisition_status: "OK" },
+];
+
+const BIOLOGICAL_MEASURES = [
+  { id: "temperature", signal_type: "BIO_TEMPERATURE", label: "Température interne", component: "Boîtier IoT", value: "34,2 °C", note: "Plage favorable : 32 à 36 °C", state: "Stable", tone: "ok", icon: Thermometer, points: [54, 58, 61, 59, 63, 67, 65, 68] },
+  { id: "humidity", signal_type: "BIO_HUMIDITY", label: "Humidité", component: "Module communication", value: "62 %", note: "Plage de confort : 50 à 70 %", state: "Stable", tone: "ok", icon: Drop, points: [46, 51, 48, 57, 59, 55, 62, 60] },
+  { id: "weight", signal_type: "BIO_WEIGHT", label: "Poids", component: "Capteur de référence", value: "41,8 kg", note: "Variation sur 24 h : +0,3 kg", state: "À suivre", tone: "warn", icon: Scales, points: [39, 41, 44, 43, 48, 50, 49, 52] },
+  { id: "battery", signal_type: "BIO_BATTERY", label: "Batterie", component: "Module batterie", value: "3,9 V", note: "Niveau électrique nominal", state: "Disponible", tone: "ok", icon: HardDrives, points: [72, 71, 70, 69, 67, 66, 65, 63] },
+  { id: "door", signal_type: "BIO_DOOR", label: "Porte", component: "Contact couvercle", value: "Fermée", note: "Dernier changement : 11:42", state: "Normale", tone: "ok", icon: Door, points: [62, 62, 62, 62, 62, 62, 62, 62] },
 ];
 
 function tone(value) {
@@ -115,6 +124,34 @@ export function OperationalPoliciesPage({ data }) {
 export function OperationalTwinsPage({ data, openTwin }) {
   return <><PageHeader eyebrow="PILIER 3 - ETAT OPERATIONNEL" title="Operational Twins" subtitle="Etat courant construit uniquement a partir des observations fiables."/>
     {data.twins.length ? <div className="operational-twin-grid">{data.twins.map((twin) => <button className="panel operational-twin-card" key={twin.id} onClick={() => openTwin(twin.hive_id)}><Badge tone={tone(twin.global_severity)}>{twin.global_severity}</Badge><Cube size={30}/><small>RUCHE OPERATIONNELLE</small><h2>{twin.hive_name}</h2><p>Revision {twin.revision} · {date(twin.last_projected_at)}</p><div>{twin.signals.map((signal) => <span key={signal.signal_type} className={tone(signal.local_severity)}>{signal.signal_type.replaceAll("_", " ")}</span>)}</div><CaretRight/></button>)}</div> : <EmptyOperationalState title="Aucun Operational Twin" text="La projection cree un Twin apres la premiere decision fiable."/>}
+  </>;
+}
+
+export function BiologicalStatePage() {
+  const [selectedMeasure, setSelectedMeasure] = useState("BIO_TEMPERATURE");
+  const activeMeasure = BIOLOGICAL_MEASURES.find((measure) => measure.signal_type === selectedMeasure) || BIOLOGICAL_MEASURES[0];
+  const ActiveIcon = activeMeasure.icon;
+  const sensorStates = Object.fromEntries(BIOLOGICAL_MEASURES.map((measure) => [measure.signal_type, { state: measure.tone === "warn" ? "warning" : "normal" }]));
+  return <>
+    <PageHeader
+      eyebrow="SUIVI ENVIRONNEMENTAL"
+      title="État biologique de la ruche"
+      subtitle="Lecture locale des indicateurs d'environnement et d'équipement de la ruche."
+    />
+    <section className="biological-notice"><Database size={18}/><span><b>Jumeau biologique de démonstration.</b> Les composants du GLB servent de repères visuels ; cette vue locale ne modifie aucun état opérationnel fiable.</span></section>
+    <div className="biological-overview">
+      <section className="panel biological-health-card"><span className="section-kicker">SYNTHÈSE DE LA RUCHE</span><div><span className="biological-health-dot"/><p><b>Conditions globalement favorables</b><small>Les valeurs locales sont compatibles avec une activité normale de la ruche.</small></p></div><dl><div><dt>Dernière relève</dt><dd>11:57</dd></div><div><dt>Profil</dt><dd>Ruche standard</dd></div><div><dt>Source</dt><dd>Locale</dd></div></dl></section>
+      <section className="panel biological-context-card"><span className="section-kicker">PÉRIMÈTRE</span><p>Cette page aide à visualiser les variables environnementales et les tendances utiles à l'apiculteur.</p><ul><li>Température et humidité</li><li>Poids et alimentation</li><li>État de la porte</li></ul></section>
+    </div>
+    <div className="biological-twin-layout"><section className="twin-stage"><OperationalTwinScene mode="biological" selectedSensor={activeMeasure.signal_type} health="normal" connectivity="online" sensorStates={sensorStates} onSelect={setSelectedMeasure}/></section><aside className="panel biological-inspector"><span className="section-kicker">MESURE SÉLECTIONNÉE</span><ActiveIcon size={26}/><h2>{activeMeasure.label}</h2><b>{activeMeasure.value}</b><p>Repère 3D : {activeMeasure.component}</p><Badge tone={activeMeasure.tone}>{activeMeasure.state}</Badge><small>Survolez un halo coloré dans la ruche pour afficher sa mesure.</small></aside></div>
+    <section className="biological-measure-grid">{BIOLOGICAL_MEASURES.map((measure) => {
+      const Icon = measure.icon;
+      return <button type="button" className={`panel biological-measure ${measure.tone} ${activeMeasure.id === measure.id ? "selected" : ""}`} key={measure.id} onClick={() => setSelectedMeasure(measure.signal_type)}>
+        <div className="biological-measure-head"><span><Icon size={20}/></span><Badge tone={measure.tone}>{measure.state}</Badge></div>
+        <small>{measure.label.toUpperCase()}</small><strong>{measure.value}</strong><p>{measure.note}</p>
+        <div className="biological-bars" aria-label={`Tendance locale de ${measure.label}`}>{measure.points.map((point, index) => <i key={index} style={{ height: `${point}%` }}/>)}</div>
+      </button>;
+    })}</section>
   </>;
 }
 

@@ -1,5 +1,4 @@
 from __future__ import annotations
-from __future__ import annotations
 from datetime import timedelta
 
 from app.domain.operational_decision import (
