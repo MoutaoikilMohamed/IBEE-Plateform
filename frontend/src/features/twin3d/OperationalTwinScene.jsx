@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
+import { Billboard, ContactShadows, Html, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
 const INITIAL_CAMERA = new THREE.Vector3(3.1, 2.2, 4.1);
@@ -19,6 +19,16 @@ const SIGNAL_MESHES = {
 
 const CONNECTIVITY_MESHES = ["SENSOR_COMMUNICATION", "COMMUNICATION_ANTENNA", "INDICATOR_COMMUNICATION"];
 
+// Each marker is anchored to an actual named object of the GLB. Two operational
+// signals share the battery enclosure, hence their deliberately separated labels.
+const SIGNAL_HOTSPOTS = [
+  { signalType: "HIVE_AT_REFERENCE", nodeName: "INDICATOR_PRESENCE", label: "Référence", offset: [0, 0.18, 0] },
+  { signalType: "LID_CLOSED", nodeName: "INDICATOR_DOOR", label: "Couvercle", offset: [0, 0.18, 0] },
+  { signalType: "MAIN_POWER_PRESENT", nodeName: "INDICATOR_BATTERY", label: "Principal", offset: [-0.17, 0.18, 0] },
+  { signalType: "BACKUP_POWER_AVAILABLE", nodeName: "INDICATOR_BATTERY", label: "Secours", offset: [0.17, 0.18, 0] },
+  { signalType: "INSIDE_GEOFENCE", nodeName: "INDICATOR_TILT", label: "Position", offset: [0, 0.18, 0] },
+];
+
 function severityRank(state) {
   return { critical: 4, rejected: 4, unavailable: 4, warning: 3, candidate: 3, degraded: 2, stale: 2, normal: 1, fresh: 1 }[state] || 0;
 }
@@ -28,6 +38,20 @@ function stateColor(state) {
   if (["warning", "candidate"].includes(state)) return "#ed9a18";
   if (["degraded", "stale"].includes(state)) return "#4e82d7";
   return "#18a35c";
+}
+
+function stateLabel(state) {
+  return {
+    critical: "Critique",
+    rejected: "Critique",
+    unavailable: "Indisponible",
+    warning: "Attention",
+    candidate: "Attention",
+    degraded: "Dégradé",
+    stale: "Retardé",
+    normal: "Normal",
+    fresh: "Normal",
+  }[state] || "Inconnu";
 }
 
 function strongestSignalState(signalIds, sensorStates) {
@@ -58,9 +82,47 @@ function applyMaterialState(mesh, color, selected) {
   mesh.material = Array.isArray(mesh.material) ? styledMaterials : styledMaterials[0];
 }
 
+function SensorHotspot({ hotspot, state, selected, onSelect }) {
+  const color = stateColor(state);
+  const [isHovered, setIsHovered] = useState(false);
+
+  return <group position={hotspot.position}>
+    <mesh
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect(hotspot.signalType);
+      }}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setIsHovered(true);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setIsHovered(false);
+        document.body.style.cursor = "auto";
+      }}
+    >
+      <sphereGeometry args={[selected || isHovered ? 0.17 : 0.135, 24, 18]} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected || isHovered ? 1.1 : 0.55} transparent opacity={selected || isHovered ? 0.48 : 0.28} depthWrite={false} />
+    </mesh>
+    <Billboard follow>
+      <mesh position={[0, 0, 0.172]}>
+        <ringGeometry args={[selected || isHovered ? 0.12 : 0.095, selected || isHovered ? 0.145 : 0.115, 28]} />
+        <meshBasicMaterial color={color} transparent opacity={0.96} depthTest={false} />
+      </mesh>
+    </Billboard>
+    {isHovered && <Html position={[0, 0.24, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
+      <span className="twin-sensor-tooltip">
+        <i style={{ backgroundColor: color }} />
+        {hotspot.label} · {stateLabel(state)}
+      </span>
+    </Html>}
+  </group>;
+}
+
 function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSelect }) {
   const { scene } = useGLTF(MODEL_URL);
-  const model = useMemo(() => {
+  const { model, hotspots } = useMemo(() => {
     const clone = scene.clone(true);
     const box = new THREE.Box3().setFromObject(clone);
     const center = box.getCenter(new THREE.Vector3());
@@ -94,7 +156,15 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
         applyMaterialState(node, stateColor(state), false);
       }
     });
-    return clone;
+
+    const markerPositions = SIGNAL_HOTSPOTS.map((hotspot) => {
+      const anchor = clone.getObjectByName(hotspot.nodeName);
+      const position = new THREE.Vector3(...hotspot.offset);
+      if (anchor) anchor.getWorldPosition(position).add(new THREE.Vector3(...hotspot.offset));
+      return { ...hotspot, position: position.toArray() };
+    });
+
+    return { model: clone, hotspots: markerPositions };
   }, [scene, sensorStates, selectedSensor, connectivity]);
 
   const selectModelSignal = (event) => {
@@ -110,7 +180,19 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
   };
 
   // Yaw is intentionally on a parent group: it keeps the converted model upright.
-  return <group position={[0, GROUND_Y, 0]} rotation={[0, 0.3, 0]}><primitive object={model} onClick={selectModelSignal} /></group>;
+  return <group position={[0, GROUND_Y, 0]} rotation={[0, 0.3, 0]}>
+    <primitive object={model} onClick={selectModelSignal} />
+    {hotspots.map((hotspot) => {
+      const state = sensorStates[hotspot.signalType]?.state || "normal";
+      return <SensorHotspot
+        key={hotspot.signalType}
+        hotspot={hotspot}
+        state={state}
+        selected={selectedSensor === hotspot.signalType}
+        onSelect={onSelect}
+      />;
+    })}
+  </group>;
 }
 
 function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStates, onSelect }) {

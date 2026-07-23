@@ -3,6 +3,11 @@ name: Quality evidence
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   test-and-build:
@@ -60,3 +65,51 @@ jobs:
             frontend/playwright-report/
             frontend/test-results/
           if-no-files-found: warn
+
+  build-and-push-images:
+    name: Build and publish I-BEE images
+    needs: test-and-build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Authenticate Docker to Azure Container Registry
+        run: az acr login --name "${{ vars.ACR_NAME }}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: |
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-backend:sha-${{ github.sha }}
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: frontend/Dockerfile
+          push: true
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL }}
+          tags: |
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-frontend:sha-${{ github.sha }}
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-frontend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
