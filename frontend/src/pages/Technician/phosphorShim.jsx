@@ -26,6 +26,8 @@ import {
   Info as InfoIcon,
   ListChecks as ListChecksIcon,
   MapPin as MapPinIcon,
+  Maximize2,
+  Minimize2,
   PencilLine,
   Play as PlayIcon,
   Pause as PauseIcon,
@@ -73,6 +75,8 @@ export const House = adapt(Home)
 export const Info = adapt(InfoIcon)
 export const ListChecks = adapt(ListChecksIcon)
 export const MapPin = adapt(MapPinIcon)
+export const ArrowsOut = adapt(Maximize2)
+export const ArrowsIn = adapt(Minimize2)
 export const NotePencil = adapt(PencilLine)
 export const Pause = adapt(PauseIcon)
 export const Play = adapt(PlayIcon)

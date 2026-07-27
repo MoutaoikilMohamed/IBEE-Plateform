@@ -40,7 +40,7 @@ export function canManage(actorRole, targetRole) {
 }
 
 export function assignableRoles(actorRole) {
-  if (actorRole === 'superuser') return ['user', 'technician', 'admin', 'superuser'];
+  if (actorRole === 'superuser') return ['user', 'technician', 'supervisor', 'admin', 'superuser'];
   if (actorRole === 'admin') return ['user', 'admin'];
   return [];
 }

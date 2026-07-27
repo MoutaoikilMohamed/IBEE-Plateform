@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""Read and simulation API for the operational Technician cockpit."""
+"""Read and simulation API for the operational Supervisor cockpit."""
 
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -11,11 +11,12 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.technician_access import require_technician_access
+from app.api.technician_access import require_supervisor_access
 from app.db.engine import get_session
 from app.domain.operational_decision import OperationalDecisionPolicy
 from app.domain.operational_observation_command import OperationalObservationCommand, OperationalSignal, RadioContext
 from app.models.models import (
+    Apiculteur,
     Hive,
     OperationalDecisionTrace,
     OperationalProfile,
@@ -27,7 +28,7 @@ from app.services.operational_decision_policy import OperationalDecisionPolicySe
 from app.services.operational_signal_admissibility_service import OperationalSignalAdmissibilityService
 
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_supervisor_access)])
 
 SIGNAL_TYPES = (
     "HIVE_AT_REFERENCE",
@@ -121,7 +122,8 @@ async def _twin_payload(
     twin: OperationalTwin,
     hive: Hive,
     *,
-    event_limit: int = 8,
+    event_limit: int = 40,
+    beekeeper_name: str | None = None,
 ) -> dict[str, Any]:
     signals = (await session.execute(
         select(OperationalTwinSignal)
@@ -138,6 +140,7 @@ async def _twin_payload(
         "id": twin.id,
         "hive_id": twin.hive_id,
         "hive_name": hive.name,
+        "beekeeper_name": beekeeper_name,
         "device_id": twin.device_id,
         "operational_profile_id": twin.operational_profile_id,
         "global_severity": twin.global_severity,
@@ -194,17 +197,25 @@ def _policy_catalog() -> list[dict[str, Any]]:
 async def operational_dashboard(
     event_limit: int = Query(default=40, ge=1, le=200),
     session: AsyncSession = Depends(get_session),
-    _: dict = Depends(require_technician_access),
 ) -> dict[str, Any]:
-    """One read model for the operational Technician cockpit."""
+    """One read model for the operational Supervisor cockpit."""
     twin_rows = (await session.execute(
-        select(OperationalTwin, Hive)
+        select(OperationalTwin, Hive, Apiculteur)
         .join(Hive, Hive.id == OperationalTwin.hive_id)
+        .join(Apiculteur, Apiculteur.id == Hive.apiculteur_id)
         .order_by(OperationalTwin.last_projected_at.desc())
     )).all()
-    twins = [await _twin_payload(session, twin, hive) for twin, hive in twin_rows]
+    twins = [
+        await _twin_payload(
+            session,
+            twin,
+            hive,
+            beekeeper_name=apiculteur.company_name,
+        )
+        for twin, hive, apiculteur in twin_rows
+    ]
 
-    hive_names = {hive.id: hive.name for _, hive in twin_rows}
+    hive_names = {hive.id: hive.name for _, hive, _ in twin_rows}
     events = (await session.execute(
         select(OperationalTwinEvent)
         .order_by(OperationalTwinEvent.projected_at.desc())
@@ -218,7 +229,7 @@ async def operational_dashboard(
     profiles = (await session.execute(
         select(OperationalProfile).order_by(OperationalProfile.name, OperationalProfile.version)
     )).scalars().all()
-    severity_counts = Counter(twin.global_severity for twin, _ in twin_rows)
+    severity_counts = Counter(twin.global_severity for twin, _, _ in twin_rows)
     incident_events = [event for event in events if event.severity in {"WARNING", "CRITICAL"}]
     event_twin_ids = {event.twin_id for event in events}
     event_twins = (await session.execute(
@@ -265,7 +276,6 @@ async def operational_dashboard(
 async def operational_event_detail(
     source_event_id: str,
     session: AsyncSession = Depends(get_session),
-    _: dict = Depends(require_technician_access),
 ) -> dict[str, Any]:
     decision = (await session.execute(
         select(OperationalDecisionTrace).where(OperationalDecisionTrace.source_event_id == source_event_id)
@@ -289,7 +299,6 @@ async def operational_event_detail(
 @router.post("/simulate")
 async def simulate_operational_decision(
     request: OperationalSimulationRequest,
-    _: dict = Depends(require_technician_access),
 ) -> dict[str, Any]:
     now = _utcnow()
     command = OperationalObservationCommand(

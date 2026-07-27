@@ -19,6 +19,7 @@ def _utcnow() -> datetime:
 class UserRole(str, Enum):
     USER      = "user"
     TECHNICIAN = "technician"
+    SUPERVISOR = "supervisor"
     ADMIN     = "admin"
     SUPERUSER = "superuser"
 

@@ -8,6 +8,7 @@ security = HTTPBearer()
 ROLE_HIERARCHY = {
     "user":      0,
     "technician": 0,
+    "supervisor": 0,
     "admin":     1,
     "superuser": 2,
 }

@@ -8,6 +8,7 @@ import { useMe }       from '../../hooks/useMe';
 const roleColors = {
   superuser: { bg: 'bg-purple-100', text: 'text-purple-700', label: 'Super Admin'  },
   admin:     { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Admin'        },
+  supervisor:{ bg: 'bg-indigo-100', text: 'text-indigo-700', label: 'Superviseur'  },
   user:      { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'Utilisateur'  },
 };
 

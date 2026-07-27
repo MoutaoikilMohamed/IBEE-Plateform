@@ -96,7 +96,7 @@ app.include_router(apiculteurs_router,          prefix="/api",        tags=["api
 app.include_router(support_router,              prefix="/api",        tags=["support"])
 app.include_router(feedback_router,             prefix="/api",        tags=["feedback"])
 app.include_router(threshold_profiles_router,   prefix="/api")
-app.include_router(operational_technician_router, prefix="/api/technician/operational", tags=["technician-operational"])
+app.include_router(operational_technician_router, prefix="/api/supervisor/operational", tags=["supervisor-operational"])
 app.include_router(routes_messages.router, prefix="/api") # <-- Vérifiez cette ligne
 
 

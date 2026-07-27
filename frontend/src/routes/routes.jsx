@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 // src/routes/routes.jsx
 import React from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
@@ -16,6 +17,7 @@ import GestionMapPage        from '../pages/Gestion/GestionMapPage';
 import GestionParametresPage from '../pages/Gestion/GestionParametresPage';
 import HiveAnalyticsPage     from '../pages/Analytics/HiveAnalyticsPage';
 import MetricDetailPage      from '../pages/Analytics/MetricDetailPage';
+import OperationalTorDemoPage from '../pages/Analytics/OperationalTorDemoPage';
 import AlertStatsPage        from '../pages/AlertStats/AlertStatsPage';
 import DigitalTwinPage       from '../pages/DigitalTwins/DigitalTwinPage';
 import ApiculteursPage       from '../pages/Apiculteurs/ApiculteursPage';
@@ -27,6 +29,7 @@ import SupportDashboardPage  from '../pages/Support/SupportDashboardPage';
 import SupportRequestsPage   from '../pages/Support/SupportRequestsPage';
 import TechnicianLoginPage   from '../pages/Technician/TechnicianLoginPage';
 import TechnicianApp         from '../pages/Technician/PrototypeApp';
+import SupervisorApp         from '../pages/Technician/SupervisorApp';
 
 const RootRedirect = () => {
   const user = useAuthStore((s) => s.user);
@@ -34,6 +37,8 @@ const RootRedirect = () => {
   if (user.is_pending)     return <Navigate to="/pending-approval"  replace />;
   if (user.role === 'technician')
                            return <Navigate to="/technician"        replace />;
+  if (user.role === 'supervisor')
+                           return <Navigate to="/supervisor"        replace />;
   if (user.role === 'superuser')
                            return <Navigate to="/apiculteurs"       replace />;
   if (user.apiculteur_id)  return <Navigate to={`/apiculteurs/${user.apiculteur_id}/dashboard`} replace />;
@@ -55,11 +60,19 @@ export const router = createBrowserRouter([
   { path: '/pending-approval', element: <PendingApprovalPage /> },
   { path: '/technician-login',  element: <TechnicianLoginPage /> },
 
-  // ── Technician cockpit ───────────────────────────────────────────────────
+  // ── Technician field workspace ───────────────────────────────────────────
   {
     element : <ProtectedRoute allowedRoles={['technician']} />,
     children: [
       { path: '/technician', element: <TechnicianApp /> },
+    ],
+  },
+
+  // ── Operational supervision ──────────────────────────────────────────────
+  {
+    element : <ProtectedRoute allowedRoles={['supervisor', 'admin', 'superuser']} />,
+    children: [
+      { path: '/supervisor', element: <SupervisorApp /> },
     ],
   },
 
@@ -94,6 +107,7 @@ export const router = createBrowserRouter([
         { path: 'digital-twin/:hiveId',            element: <DigitalTwinPage /> },
         { path: 'thresholds',                      element: <GestionParametresPage /> },
         { path: 'gestion/:hiveId',                 element: <HiveAnalyticsPage /> },
+        { path: 'gestion/:hiveId/tor-demo',        element: <OperationalTorDemoPage /> },
         { path: 'gestion/:hiveId/details/:metric', element: <MetricDetailPage /> },
         { path: 'statistique-alertes',             element: <AlertStatsPage /> },
         { path: 'parametres/profile',              element: <ProfilePage /> },

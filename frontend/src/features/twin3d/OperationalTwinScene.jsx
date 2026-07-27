@@ -183,7 +183,7 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
     });
 
     return { model: clone, hotspots: markerPositions };
-  }, [scene, sensorStates, selectedSensor, connectivity]);
+  }, [scene, sensorStates, selectedSensor, connectivity, signalMeshes, hotspotDefinitions]);
 
   const selectModelSignal = (event) => {
     event.stopPropagation();
@@ -230,7 +230,15 @@ function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStat
   </group>;
 }
 
-export default function OperationalTwinScene({ selectedSensor, health = "unknown", connectivity = "unknown", sensorStates = {}, onSelect, mode = "operational" }) {
+export default function OperationalTwinScene({
+  selectedSensor,
+  health = "unknown",
+  connectivity = "unknown",
+  sensorStates = {},
+  onSelect,
+  onAddAnnotation,
+  mode = "operational",
+}) {
   const controlsRef = useRef(null);
   const cameraRef = useRef(null);
   const isBiological = mode === "biological";
@@ -250,7 +258,13 @@ export default function OperationalTwinScene({ selectedSensor, health = "unknown
     controlsRef.current?.update();
   };
 
-  return <div className="twin-3d-canvas" aria-label="Représentation 3D interactive de la ruche">
+  const openAnnotation = (event) => {
+    if (!onAddAnnotation) return;
+    event.preventDefault();
+    onAddAnnotation();
+  };
+
+  return <div className="twin-3d-canvas" aria-label="Représentation 3D interactive de la ruche" onContextMenu={openAnnotation}>
     <div className="twin-3d-toolbar" aria-label="Commandes de la vue 3D">
       <button type="button" title="Zoomer" aria-label="Zoomer" onClick={() => changeZoom(0.82)}>+</button>
       <button type="button" title="Dézoomer" aria-label="Dézoomer" onClick={() => changeZoom(1.18)}>-</button>
@@ -267,7 +281,7 @@ export default function OperationalTwinScene({ selectedSensor, health = "unknown
       <ContactShadows position={[0, GROUND_Y - 0.01, 0]} opacity={0.22} scale={5} blur={2.4} far={1.6} />
       <OrbitControls ref={controlsRef} target={[0, 0, 0]} enablePan={false} enableZoom minDistance={3.2} maxDistance={6.5} minPolarAngle={0.7} maxPolarAngle={1.45} autoRotate autoRotateSpeed={0.5} />
     </Canvas>
-    <span className="twin-3d-hint">Glisser pour tourner · Molette pour zoomer · Cliquer un composant</span>
+    <span className="twin-3d-hint">Glisser pour tourner · Molette pour zoomer · Cliquer un composant{onAddAnnotation ? " · Clic droit pour annoter" : ""}</span>
   </div>;
 }
 

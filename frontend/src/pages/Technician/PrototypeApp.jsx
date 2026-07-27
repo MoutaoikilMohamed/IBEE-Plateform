@@ -1,7 +1,7 @@
 "use client";
-import "./technician.css";
-import AppShell from "./components/AppShell";
+import "./technicianWorkspace.css";
+import TechnicianWorkspaceApp from "./TechnicianWorkspaceApp";
 
 export default function PrototypeApp() {
-  return <AppShell/>;
+  return <TechnicianWorkspaceApp/>;
 }

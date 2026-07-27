@@ -109,6 +109,7 @@ const ProfilePage = () => {
   const [showNew,     setShowNew]     = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [pwdError,    setPwdError]    = useState('')
+  const [activeSection, setActiveSection] = useState('profile')
 
   // ── Workflow Modals Save States ───────────────────────────────────────────
   const [isConfirmSaveOpen, setIsConfirmSaveOpen] = useState(false)
@@ -237,9 +238,9 @@ const ProfilePage = () => {
         {/* ── Page header ── */}
         <div className="flex items-start justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Sécurité & Préférence</h1>
+            <h1 className="text-2xl font-bold text-gray-900">Compte personnel</h1>
             <p className="text-sm text-gray-400 mt-1">
-              Gérez vos informations personnelles, votre sécurité et vos préférences d'interface
+              Gérez séparément vos informations, votre sécurité et vos préférences d'interface.
             </p>
           </div>
 
@@ -293,11 +294,26 @@ const ProfilePage = () => {
           </div>
         </div>
 
-        {/* ── Two-column grid ── */}
-        <div className="grid grid-cols-2 gap-8 items-start">
+        <nav className="mb-6 flex flex-wrap gap-2 border-b border-gray-100 pb-4" aria-label="Sections du compte">
+          {[
+            ['profile', 'Profil'],
+            ['security', 'Sécurité'],
+            ['preferences', 'Préférences'],
+          ].map(([section, label]) => (
+            <button
+              key={section}
+              type="button"
+              onClick={() => setActiveSection(section)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeSection === section ? 'bg-amber-500 text-white shadow-sm' : 'bg-gray-50 text-gray-500 hover:bg-amber-50 hover:text-amber-700'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
-          {/* ── LEFT: Profile card ── */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="mx-auto max-w-3xl">
+
+          {activeSection === 'profile' && <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100">
               <h2 className="text-base font-bold text-gray-900">Profile</h2>
             </div>
@@ -329,13 +345,11 @@ const ProfilePage = () => {
             <FieldRow label="Rôle" last>
               <p className="text-sm text-gray-700">{roleLabel}</p>
             </FieldRow>
-          </div>
+          </div>}
 
-          {/* ── RIGHT: Password + Preferences ── */}
-          <div className="flex flex-col gap-6">
+          {activeSection !== 'profile' && <div className="flex flex-col gap-6">
 
-            {/* Password card */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            {activeSection === 'security' && <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-gray-100">
                 <h2 className="text-base font-bold text-gray-900">Changer le mot de passe</h2>
                 <p className="text-xs text-gray-400 mt-0.5">Laissez vide pour ne pas modifier</p>
@@ -355,10 +369,9 @@ const ProfilePage = () => {
                 onChange={e => setConfirmPwd(e.target.value)}
                 placeholder="••••••••••••••••••••••"
                 show={showConfirm} onToggleShow={() => setShowConfirm(v => !v)} last />
-            </div>
+            </div>}
 
-            {/* Preferences card */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            {activeSection === 'preferences' && <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-gray-100">
                 <h2 className="text-base font-bold text-gray-900">Préférence</h2>
               </div>
@@ -393,13 +406,12 @@ const ProfilePage = () => {
                   <Toggle checked={darkMode} onChange={setDarkMode} />
                 </div>
               </div>
-            </div>
+            </div>}
 
-            {pwdError && <p className="text-xs text-red-500 -mt-2">{pwdError}</p>}
-            {error    && <p className="text-xs text-red-500 -mt-2">Erreur lors de la sauvegarde.</p>}
+            {activeSection === 'security' && pwdError && <p className="text-xs text-red-500 -mt-2">{pwdError}</p>}
+            {activeSection !== 'preferences' && error && <p className="text-xs text-red-500 -mt-2">Erreur lors de la sauvegarde.</p>}
 
-            {/* Save button */}
-            <div className="flex justify-end">
+            {activeSection !== 'preferences' && <div className="flex justify-end">
               <button
                 onClick   = {handleSaveClick}
                 disabled  = {saving || isLoading}
@@ -407,8 +419,18 @@ const ProfilePage = () => {
               >
                 {saving ? 'Enregistrement...' : 'Enregistrer'}
               </button>
-            </div>
-          </div>
+            </div>}
+          </div>}
+
+          {activeSection === 'profile' && <div className="mt-6 flex justify-end">
+            <button
+              onClick={handleSaveClick}
+              disabled={saving || isLoading}
+              className="h-12 rounded-xl bg-amber-500 px-10 text-sm font-semibold text-white transition-colors hover:bg-amber-600 disabled:opacity-60"
+            >
+              {saving ? 'Enregistrement...' : 'Enregistrer'}
+            </button>
+          </div>}
         </div>
       </div>
 
