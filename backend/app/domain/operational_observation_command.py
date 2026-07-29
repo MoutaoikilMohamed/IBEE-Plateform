@@ -43,7 +43,7 @@ class OperationalObservationCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     device_eui: str
-    source: Literal["chirpstack", "ttn"]
+    source: Literal["chirpstack", "ttn", "internal_simulator"]
     source_event_id: str
     observed_at: datetime
     broker_enqueued_at: datetime | None = None

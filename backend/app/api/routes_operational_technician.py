@@ -21,8 +21,10 @@ from app.models.models import (
     OperationalDecisionTrace,
     OperationalProfile,
     OperationalTwin,
+    OperationalTwinAnnotation,
     OperationalTwinEvent,
     OperationalTwinSignal,
+    User,
 )
 from app.services.operational_decision_policy import OperationalDecisionPolicyService
 from app.services.operational_signal_admissibility_service import OperationalSignalAdmissibilityService
@@ -67,6 +69,62 @@ class OperationalSimulationRequest(BaseModel):
         return self
 
 
+class OperationalAnnotationCreateRequest(BaseModel):
+    category: Literal["OBSERVATION", "ACTION_REQUISE", "INFORMATION", "INSPECTION"] = "OBSERVATION"
+    text: str = Field(min_length=1, max_length=2000)
+    visibility: Literal["APICULTEUR_TECHNICIEN", "TECHNICIEN", "ADMINISTRATION"] = "APICULTEUR_TECHNICIEN"
+    status: Literal["OUVERTE", "PLANIFIEE", "RESOLUE"] = "OUVERTE"
+
+
+@router.get("/twins/{hive_id}/annotations")
+async def operational_twin_annotations(
+    hive_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    twin = (await session.execute(
+        select(OperationalTwin).where(OperationalTwin.hive_id == hive_id)
+    )).scalars().first()
+    if twin is None:
+        raise HTTPException(status_code=404, detail="Operational Twin introuvable")
+
+    annotations = (await session.execute(
+        select(OperationalTwinAnnotation)
+        .where(OperationalTwinAnnotation.hive_id == hive_id)
+        .order_by(OperationalTwinAnnotation.created_at.desc())
+    )).scalars().all()
+    return {"annotations": [_annotation_payload(annotation) for annotation in annotations]}
+
+
+@router.post("/twins/{hive_id}/annotations", status_code=201)
+async def create_operational_twin_annotation(
+    hive_id: int,
+    request: OperationalAnnotationCreateRequest,
+    current: dict = Depends(require_supervisor_access),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    twin = (await session.execute(
+        select(OperationalTwin).where(OperationalTwin.hive_id == hive_id)
+    )).scalars().first()
+    if twin is None:
+        raise HTTPException(status_code=404, detail="Operational Twin introuvable")
+
+    author_user = await session.get(User, current["user_id"])
+    author_name = (author_user.full_name or author_user.email) if author_user else current["email"]
+    annotation = OperationalTwinAnnotation(
+        hive_id=hive_id,
+        author_id=current["user_id"],
+        author=author_name,
+        category=request.category,
+        text=request.text.strip(),
+        visibility=request.visibility,
+        status=request.status,
+    )
+    session.add(annotation)
+    await session.commit()
+    await session.refresh(annotation)
+    return _annotation_payload(annotation)
+
+
 def _signal_payload(signal: OperationalTwinSignal) -> dict[str, Any]:
     return {
         "id": signal.id,
@@ -95,6 +153,19 @@ def _event_payload(event: OperationalTwinEvent, hive_name: str | None = None) ->
         "observed_at": event.observed_at,
         "projected_at": event.projected_at,
         "hive_name": hive_name,
+    }
+
+
+def _annotation_payload(annotation: OperationalTwinAnnotation) -> dict[str, Any]:
+    return {
+        "id": annotation.id,
+        "hive_id": annotation.hive_id,
+        "author": annotation.author,
+        "category": annotation.category,
+        "text": annotation.text,
+        "visibility": annotation.visibility,
+        "status": annotation.status,
+        "created_at": annotation.created_at,
     }
 
 

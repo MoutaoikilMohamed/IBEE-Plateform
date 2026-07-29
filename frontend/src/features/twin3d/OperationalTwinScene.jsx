@@ -2,6 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import { Billboard, ContactShadows, Html, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useMemo, useRef, useState } from "react";
+import { MessageCircleMore } from "lucide-react";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
 const INITIAL_CAMERA = new THREE.Vector3(3.1, 2.2, 4.1);
@@ -237,6 +238,8 @@ export default function OperationalTwinScene({
   sensorStates = {},
   onSelect,
   onAddAnnotation,
+  messageCount = 0,
+  onOpenMessages,
   mode = "operational",
 }) {
   const controlsRef = useRef(null);
@@ -270,6 +273,7 @@ export default function OperationalTwinScene({
       <button type="button" title="Dézoomer" aria-label="Dézoomer" onClick={() => changeZoom(1.18)}>-</button>
       <button type="button" title="Réinitialiser la vue" aria-label="Réinitialiser la vue" onClick={resetView}>↺</button>
     </div>
+    {onOpenMessages && <button type="button" className="twin-hive-messages" onClick={onOpenMessages} aria-label={`Ouvrir les messages de la ruche (${messageCount})`} title="Messages liés à la ruche"><MessageCircleMore size={18}/><span>{messageCount}</span></button>}
     <Canvas camera={{ position: INITIAL_CAMERA.toArray(), fov: 38 }} dpr={[1, 1.5]} shadows onCreated={({ camera }) => { cameraRef.current = camera; }}>
       <color attach="background" args={["#f7faef"]} />
       <ambientLight intensity={1.2} />

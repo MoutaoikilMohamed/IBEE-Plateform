@@ -18,6 +18,7 @@ from app.domain.operational_temporal import (
 from app.infrastructure.iot.adapters.base import AdapterMappingError
 from app.infrastructure.iot.adapters.chirpstack_operational import ChirpStackOperationalAdapter
 from app.infrastructure.iot.adapters.ttn_operational import TtnOperationalAdapter
+from app.infrastructure.iot.adapters.simulator_operational import SimulatorOperationalAdapter
 from app.infrastructure.iot.contracts import RawIoTEnvelope
 from app.infrastructure.iot.operational_context_repository import SqlOperationalContextRepository
 from app.infrastructure.iot.operational_payload_validator import OperationalPayloadValidator
@@ -50,6 +51,7 @@ class OperationalIngestionService:
         self._adapters = {
             "chirpstack": ChirpStackOperationalAdapter(),
             "ttn": TtnOperationalAdapter(),
+            "internal_simulator": SimulatorOperationalAdapter(),
         }
 
     async def ingest(
@@ -163,6 +165,8 @@ class OperationalIngestionService:
         elif envelope.source == "ttn":
             uplink = envelope.payload.get("uplink_message")
             payload = uplink.get("decoded_payload") if isinstance(uplink, dict) else None
+        elif envelope.source == "internal_simulator":
+            payload = envelope.payload.get("object")
         else:
             payload = None
         if not isinstance(payload, dict):

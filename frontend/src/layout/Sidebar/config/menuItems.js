@@ -3,7 +3,7 @@
 import {
   LayoutDashboard, Building2, Settings, Cog,
   Users, BellRing, Wrench, ChevronLeft,
-  HeadphonesIcon, Map, Hexagon, MessagesSquare,
+  HeadphonesIcon, Map, Hexagon, MessagesSquare, ClipboardCheck,
 } from 'lucide-react';
 
 export function getMenuItems(role, scopedApiculteur) {
@@ -35,6 +35,7 @@ export function getMenuItems(role, scopedApiculteur) {
     { key: 'twin',       label: 'Digital Twin',        path: `${base}/digital-twin`,        icon: Hexagon,         end: false },
     { key: 'thresholds', label: 'Parametres',         path: `${base}/thresholds`,          icon: Wrench,          end: false },
     { key: 'alerts',     label: 'Alertes',            path: `${base}/statistique-alertes`, icon: BellRing,        end: true  },
+    { key: 'verifications', label: 'Vérifications locales', path: `${base}/verifications-locales`, icon: ClipboardCheck, end: true },
   );
 
   if (role === 'admin') {

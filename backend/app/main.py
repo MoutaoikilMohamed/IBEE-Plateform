@@ -22,6 +22,13 @@ from app.api.routes_support            import router as support_router
 from app.api.routes_threshold_profiles import router as threshold_profiles_router
 from app.api.routes_webhooks           import router as webhooks_router
 from app.api.routes_operational_technician import router as operational_technician_router
+from app.api.routes_simulations         import router as simulations_router
+from app.api.routes_technician_interventions import router as technician_interventions_router
+from app.api.routes_incident_coordination import (
+    supervisor_router as incident_coordination_supervisor_router,
+    farmer_router as incident_coordination_farmer_router,
+)
+from app.api.routes_coordination_communications import router as coordination_communications_router
 from app.core.settings                 import settings
 from app.db.engine                     import AsyncSessionLocal, create_db_and_tables
 from app.ai.predict                    import warm_up
@@ -97,6 +104,11 @@ app.include_router(support_router,              prefix="/api",        tags=["sup
 app.include_router(feedback_router,             prefix="/api",        tags=["feedback"])
 app.include_router(threshold_profiles_router,   prefix="/api")
 app.include_router(operational_technician_router, prefix="/api/supervisor/operational", tags=["supervisor-operational"])
+app.include_router(simulations_router,            prefix="/api", tags=["simulations"])
+app.include_router(technician_interventions_router, prefix="/api/technician/interventions", tags=["technician-interventions"])
+app.include_router(incident_coordination_supervisor_router, prefix="/api/supervisor/coordination", tags=["supervisor-coordination"])
+app.include_router(incident_coordination_farmer_router, prefix="/api/apiculteur/coordination", tags=["farmer-coordination"])
+app.include_router(coordination_communications_router, prefix="/api/coordination", tags=["coordination-communications"])
 app.include_router(routes_messages.router, prefix="/api") # <-- Vérifiez cette ligne
 
 

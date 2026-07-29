@@ -30,6 +30,7 @@ import SupportRequestsPage   from '../pages/Support/SupportRequestsPage';
 import TechnicianLoginPage   from '../pages/Technician/TechnicianLoginPage';
 import TechnicianApp         from '../pages/Technician/PrototypeApp';
 import SupervisorApp         from '../pages/Technician/SupervisorApp';
+import FarmerVerificationPage from '../features/coordination/FarmerVerificationPage';
 
 const RootRedirect = () => {
   const user = useAuthStore((s) => s.user);
@@ -110,6 +111,7 @@ export const router = createBrowserRouter([
         { path: 'gestion/:hiveId/tor-demo',        element: <OperationalTorDemoPage /> },
         { path: 'gestion/:hiveId/details/:metric', element: <MetricDetailPage /> },
         { path: 'statistique-alertes',             element: <AlertStatsPage /> },
+        { path: 'verifications-locales',           element: <FarmerVerificationPage /> },
         { path: 'parametres/profile',              element: <ProfilePage /> },
         { path: 'parametres/compte',               element: <AccountManagementPage /> },
         { path: 'parametres',                      element: <Navigate to="parametres/profile" replace /> },

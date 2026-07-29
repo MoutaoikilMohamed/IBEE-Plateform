@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
-import { simulateOperationalDecision } from "../../api/operationalTechnician";
-import OperationalTwinScene from "../../features/twin3d/OperationalTwinScene";
-import OperationalFleetScene from "../../features/twin3d/OperationalFleetScene";
+import { SimulationLauncherCard } from "../../features/simulation";
+import UnityOperationalTwinScene from "../../features/unity/UnityOperationalTwinScene";
+import OperationalTwinFleetWorkspace from "../../features/operationalTwin/OperationalTwinFleetWorkspace";
+import "../../features/operationalTwin/operationalTwinDrilldown.css";
+import "../../features/operationalTwin/operationalTwinImmersive.css";
 import useAuthStore from "../../store/useAuthStore";
+import { createOperationalTwinAnnotation, getOperationalTwinAnnotations } from "../../api/operationalTechnician";
+import { createAnomalyFromEvent } from "../../api/incidentCoordination";
+import TwinIncidentPanel from "../../features/coordination/TwinIncidentPanel";
+import TwinConversationDock from "../../features/coordination/TwinConversationDock";
+import VerificationRequestModal from "../../features/coordination/VerificationRequestModal";
 import sourceAsset from "../../assets/server.png";
 import contractAsset from "../../assets/contract.png";
 import adapterAsset from "../../assets/adapter.png";
@@ -14,8 +21,9 @@ import chirpStackAsset from "../../assets/chirpstack.png";
 import ttnAsset from "../../assets/ttn.png";
 import operationalSignalsAsset from "../../assets/operationnal.png";
 import "./operationalPolicies.css";
+import "../../features/operationalTwin/operationalTwinLayout.css";
 import {
-  ArrowLeft, ArrowsIn, ArrowsOut, Broadcast, CaretRight, Clock, Cube, Flask, Gear, House,
+  ArrowLeft, ArrowsIn, ArrowsOut, Bell, Broadcast, CaretRight, Clock, Cube, Flask, Gear, House,
   ListChecks, NotePencil, Pause, Play, Pulse, ShieldCheck, SlidersHorizontal, WarningCircle, X,
 } from "./phosphorShim";
 import { Badge, Metric, PageHeader } from "./components/UI";
@@ -27,14 +35,6 @@ const SIGNAL_LABELS = {
   BACKUP_POWER_AVAILABLE: "Source de secours",
   INSIDE_GEOFENCE: "Zone autorisée",
 };
-
-const INITIAL_SIGNALS = [
-  { signal_type: "HIVE_AT_REFERENCE", value: true, acquisition_status: "OK" },
-  { signal_type: "LID_CLOSED", value: true, acquisition_status: "OK" },
-  { signal_type: "MAIN_POWER_PRESENT", value: true, acquisition_status: "OK" },
-  { signal_type: "BACKUP_POWER_AVAILABLE", value: true, acquisition_status: "OK" },
-  { signal_type: "INSIDE_GEOFENCE", value: true, acquisition_status: "OK" },
-];
 
 const ANNOTATION_CATEGORIES = [
   ["OBSERVATION", "Observation"],
@@ -96,16 +96,6 @@ function optionLabel(options, value) {
   return options.find(([key]) => key === value)?.[1] || value;
 }
 
-function storedAnnotations(key) {
-  if (!key) return [];
-  try {
-    const stored = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(stored) ? stored : [];
-  } catch {
-    return [];
-  }
-}
-
 function replayValue(value) {
   if (value === true || String(value).toLowerCase() === "true") return true;
   if (value === false || String(value).toLowerCase() === "false") return false;
@@ -116,8 +106,16 @@ function eventTime(event) {
   return new Date(event.observed_at || event.projected_at || 0).getTime();
 }
 
-function buildReplayFrames(twin) {
-  const events = [...(twin?.events || [])].sort((left, right) => eventTime(left) - eventTime(right));
+function filterReplayEvents(events, period) {
+  if (period === "ALL") return events || [];
+  const latest = Math.max(...(events || []).map(eventTime));
+  if (!Number.isFinite(latest)) return [];
+  const duration = period === "24H" ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+  return (events || []).filter((event) => eventTime(event) >= latest - duration);
+}
+
+function buildReplayFrames(twin, replayEvents = twin?.events || []) {
+  const events = [...replayEvents].sort((left, right) => eventTime(left) - eventTime(right));
   if (!events.length) return [];
 
   const signalState = Object.fromEntries((twin.signals || []).map((signal) => [signal.signal_type, {
@@ -208,6 +206,8 @@ function ReplayConsole({
   onIndex,
   onPlaying,
   onSpeed,
+  period = "ALL",
+  onPeriodChange,
   onClose,
   compact = false,
 }) {
@@ -223,6 +223,7 @@ function ReplayConsole({
         <button type="button" className="icon-button" title="Étape précédente" aria-label="Étape précédente" disabled={index === 0} onClick={previous}><ArrowLeft/></button>
         <button type="button" className="replay-play" title={playing ? "Mettre en pause" : "Lire la séquence"} aria-label={playing ? "Mettre en pause" : "Lire la séquence"} onClick={() => onPlaying(!playing)}>{playing ? <Pause/> : <Play/>}</button>
         <button type="button" className="icon-button" title="Étape suivante" aria-label="Étape suivante" disabled={index === frames.length - 1} onClick={next}><CaretRight/></button>
+        {onPeriodChange && <label>Période<select value={period} onChange={(event) => onPeriodChange(event.target.value)}><option value="24H">24 h</option><option value="7D">7 jours</option><option value="ALL">Historique</option></select></label>}
         <label>Vitesse<select value={speed} onChange={(event) => onSpeed(Number(event.target.value))}><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
         <button type="button" className="icon-button" title="Quitter le Replay" aria-label="Quitter le Replay" onClick={onClose}><X/></button>
       </div>
@@ -239,7 +240,7 @@ function ReplayConsole({
   </section>;
 }
 
-function HiveAnnotations({ annotations, onAdd, compact = false }) {
+function HiveAnnotations({ annotations, onAdd, error, compact = false }) {
   const visibleAnnotations = compact ? annotations.slice(0, 1) : annotations.slice(0, 3);
   return <section className={`hive-annotations ${compact ? "compact" : ""}`}>
     <div className="hive-annotations-head">
@@ -251,7 +252,7 @@ function HiveAnnotations({ annotations, onAdd, compact = false }) {
       <p>{annotation.text}</p>
       <footer><span>{annotation.author}</span><span>{optionLabel(ANNOTATION_VISIBILITIES, annotation.visibility)}</span><b>{optionLabel(ANNOTATION_STATUSES, annotation.status)}</b></footer>
     </article>)}</div> : <p className="hive-annotation-empty">Aucune annotation humaine pour cette ruche.</p>}
-    {!compact && <small className="annotation-storage-note">Conservation locale de démonstration</small>}
+    {error ? <small className="annotation-storage-note error">{error}</small> : !compact && <small className="annotation-storage-note">Conservation partagée dans I-BEE</small>}
   </section>;
 }
 
@@ -295,6 +296,70 @@ function AnnotationDialog({ hiveName, author, onClose, onSave }) {
 
 function EmptyOperationalState({ title, text }) {
   return <section className="panel operational-empty"><Cube size={32}/><h2>{title}</h2><p>{text}</p></section>;
+}
+
+function uniqueOperationalTwins(twins) {
+  const byHive = new Map();
+  for (const twin of twins || []) {
+    const key = twin.hive_id || twin.id;
+    if (!key) continue;
+    const previous = byHive.get(key);
+    const revision = Number(twin.revision || 0);
+    const previousRevision = Number(previous?.revision || 0);
+    const hasNewerProjection = timestamp(twin.last_projected_at) > timestamp(previous?.last_projected_at);
+    if (!previous || revision > previousRevision || (revision === previousRevision && hasNewerProjection)) {
+      byHive.set(key, twin);
+    }
+  }
+  return [...byHive.values()];
+}
+
+function FleetTwinDrilldown({ twin, onOpenCoordination }) {
+  const [selectedSignal, setSelectedSignal] = useState(twin.signals[0]?.signal_type || null);
+  const [replayOpen, setReplayOpen] = useState(false);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState(1);
+  const [replayPeriod, setReplayPeriod] = useState("ALL");
+  const [conversationSummary, setConversationSummary] = useState({ conversations: [], messageCount: 0 });
+  const [conversationDockOpen, setConversationDockOpen] = useState(false);
+  const [verificationContext, setVerificationContext] = useState(null);
+  const replayFrames = buildReplayFrames(twin, filterReplayEvents(twin.events, replayPeriod));
+  const activeSignal = twin.signals.find((signal) => signal.signal_type === selectedSignal) || twin.signals[0];
+  const replayFrame = replayOpen ? replayFrames[replayIndex] : null;
+  const sensorStates = replayFrame
+    ? replaySensorStates(replayFrame)
+    : Object.fromEntries(twin.signals.map((signal) => [signal.signal_type, {
+      state: signal.acquisition_status !== "OK" ? "unavailable" : String(signal.local_severity || "NORMAL").toLowerCase(),
+    }]));
+  const displayedSeverity = replayFrame?.severity || twin.global_severity;
+
+  useEffect(() => {
+    if (!replayOpen || !replayPlaying || replayFrames.length < 2) return undefined;
+    const timer = window.setInterval(() => setReplayIndex((current) => (current + 1) % replayFrames.length), 1400 / replaySpeed);
+    return () => window.clearInterval(timer);
+  }, [replayOpen, replayPlaying, replayFrames.length, replaySpeed]);
+
+  return <section className="fleet-twin-drilldown" aria-label={`Twin détaillé de ${twin.hive_name}`}>
+    <aside className="fleet-twin-signals">
+      <header><span className="section-kicker">OPERATIONAL TWIN</span><h2>{twin.hive_name}</h2><p>État opérationnel fiable et signaux projetés.</p></header>
+      <div className="fleet-twin-status"><Badge tone={tone(displayedSeverity)}>{displayedSeverity}</Badge><span><small>Révision</small><b>{twin.revision}</b></span><span><small>Politique</small><b>{twin.policy_version}</b></span></div>
+      <nav aria-label="Capteurs opérationnels">{twin.signals.map((signal) => {
+        const replayed = replayFrame?.signals[signal.signal_type];
+        const severity = replayed?.severity || signal.local_severity;
+        return <button type="button" key={signal.signal_type} className={activeSignal?.signal_type === signal.signal_type ? "active" : ""} onClick={() => setSelectedSignal(signal.signal_type)}><span><b>{SIGNAL_LABELS[signal.signal_type]}</b><small>{replayed ? String(replayed.value) : signal.current_state}</small></span><Badge tone={tone(severity)}>{severity}</Badge></button>;
+      })}</nav>
+    </aside>
+    <section className="fleet-twin-unity-scene">
+      <UnityOperationalTwinScene selectedSensor={activeSignal?.signal_type} health={String(displayedSeverity || "NORMAL").toLowerCase()} connectivity="online" sensorStates={sensorStates} onSelect={setSelectedSignal} messageCount={conversationSummary.messageCount} onOpenMessages={() => setConversationDockOpen(true)} />
+      {conversationDockOpen && <TwinConversationDock hiveName={twin.hive_name} conversations={conversationSummary.conversations} onClose={() => setConversationDockOpen(false)} />}
+      <div className="fleet-twin-scene-actions"><button type="button" className={`btn secondary ${replayOpen ? "active" : ""}`} disabled={!replayFrames.length} onClick={() => { setReplayIndex(0); setReplayPlaying(false); setReplayOpen((current) => !current); }}><Clock/> {replayOpen ? "Quitter le Replay" : "Replay"}</button></div>
+      {replayOpen && <div className="fleet-twin-replay"><ReplayConsole frames={replayFrames} index={replayIndex} playing={replayPlaying} speed={replaySpeed} onIndex={setReplayIndex} onPlaying={setReplayPlaying} onSpeed={setReplaySpeed} period={replayPeriod} onPeriodChange={(period) => { setReplayPeriod(period); setReplayIndex(0); setReplayPlaying(false); }} onClose={() => { setReplayOpen(false); setReplayPlaying(false); }} compact /></div>}
+      {!replayOpen && <p className="fleet-twin-hint">Glisser pour tourner · Cliquer un composant pour afficher son signal</p>}
+    </section>
+    <TwinIncidentPanel twin={twin} signal={activeSignal} signals={twin.signals} onSelectSignal={setSelectedSignal} onOpenCoordination={onOpenCoordination} onStartLocalVerification={setVerificationContext} onMessageSummaryChange={setConversationSummary} />
+    {verificationContext && <VerificationRequestModal context={verificationContext} onClose={() => setVerificationContext(null)} onCreated={(verification) => { verificationContext.onCreated?.(verification); setVerificationContext(null); }} />}
+  </section>;
 }
 
 export function OperationalPipelinePage({ data, go, openEvent }) {
@@ -486,7 +551,65 @@ export function OperationalAccountPage({ user, onLogout }) {
   </>;
 }
 
-export function OperationalIncidentsPage({ data, openEvent }) {
+export function OperationalNotificationsPage({ data, go, openEvent }) {
+  const [filter, setFilter] = useState("ALL");
+  const [readIds, setReadIds] = useState(() => new Set());
+  const notifications = [
+    ...(data.incidents || []).map((incident) => ({
+      id: `incident-${incident.id}`,
+      kind: "INCIDENT",
+      severity: incident.severity || "WARNING",
+      title: `Incident sur ${incident.hive_name || "une ruche"}`,
+      description: `${SIGNAL_LABELS[incident.signal_type] || incident.signal_type || "État opérationnel"} · ${(incident.reason_codes || ["Diagnostic à qualifier"])[0]}`,
+      timestamp: incident.observed_at || incident.projected_at,
+      eventId: incident.source_event_id,
+      target: "incidents",
+    })),
+    ...(data.events || []).filter((event) => ["WARNING", "DEGRADED", "CRITICAL"].includes(String(event.severity).toUpperCase())).map((event) => ({
+      id: `event-${event.id}`,
+      kind: "EVENEMENT",
+      severity: event.severity || "WARNING",
+      title: `${event.hive_name || "Ruche non résolue"} nécessite une attention`,
+      description: `${SIGNAL_LABELS[event.signal_type] || event.signal_type || event.event_type || "Signal opérationnel"} · ${(event.reason_codes || ["Décision opérationnelle"])[0]}`,
+      timestamp: event.projected_at || event.observed_at,
+      eventId: event.source_event_id,
+      target: "event",
+    })),
+    ...(data.decisions || []).filter((decision) => String(decision.global_severity).toUpperCase() === "CRITICAL").map((decision) => ({
+      id: `decision-${decision.id}`,
+      kind: "DECISION",
+      severity: decision.global_severity,
+      title: `Décision CRITICAL pour ${decision.hive_name || "une ruche"}`,
+      description: (decision.primary_reasons || ["Politique opérationnelle prioritaire"])[0],
+      timestamp: decision.evaluated_at,
+      eventId: decision.source_event_id,
+      target: "decisions",
+    })),
+  ].sort((left, right) => timestamp(right.timestamp) - timestamp(left.timestamp));
+  const visible = notifications.filter((item) => filter === "ALL" || item.kind === filter);
+  const unreadCount = notifications.filter((item) => !readIds.has(item.id)).length;
+  const criticalCount = notifications.filter((item) => item.severity === "CRITICAL").length;
+  const openNotification = (item) => {
+    setReadIds((current) => new Set([...current, item.id]));
+    if (item.eventId && item.target === "event") {
+      openEvent?.(item.eventId);
+      return;
+    }
+    go?.(item.target);
+  };
+
+  return <><PageHeader eyebrow="SUPERVISION OPERATIONNELLE" title="Notifications" subtitle="Alertes et décisions récentes nécessitant une lecture ou une action du superviseur." actions={<button type="button" className="btn secondary" onClick={() => setReadIds(new Set(notifications.map((item) => item.id)))} disabled={!unreadCount}><ShieldCheck/> Tout marquer lu</button>}/>
+    <div className="operational-notifications">
+      <section className="panel operational-notification-list">
+        <div className="notification-toolbar"><div>{[["ALL", "Toutes"], ["INCIDENT", "Incidents"], ["EVENEMENT", "Événements"], ["DECISION", "Décisions"]].map(([value, label]) => <button type="button" key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div><button type="button" className="mark-read" onClick={() => setReadIds(new Set(notifications.map((item) => item.id)))} disabled={!unreadCount}>Marquer comme lues</button></div>
+        <div className="notification-feed">{visible.map((item) => <button type="button" key={item.id} className={`operational-notification ${readIds.has(item.id) ? "" : "unread"}`} onClick={() => openNotification(item)}><span className={`operational-notification-icon ${tone(item.severity)}`}><Bell size={16}/></span><span className="operational-notification-copy"><strong>{item.title}</strong><span>{item.description}</span></span><time>{date(item.timestamp)}</time><CaretRight/></button>)}{!visible.length && <EmptyOperationalState title="Aucune notification" text="Aucune alerte ne correspond au filtre sélectionné."/>}</div>
+      </section>
+      <aside className="panel notification-summary"><div><span className="section-kicker">SITUATION COURANTE</span><h2>Boîte de supervision</h2><p>Les entrées proviennent des incidents ouverts, des événements opérationnels et des décisions évaluées.</p></div><dl><div><dt>À lire</dt><dd>{unreadCount}</dd></div><div><dt>Critiques</dt><dd>{criticalCount}</dd></div><div><dt>Incidents</dt><dd>{(data.incidents || []).length}</dd></div><div><dt>Décisions</dt><dd>{(data.decisions || []).length}</dd></div></dl><button type="button" className="btn secondary full" onClick={() => go?.("incidents")}><WarningCircle/> Ouvrir les incidents</button></aside>
+    </div>
+  </>;
+}
+
+export function OperationalIncidentsPage({ data, openEvent, go }) {
   const incidents = data.incidents || [];
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("ALL");
@@ -540,7 +663,7 @@ export function OperationalIncidentsPage({ data, openEvent }) {
         </div>
         <footer className="attention-list-footer"><b>{visible.length}</b> incident{visible.length > 1 ? "s" : ""} affiché{visible.length > 1 ? "s" : ""}<span>{incidents.length} au total</span></footer>
       </div>
-      <IncidentInspector incident={selected} openEvent={openEvent}/>
+      <IncidentInspector incident={selected} openEvent={openEvent} go={go}/>
     </section>
   </>;
 }
@@ -605,8 +728,22 @@ export function OperationalDecisionsPage({ data, openEvent }) {
   </>;
 }
 
-function IncidentInspector({ incident, openEvent }) {
+function IncidentInspector({ incident, openEvent, go }) {
+  const [creating, setCreating] = useState(false);
+  const [qualificationError, setQualificationError] = useState("");
   if (!incident) return <aside className="panel attention-inspector empty"><WarningCircle/><b>Aucun incident sélectionné</b><p>Sélectionnez une ligne pour consulter son diagnostic.</p></aside>;
+  const beginQualification = async () => {
+    setCreating(true);
+    setQualificationError("");
+    try {
+      await createAnomalyFromEvent(incident.id);
+      go?.("coordination");
+    } catch (error) {
+      setQualificationError(error?.response?.data?.detail || "Impossible de créer le dossier de qualification.");
+    } finally {
+      setCreating(false);
+    }
+  };
   return <aside className="panel attention-inspector">
     <header><span className={`attention-inspector-icon ${tone(incident.severity)}`}><WarningCircle/></span><div><small>INCIDENT SÉLECTIONNÉ</small><h2>{incident.event_type?.replaceAll("_", " ") || "Incident opérationnel"}</h2></div><Badge tone={tone(incident.severity)}>{incident.severity}</Badge></header>
     <section className="attention-transition"><span><small>État précédent</small><b>{String(incident.previous_value ?? "—")}</b></span><CaretRight/><span><small>Nouvel état</small><b>{String(incident.new_value ?? "—")}</b></span></section>
@@ -618,7 +755,9 @@ function IncidentInspector({ incident, openEvent }) {
     </dl>
     <section className="attention-diagnostic"><small>DIAGNOSTIC ENREGISTRÉ</small>{incident.reason_codes?.length ? incident.reason_codes.map((reason) => <span key={reason}><i/>{reason}</span>) : <p>Aucun code de diagnostic détaillé.</p>}</section>
     <section className="attention-reference"><small>ID DE CORRÉLATION</small><code>{incident.source_event_id || "—"}</code></section>
-    <button type="button" className="btn primary full" onClick={() => openEvent(incident.source_event_id)} disabled={!incident.source_event_id}>Ouvrir la traçabilité <CaretRight/></button>
+    <button type="button" className="btn primary full" onClick={beginQualification} disabled={creating}>{creating ? "Création du dossier…" : "Qualifier cette anomalie"}<CaretRight/></button>
+    {qualificationError && <p className="attention-error">{qualificationError}</p>}
+    <button type="button" className="btn secondary full" onClick={() => openEvent(incident.source_event_id)} disabled={!incident.source_event_id}>Ouvrir la traçabilité <CaretRight/></button>
   </aside>;
 }
 
@@ -718,17 +857,38 @@ function PolicyInspector({ policy, family, go }) {
   </aside>;
 }
 
-export function OperationalTwinsPage({ data, openTwin }) {
+export function OperationalTwinsPage({ data, openTwin, go }) {
   const [beekeeper, setBeekeeper] = useState("all");
+  const [fleetSeverity, setFleetSeverity] = useState("ALL");
+  const [fleetQuery, setFleetQuery] = useState("");
   const [isFleetFullscreen, setIsFleetFullscreen] = useState(false);
+  const [focusedHiveId, setFocusedHiveId] = useState(null);
+  const [isTwinSceneLoading, setIsTwinSceneLoading] = useState(false);
   const beekeeperOf = (twin) => twin.beekeeper_name || twin.apiculteur_name || twin.owner_name || "Mohamed Moutaoikil";
-  const beekeepers = [...new Set(data.twins.map(beekeeperOf))];
-  const visibleTwins = beekeeper === "all" ? data.twins : data.twins.filter((twin) => beekeeperOf(twin) === beekeeper);
-  const fleet = (className = "") => <OperationalFleetScene twins={visibleTwins} onSelect={openTwin} className={className}/>;
+  const twins = uniqueOperationalTwins(data.twins);
+  const matchesFleet = (twin) => {
+    const query = fleetQuery.trim().toLocaleLowerCase("fr");
+    const matchesBeekeeper = beekeeper === "all" || beekeeperOf(twin) === beekeeper;
+    const matchesSeverity = fleetSeverity === "ALL" || String(twin.global_severity || "").toUpperCase() === fleetSeverity;
+    return matchesBeekeeper && matchesSeverity && (!query || searchable(twin.hive_name, beekeeperOf(twin), twin.global_severity).includes(query));
+  };
+  const filteredTwins = twins.filter(matchesFleet);
+  const focusedTwin = twins.find((twin) => twin.hive_id === focusedHiveId);
+  const openFleetTwin = (hiveId) => {
+    setFocusedHiveId(hiveId);
+    setIsFleetFullscreen(true);
+    setIsTwinSceneLoading(true);
+    window.setTimeout(() => setIsTwinSceneLoading(false), 420);
+  };
+  const closeFleetFullscreen = () => {
+    setFocusedHiveId(null);
+    setIsTwinSceneLoading(false);
+    setIsFleetFullscreen(false);
+  };
 
-  return <><PageHeader eyebrow="PILIER 3 - ETAT OPERATIONNEL" title="Operational Twins" subtitle="Etat courant construit uniquement a partir des observations fiables." actions={<label className="twin-beekeeper-select">Apiculteur<select value={beekeeper} onChange={(event) => setBeekeeper(event.target.value)}><option value="all">Tous les apiculteurs</option>{beekeepers.map((name) => <option value={name} key={name}>{name}</option>)}</select></label>}/>
-    {visibleTwins.length ? <><section className="panel operational-fleet-panel"><div className="panel-head"><div><span className="section-kicker">FLOTTE 3D OPÉRATIONNELLE</span><span className="live-dot">{visibleTwins.length} ruche{visibleTwins.length > 1 ? "s" : ""}</span></div><button type="button" className="btn secondary" onClick={() => setIsFleetFullscreen(true)}><ArrowsOut/> Agrandir la flotte</button></div>{fleet()}</section><div className="operational-twin-grid">{visibleTwins.map((twin) => <button className="panel operational-twin-card" key={twin.id} onClick={() => openTwin(twin.hive_id)}><Badge tone={tone(twin.global_severity)}>{twin.global_severity}</Badge><Cube size={30}/><small>RUCHE OPERATIONNELLE</small><h2>{twin.hive_name}</h2><p>Revision {twin.revision} · {date(twin.last_projected_at)}</p><div>{twin.signals.map((signal) => <span key={signal.signal_type} className={tone(signal.local_severity)}>{signal.signal_type.replaceAll("_", " ")}</span>)}</div><CaretRight/></button>)}</div></> : <EmptyOperationalState title="Aucun Operational Twin" text="La projection cree un Twin apres la premiere decision fiable."/>}
-    {isFleetFullscreen && <section className="fleet-fullscreen" role="dialog" aria-modal="true" aria-label="Vue 3D agrandie de la flotte"><header><div><span className="section-kicker">FLOTTE OPÉRATIONNELLE</span><h2>{beekeeper === "all" ? "Toutes les ruches" : beekeeper}</h2><p>Chaque cercle reflète l’état global de la ruche. Cliquer pour accéder au détail.</p></div><button type="button" className="btn secondary" onClick={() => setIsFleetFullscreen(false)}><ArrowsIn/> Réduire</button></header>{fleet("fullscreen")}</section>}
+  return <><PageHeader eyebrow="PILIER 3 - ETAT OPERATIONNEL" title="Operational Twins" subtitle="Etat courant construit uniquement a partir des observations fiables." actions={<button type="button" className="btn secondary" onClick={() => setIsFleetFullscreen(true)} disabled={!data.twins.length}><ArrowsOut/> Zoomer la flotte</button>}/>
+    {twins.length ? <>{!isFleetFullscreen && <><OperationalTwinFleetWorkspace twins={twins} beekeeper={beekeeper} severity={fleetSeverity} query={fleetQuery} beekeeperOf={beekeeperOf} onBeekeeperChange={setBeekeeper} onSeverityChange={setFleetSeverity} onQueryChange={setFleetQuery} onSelectHive={openFleetTwin} onExpand={() => setIsFleetFullscreen(true)}/><div className="operational-twin-grid">{filteredTwins.map((twin) => <button className="panel operational-twin-card" key={twin.id} onClick={() => openFleetTwin(twin.hive_id)}><Badge tone={tone(twin.global_severity)}>{twin.global_severity}</Badge><Cube size={30}/><small>RUCHE OPERATIONNELLE</small><h2>{twin.hive_name}</h2><p>Revision {twin.revision} · {date(twin.last_projected_at)}</p><div>{twin.signals.map((signal) => <span key={signal.signal_type} className={tone(signal.local_severity)}>{SIGNAL_LABELS[signal.signal_type] || signal.signal_type}</span>)}</div><CaretRight/></button>)}{!filteredTwins.length && <EmptyOperationalState title="Aucune ruche correspondante" text="Modifiez la recherche ou les filtres de supervision."/>}</div></>}</> : <EmptyOperationalState title="Aucun Operational Twin" text="La projection cree un Twin apres la premiere decision fiable."/>}
+    {isFleetFullscreen && <section className={`fleet-fullscreen ${focusedTwin ? "drilldown" : ""}`} role="dialog" aria-modal="true" aria-label="Vue 3D agrandie de la flotte"><header><div><span className="section-kicker">{focusedTwin ? "OPERATIONAL TWIN" : "FLOTTE OPÉRATIONNELLE"}</span><h2>{focusedTwin ? focusedTwin.hive_name : beekeeper === "all" ? "Toutes les ruches" : beekeeper}</h2><p>{focusedTwin ? "État opérationnel fiable, coordination et scène Unity." : "Filtrez les apiculteurs, sélectionnez une ruche, puis consultez son Twin détaillé."}</p></div><div className="fleet-fullscreen-actions">{focusedTwin && <button type="button" className="btn secondary" onClick={() => setFocusedHiveId(null)}><ArrowLeft/> Retour au rucher</button>}<button type="button" className="btn secondary" onClick={closeFleetFullscreen}><ArrowsIn/> Réduire</button></div></header>{focusedTwin ? <><FleetTwinDrilldown key={focusedTwin.hive_id} twin={focusedTwin} onOpenCoordination={() => go?.("coordination")}/>{isTwinSceneLoading && <div className="fleet-drilldown-loading" role="status"><Cube size={30}/><strong>Chargement de la scène Unity</strong><span>Préparation du Twin {focusedTwin.hive_name}</span></div>}</> : <OperationalTwinFleetWorkspace twins={twins} beekeeper={beekeeper} severity={fleetSeverity} query={fleetQuery} beekeeperOf={beekeeperOf} onBeekeeperChange={setBeekeeper} onSeverityChange={setFleetSeverity} onQueryChange={setFleetQuery} onSelectHive={openFleetTwin} fullscreen/>}</section>}
   </>;
 }
 
@@ -737,17 +897,35 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
   const [selectedSignal, setSelectedSignal] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [annotationOpen, setAnnotationOpen] = useState(false);
-  const [annotationsByHive, setAnnotationsByHive] = useState({});
+  const [annotations, setAnnotations] = useState([]);
+  const [annotationError, setAnnotationError] = useState("");
   const [replayOpen, setReplayOpen] = useState(false);
   const [replayIndex, setReplayIndex] = useState(0);
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState(1);
+  const [replayPeriod, setReplayPeriod] = useState("ALL");
+  const [verificationContext, setVerificationContext] = useState(null);
+  const [conversationSummary, setConversationSummary] = useState({ conversations: [], messageCount: 0 });
+  const [conversationDockOpen, setConversationDockOpen] = useState(false);
   const user = useAuthStore((state) => state.user);
-  const annotationKey = twin?.hive_id ? `ibee:hive-annotations:${twin.hive_id}` : null;
-  const annotations = annotationKey && annotationsByHive[annotationKey]
-    ? annotationsByHive[annotationKey]
-    : storedAnnotations(annotationKey);
-  const replayFrames = buildReplayFrames(twin);
+  const replayFrames = buildReplayFrames(twin, filterReplayEvents(twin?.events, replayPeriod));
+
+  useEffect(() => {
+    let active = true;
+    setAnnotations([]);
+    setAnnotationError("");
+    setConversationSummary({ conversations: [], messageCount: 0 });
+    setConversationDockOpen(false);
+    if (!twin?.hive_id) return undefined;
+    getOperationalTwinAnnotations(twin.hive_id)
+      .then((payload) => {
+        if (active) setAnnotations(payload.annotations || []);
+      })
+      .catch(() => {
+        if (active) setAnnotationError("Les annotations partagées sont momentanément indisponibles.");
+      });
+    return () => { active = false; };
+  }, [twin?.hive_id]);
 
   useEffect(() => {
     if (!replayOpen || !replayPlaying || replayFrames.length < 2) return undefined;
@@ -757,14 +935,16 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
     return () => window.clearInterval(timer);
   }, [replayOpen, replayPlaying, replaySpeed, replayFrames.length]);
 
-  const saveAnnotation = (annotation) => {
-    setAnnotationsByHive((currentByHive) => {
-      const current = currentByHive[annotationKey] || storedAnnotations(annotationKey);
-      const next = [annotation, ...current];
-      if (annotationKey) localStorage.setItem(annotationKey, JSON.stringify(next));
-      return { ...currentByHive, [annotationKey]: next };
-    });
-    setAnnotationOpen(false);
+  const saveAnnotation = async (annotation) => {
+    if (!twin?.hive_id) return;
+    try {
+      const saved = await createOperationalTwinAnnotation(twin.hive_id, annotation);
+      setAnnotations((current) => [saved, ...current]);
+      setAnnotationError("");
+      setAnnotationOpen(false);
+    } catch {
+      setAnnotationError("L’annotation n’a pas pu être enregistrée dans I-BEE.");
+    }
   };
 
   if (!twin) return <><PageHeader eyebrow="OPERATIONAL TWIN" title="Aucun Twin disponible" subtitle="La premiere projection fiable creera cet etat."/><EmptyOperationalState title="Etat absent" text="Aucune ruche operationnelle n'est encore projetee."/></>;
@@ -775,7 +955,6 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
   const replayFrame = replayOpen ? replayFrames[replayIndex] : null;
   const sensorStates = replayFrame ? replaySensorStates(replayFrame) : currentSensorStates;
   const displayedSeverity = replayFrame?.severity || twin.global_severity;
-  const replaySignal = replayFrame?.signals[active?.signal_type];
   const openAnnotation = () => setAnnotationOpen(true);
   const author = user?.full_name || user?.name || user?.email || "Technicien I-BEE";
   const startReplay = () => {
@@ -787,30 +966,28 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
     setReplayPlaying(false);
     setReplayOpen(false);
   };
-  const replayConsole = (compact = false) => <ReplayConsole frames={replayFrames} index={replayIndex} playing={replayPlaying} speed={replaySpeed} onIndex={setReplayIndex} onPlaying={setReplayPlaying} onSpeed={setReplaySpeed} onClose={closeReplay} compact={compact}/>;
+  const changeReplayPeriod = (period) => {
+    setReplayPeriod(period);
+    setReplayIndex(0);
+    setReplayPlaying(false);
+  };
+  const replayConsole = (compact = false) => <ReplayConsole frames={replayFrames} index={replayIndex} playing={replayPlaying} speed={replaySpeed} onIndex={setReplayIndex} onPlaying={setReplayPlaying} onSpeed={setReplaySpeed} period={replayPeriod} onPeriodChange={changeReplayPeriod} onClose={closeReplay} compact={compact}/>;
 
   return <><PageHeader eyebrow="OPERATIONAL TWIN" title={twin.hive_name} subtitle="Representation 3D de l'etat operationnel fiable." actions={<><button className={`btn secondary ${replayOpen ? "active" : ""}`} disabled={!replayFrames.length} onClick={replayOpen ? closeReplay : startReplay}><Clock/> {replayOpen ? "Quitter le Replay" : "Mode Replay"}</button><button className="btn secondary" onClick={() => setIsFullscreen(true)}><ArrowsOut/> Agrandir</button><button className="btn primary" onClick={() => go("simulation")}><SlidersHorizontal/> Simuler une panne</button></>}/>
     <div className="twin-state-grid operational"><span><small>{replayOpen ? "SEVERITE REJOUEE" : "SEVERITE GLOBALE"}</small><Badge tone={tone(displayedSeverity)}>{displayedSeverity}</Badge></span><span><small>{replayOpen ? "INSTANT REJOUE" : "DERNIERE OBSERVATION"}</small><b>{date(replayFrame?.timestamp || twin.last_observed_at)}</b></span><span><small>REVISION</small><b>{twin.revision}</b></span><span><small>POLITIQUE</small><b>{twin.policy_version}</b></span></div>
       {replayOpen && replayConsole()}
-      <div className="operational-twin-detail"><section className="twin-stage"><OperationalTwinScene selectedSensor={active?.signal_type} health={displayedSeverity.toLowerCase()} connectivity="online" sensorStates={sensorStates} onSelect={setSelectedSignal} onAddAnnotation={openAnnotation}/></section><aside className="panel"><span className="section-kicker">{replayOpen ? "SIGNAL REJOUE" : "SIGNAL SELECTIONNE"}</span>{active && <><h2>{SIGNAL_LABELS[active.signal_type]}</h2><div className="detail-grid"><span><small>Etat observe</small><b>{replaySignal ? String(replaySignal.value) : active.current_state}</b></span><span><small>Acquisition</small><b>{replaySignal?.acquisition_status || active.acquisition_status}</b></span><span><small>Etat local</small><b>{replayOpen ? replaySignal?.severity || "NORMAL" : active.local_state}</b></span><span><small>Severite</small><Badge tone={tone(replaySignal?.severity || active.local_severity)}>{replaySignal?.severity || active.local_severity}</Badge></span></div></>}<div className="signal-selector">{twin.signals.map((signal) => { const replayed = replayFrame?.signals[signal.signal_type]; const severity = replayed?.severity || signal.local_severity; return <button key={signal.signal_type} className={active?.signal_type === signal.signal_type ? "active" : ""} onClick={() => setSelectedSignal(signal.signal_type)}>{SIGNAL_LABELS[signal.signal_type]}<Badge tone={tone(severity)}>{severity}</Badge></button>; })}</div><HiveAnnotations annotations={annotations} onAdd={openAnnotation}/></aside></div>
+      <div className="operational-twin-detail with-coordination"><section className="twin-stage"><UnityOperationalTwinScene selectedSensor={active?.signal_type} health={displayedSeverity.toLowerCase()} connectivity="online" sensorStates={sensorStates} onSelect={setSelectedSignal} onAddAnnotation={openAnnotation} messageCount={conversationSummary.messageCount} onOpenMessages={() => setConversationDockOpen(true)}/>{conversationDockOpen && <TwinConversationDock hiveName={twin.hive_name} conversations={conversationSummary.conversations} onClose={() => setConversationDockOpen(false)}/>}</section><TwinIncidentPanel twin={twin} signal={active} signals={twin.signals} onSelectSignal={setSelectedSignal} annotationSlot={<HiveAnnotations annotations={annotations} error={annotationError} onAdd={openAnnotation}/>} onOpenCoordination={() => go("coordination")} onStartLocalVerification={setVerificationContext} onMessageSummaryChange={setConversationSummary}/></div>
+      {verificationContext && <VerificationRequestModal context={verificationContext} onClose={() => setVerificationContext(null)} onCreated={(verification) => { verificationContext.onCreated?.(verification); setVerificationContext(null); }}/>}
       {isFullscreen && <section className="twin-fullscreen" role="dialog" aria-modal="true" aria-label={`Vue détaillée de ${twin.hive_name}`}>
         <header className="twin-fullscreen-head"><div><span className="section-kicker">{replayOpen ? "REPLAY OPERATIONNEL" : "OPERATIONAL TWIN"}</span><h2>{twin.hive_name}</h2><p>{replayOpen ? "Reconstitution historique sans modification de l’état courant." : "État opérationnel fiable et signaux projetés."}</p></div><div className="twin-fullscreen-actions"><button type="button" className={`btn secondary ${replayOpen ? "active" : ""}`} disabled={!replayFrames.length} onClick={replayOpen ? closeReplay : startReplay}><Clock/> Replay</button><button type="button" className="btn secondary" onClick={() => setIsFullscreen(false)}><ArrowsIn/> Réduire</button></div></header>
-        <div className="twin-fullscreen-body"><aside className="twin-fullscreen-menu"><div className="twin-fullscreen-health"><span className="section-kicker">{replayOpen ? "ÉTAT REJOUÉ" : "ÉTAT GLOBAL"}</span><Badge tone={tone(displayedSeverity)}>{displayedSeverity}</Badge><b>Révision {twin.revision}</b><small>{twin.policy_version}</small></div><div className="twin-fullscreen-stats"><span><small>Observation</small><b>{date(replayFrame?.timestamp || twin.last_observed_at)}</b></span><span><small>Connectivité</small><b>ONLINE</b></span></div><nav aria-label="Signaux opérationnels">{twin.signals.map((signal) => { const replayed = replayFrame?.signals[signal.signal_type]; const severity = replayed?.severity || signal.local_severity; return <button type="button" key={signal.signal_type} className={active?.signal_type === signal.signal_type ? "active" : ""} onClick={() => setSelectedSignal(signal.signal_type)}><span><b>{SIGNAL_LABELS[signal.signal_type]}</b><small>{replayed ? String(replayed.value) : signal.current_state}</small></span><Badge tone={tone(severity)}>{severity}</Badge></button>; })}</nav><HiveAnnotations annotations={annotations} onAdd={openAnnotation} compact/><div className="twin-fullscreen-selected"><span className="section-kicker">SÉLECTION</span><b>{SIGNAL_LABELS[active?.signal_type]}</b><small>{active?.acquisition_status === "OK" ? "Acquisition conforme" : active?.acquisition_status}</small></div></aside><section className="twin-fullscreen-scene"><OperationalTwinScene selectedSensor={active?.signal_type} health={displayedSeverity.toLowerCase()} connectivity="online" sensorStates={sensorStates} onSelect={setSelectedSignal} onAddAnnotation={openAnnotation}/>{replayOpen && <div className="replay-fullscreen-console">{replayConsole(true)}</div>} {!replayOpen && <div className="twin-fullscreen-caption"><span>Glisser pour tourner</span><span>Clic droit pour ajouter une annotation</span></div>}</section></div>
+        <div className="twin-fullscreen-body"><aside className="twin-fullscreen-menu"><div className="twin-fullscreen-health"><span className="section-kicker">{replayOpen ? "ÉTAT REJOUÉ" : "ÉTAT GLOBAL"}</span><Badge tone={tone(displayedSeverity)}>{displayedSeverity}</Badge><b>Révision {twin.revision}</b><small>{twin.policy_version}</small></div><div className="twin-fullscreen-stats"><span><small>Observation</small><b>{date(replayFrame?.timestamp || twin.last_observed_at)}</b></span><span><small>Connectivité</small><b>ONLINE</b></span></div><nav aria-label="Signaux opérationnels">{twin.signals.map((signal) => { const replayed = replayFrame?.signals[signal.signal_type]; const severity = replayed?.severity || signal.local_severity; return <button type="button" key={signal.signal_type} className={active?.signal_type === signal.signal_type ? "active" : ""} onClick={() => setSelectedSignal(signal.signal_type)}><span><b>{SIGNAL_LABELS[signal.signal_type]}</b><small>{replayed ? String(replayed.value) : signal.current_state}</small></span><Badge tone={tone(severity)}>{severity}</Badge></button>; })}</nav><HiveAnnotations annotations={annotations} error={annotationError} onAdd={openAnnotation} compact/><div className="twin-fullscreen-selected"><span className="section-kicker">SÉLECTION</span><b>{SIGNAL_LABELS[active?.signal_type]}</b><small>{active?.acquisition_status === "OK" ? "Acquisition conforme" : active?.acquisition_status}</small></div></aside><section className="twin-fullscreen-scene"><UnityOperationalTwinScene selectedSensor={active?.signal_type} health={displayedSeverity.toLowerCase()} connectivity="online" sensorStates={sensorStates} onSelect={setSelectedSignal} onAddAnnotation={openAnnotation} messageCount={conversationSummary.messageCount} onOpenMessages={() => setConversationDockOpen(true)}/>{conversationDockOpen && <TwinConversationDock hiveName={twin.hive_name} conversations={conversationSummary.conversations} onClose={() => setConversationDockOpen(false)}/>} {replayOpen && <div className="replay-fullscreen-console">{replayConsole(true)}</div>} {!replayOpen && <div className="twin-fullscreen-caption"><span>Glisser pour tourner</span><span>Clic droit pour ajouter une annotation</span></div>}</section><TwinIncidentPanel twin={twin} signal={active} signals={twin.signals} onSelectSignal={setSelectedSignal} onOpenCoordination={() => go("coordination")} onStartLocalVerification={setVerificationContext} onMessageSummaryChange={setConversationSummary}/></div>
       </section>}
       {annotationOpen && <AnnotationDialog hiveName={twin.hive_name} author={author} onClose={() => setAnnotationOpen(false)} onSave={saveAnnotation}/>}
   </>;
 }
 
-export function OperationalSimulationPage({ go }) {
-  const [signals, setSignals] = useState(INITIAL_SIGNALS);
-  const [lidDuration, setLidDuration] = useState(0);
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const updateSignal = (type, key, value) => setSignals((current) => current.map((signal) => signal.signal_type === type ? { ...signal, [key]: value } : signal));
-  const run = async () => { setLoading(true); try { setResult(await simulateOperationalDecision({ signals, lid_open_duration_minutes: lidDuration })); } finally { setLoading(false); } };
-  return <><PageHeader eyebrow="BAC A SABLE OPERATIONNEL" title="Simuler une panne" subtitle="La meme politique est evaluee sans ecriture dans le Twin." actions={<button className="btn secondary" onClick={() => go("twins")}>Retour aux Twins</button>}/>
-    <div className="simulation-banner"><Flask/><span><b>Simulation sans persistance.</b> Aucun Twin, evenement ou incident n'est modifie.</span></div>
-    <div className="content-grid two-thirds"><section className="panel simulation-signals"><span className="section-kicker">SIGNATURE OPERATIONNELLE</span>{signals.map((signal) => <div className="simulation-signal" key={signal.signal_type}><span><b>{SIGNAL_LABELS[signal.signal_type]}</b><small>{signal.signal_type}</small></span><label><input type="checkbox" checked={signal.value === true} onChange={(event) => updateSignal(signal.signal_type, "value", event.target.checked)}/><i/>{signal.value ? "Actif" : "Inactif"}</label><select value={signal.acquisition_status} onChange={(event) => updateSignal(signal.signal_type, "acquisition_status", event.target.value)}>{["OK", "FAULT", "DISCONNECTED", "DEFAULTED", "UNKNOWN"].map((status) => <option key={status}>{status}</option>)}</select></div>)}<label className="sim-time-field"><span>Duree d'ouverture du couvercle</span><input type="number" min="0" max="1440" value={lidDuration} onChange={(event) => setLidDuration(Number(event.target.value))}/><small>minutes</small></label><button className="btn primary full" disabled={loading} onClick={run}><Flask/>{loading ? "Evaluation..." : "Evaluer la politique"}</button></section>
-      <section className="panel simulation-result"><span className="section-kicker">RESULTAT SIMULE</span>{result ? <><h2><Badge tone={tone(result.global_severity)}>{result.global_severity}</Badge></h2>{Object.entries(result.local_decisions).map(([domain, decision]) => <div className="local-decision" key={domain}><span>{domain}</span><b>{decision.state}</b><Badge tone={tone(decision.severity)}>{decision.severity}</Badge></div>)}<p className="reason-box">{result.primary_reasons.join(" · ") || "Aucune anomalie bloquante."}</p></> : <p className="empty-copy">Configurez les cinq signaux puis evaluez le scenario.</p>}</section></div>
+export function OperationalSimulationPage({ go, data }) {
+  return <><PageHeader eyebrow="BAC A SABLE OPERATIONNEL" title="Laboratoire de simulation" subtitle="Évaluez une panne dans un contexte isolé, sans modifier le Twin de production." actions={<button className="btn secondary" onClick={() => go("twins")}>Retour aux Twins</button>}/>
+    <SimulationLauncherCard twins={data?.twins || []} />
   </>;
 }

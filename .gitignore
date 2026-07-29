@@ -103,3 +103,13 @@ infra/apicurio/secrets/*
 tmp/
 temp/
 *.tmp
+
+# Unity project cache and generated WebGL player
+unity/**/Library/
+unity/**/Data/
+unity/**/Logs/
+unity/**/Temp/
+unity/**/obj/
+unity/**/UserSettings/
+unity/**/unity-build.log
+frontend/public/unity/operational-twin/

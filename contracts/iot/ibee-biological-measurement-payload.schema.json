@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ibee.local/contracts/iot/ibee-biological-measurement-payload",
+  "title": "I-BEE Biological Measurement Payload",
+  "description": "Contrat séparé des mesures historiques décodées par le codec. L'horodatage et les métadonnées LoRaWAN restent dans l'enveloppe technique, car le codec ne les produit pas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payload_version",
+    "temperature_c",
+    "humidity_pct",
+    "door_open",
+    "battery_v"
+  ],
+  "properties": {
+    "payload_version": {
+      "const": "1.0.0",
+      "description": "Version du contrat biologique décodé."
+    },
+    "temperature_c": {
+      "type": ["number", "null"],
+      "description": "Température mesurée en degrés Celsius."
+    },
+    "humidity_pct": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Humidité relative en pourcentage."
+    },
+    "weight_kg": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Poids observé de la ruche en kilogrammes, lorsque l'équipement le fournit."
+    },
+    "battery_v": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Tension de batterie en volts."
+    },
+    "door_open": {
+      "type": ["boolean", "null"],
+      "description": "État historique du contact de porte. Il ne remplace pas le signal TOR opérationnel LID_CLOSED."
+    },
+    "sound_level": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Niveau sonore décodé, lorsqu'il est fourni par le profil d'équipement."
+    }
+  }
+}

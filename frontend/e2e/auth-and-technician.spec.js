@@ -36,7 +36,7 @@ test("un visiteur peut envoyer une demande au support", async ({ page }) => {
   await expect(page.getByText("Message envoyé !")).toBeVisible();
 });
 
-test("un technicien accede au pipeline operationnel", async ({ page }) => {
+test("un technicien accède à son espace terrain", async ({ page }) => {
   await page.route("**/auth/login", async (route) => {
     await route.fulfill({
       status: 200,
@@ -62,9 +62,119 @@ test("un technicien accede au pipeline operationnel", async ({ page }) => {
   await page.goto("/technician-login");
   await page.getByLabel("E-mail").fill("technicien@ibee.test");
   await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
-  await page.getByRole("button", { name: "Accéder au cockpit" }).click();
+  await page.getByRole("button", { name: "Accéder à mon espace" }).click();
 
-  await expect(page.getByRole("heading", { name: "Pipeline IoT" })).toBeVisible();
-  await page.getByRole("button", { name: "Centre de décisions" }).click();
-  await expect(page.getByRole("heading", { name: "Centre de decisions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
+  await page.getByLabel("Navigation technicien")
+    .getByRole("button", { name: "Centre d'interventions" }).click();
+  await expect(page.getByRole("heading", { name: "Centre d'interventions" })).toBeVisible();
+});
+
+test("un superviseur évalue un scénario opérationnel isolé", async ({ page }) => {
+  await page.route("**/auth/login", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "header.eyJ1c2VyX2lkIjoxLCJyb2xlIjoic3VwZXJ2aXNvciIsInN1YiI6InN1cGVydmlzZXVyQGliZWUudGVzdCJ9.signature",
+        role: "supervisor",
+        email: "superviseur@ibee.test",
+        user_id: 1,
+        apiculteur_id: null,
+        is_pending: false,
+      }),
+    });
+  });
+  await page.route("**/api/supervisor/operational/dashboard", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...technicianDashboard,
+        twins: [{ id: 1, hive_id: 7, hive_name: "Ruche 7", device_id: "70b3d57ed0064a12", global_severity: "NORMAL", signals: [], events: [] }],
+      }),
+    });
+  });
+  await page.route("**/api/simulations", async (route) => {
+    await route.fulfill({
+      status: 202,
+      contentType: "application/json",
+      body: JSON.stringify({
+        simulationId: "sim-001",
+        correlationId: "corr-001",
+        status: "ACCEPTED",
+        submittedAt: "2026-07-28T10:00:00Z",
+        decision: { globalSeverity: "CRITICAL", primaryReasons: ["NO_POWER"] },
+      }),
+    });
+  });
+
+  await page.goto("/technician-login");
+  await page.getByLabel("E-mail").fill("superviseur@ibee.test");
+  await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
+  await page.getByRole("button", { name: "Accéder à mon espace" }).click();
+  await page.getByRole("button", { name: "Simulation" }).click();
+  await page.getByRole("button", { name: "Simuler une panne" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Lancer la simulation" }).click();
+
+  await expect(page.getByRole("dialog", { name: "Résultat de la simulation" })).toContainText("CRITICAL");
+});
+
+test("un superviseur évalue un scénario biologique isolé", async ({ page }) => {
+  await page.route("**/auth/login", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "header.eyJ1c2VyX2lkIjoxLCJyb2xlIjoic3VwZXJ2aXNvciIsInN1YiI6InN1cGVydmlzZXVyQGliZWUudGVzdCJ9.signature",
+        role: "supervisor",
+        email: "superviseur@ibee.test",
+        user_id: 1,
+        apiculteur_id: null,
+        is_pending: false,
+      }),
+    });
+  });
+  await page.route("**/api/supervisor/operational/dashboard", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...technicianDashboard,
+        twins: [{ id: 1, hive_id: 7, hive_name: "Ruche 7", device_id: "70b3d57ed0064a12", global_severity: "NORMAL", signals: [], events: [] }],
+      }),
+    });
+  });
+  await page.route("**/api/simulations", async (route) => {
+    const request = route.request().postDataJSON();
+    expect(request.simulationType).toBe("BIOLOGICAL");
+    expect(request.states).toEqual({});
+    await route.fulfill({
+      status: 202,
+      contentType: "application/json",
+      body: JSON.stringify({
+        simulationId: "bio-001",
+        correlationId: request.event.correlationId,
+        status: "ACCEPTED",
+        decision: { globalSeverity: "WARNING", primaryReasons: ["TEMPERATURE_OUTSIDE_NORMAL_RANGE"] },
+      }),
+    });
+  });
+
+  await page.goto("/technician-login");
+  await page.getByLabel("E-mail").fill("superviseur@ibee.test");
+  await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
+  await page.getByRole("button", { name: "Accéder à mon espace" }).click();
+  await page.getByRole("button", { name: "Simulation" }).click();
+  await page.getByRole("button", { name: "Simuler une panne" }).click();
+  await page.getByRole("button", { name: /État biologique/ }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Lancer la simulation" }).click();
+
+  await expect(page.getByRole("dialog", { name: "Résultat de la simulation" })).toContainText("WARNING");
 });

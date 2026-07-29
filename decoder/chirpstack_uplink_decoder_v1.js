@@ -42,6 +42,7 @@ function decodeUplink(input) {
   const battRaw = bytesToUint16BE(bytes[6], bytes[7]);
 
   const data = {
+    payload_version: "1.0.0",
     temperature_c: tempRaw === -32768 ? null : tempRaw / 100.0,
     humidity_pct: humRaw === 65535 ? null : humRaw / 100.0,
     door_open: !!door,

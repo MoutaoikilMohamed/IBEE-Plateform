@@ -258,6 +258,261 @@ class OperationalTwinEvent(SQLModel, table=True):
     policy_version   : str
 
 
+class OperationalTwinAnnotation(SQLModel, table=True):
+    """Human annotation attached to a projected hive without changing its state."""
+
+    __tablename__ = "operational_twin_annotation"
+
+    id         : Optional[int] = Field(default=None, primary_key=True)
+    hive_id    : int           = Field(foreign_key="hive.id", index=True)
+    author_id  : Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    author     : str
+    category   : str           = Field(default="OBSERVATION", index=True)
+    text       : str           = Field(sa_column=Column(Text, nullable=False))
+    visibility : str           = Field(default="APICULTEUR_TECHNICIEN", index=True)
+    status     : str           = Field(default="OUVERTE", index=True)
+    created_at : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class TechnicianIntervention(SQLModel, table=True):
+    """A field intervention assigned to one technician for one operational hive."""
+
+    __tablename__ = "technician_intervention"
+
+    id                 : Optional[int]      = Field(default=None, primary_key=True)
+    reference          : str                = Field(unique=True, index=True)
+    hive_id            : int                = Field(foreign_key="hive.id", index=True)
+    technician_id      : int                = Field(foreign_key="user.id", index=True)
+    supervisor_id      : Optional[int]      = Field(default=None, foreign_key="user.id", index=True)
+    source_event_id    : Optional[str]      = Field(default=None, index=True)
+    incident_code      : str                = Field(index=True)
+    title              : str
+    summary            : str                = Field(sa_column=Column(Text, nullable=False))
+    instruction        : Optional[str]      = Field(default=None, sa_column=Column(Text, nullable=True))
+    priority           : str                = Field(default="MEDIUM", index=True)
+    status             : str                = Field(default="ASSIGNED", index=True)
+    due_at             : Optional[datetime] = Field(default=None, index=True)
+    accepted_at        : Optional[datetime] = Field(default=None, index=True)
+    started_at         : Optional[datetime] = Field(default=None, index=True)
+    reported_at        : Optional[datetime] = Field(default=None, index=True)
+    diagnosis          : Optional[str]      = Field(default=None, sa_column=Column(Text, nullable=True))
+    action_taken       : Optional[str]      = Field(default=None, sa_column=Column(Text, nullable=True))
+    blockage_reason    : Optional[str]      = Field(default=None, sa_column=Column(Text, nullable=True))
+    report             : Optional[str]      = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at         : datetime           = Field(default_factory=_utcnow, index=True)
+    updated_at         : datetime           = Field(default_factory=_utcnow, index=True)
+
+
+class TechnicianInterventionUpdate(SQLModel, table=True):
+    """Append-only history of a technician intervention transition or field update."""
+
+    __tablename__ = "technician_intervention_update"
+
+    id              : Optional[int] = Field(default=None, primary_key=True)
+    intervention_id : int           = Field(foreign_key="technician_intervention.id", index=True)
+    author_id       : Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    author_name     : str
+    event_type      : str           = Field(index=True)
+    previous_status : Optional[str] = Field(default=None, index=True)
+    next_status     : Optional[str] = Field(default=None, index=True)
+    message         : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at      : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class TechnicianInterventionMessage(SQLModel, table=True):
+    """Conversation scoped to an intervention, separate from end-user support."""
+
+    __tablename__ = "technician_intervention_message"
+
+    id              : Optional[int] = Field(default=None, primary_key=True)
+    intervention_id : int           = Field(foreign_key="technician_intervention.id", index=True)
+    sender_id       : int           = Field(foreign_key="user.id", index=True)
+    sender_name     : str
+    sender_role     : str           = Field(index=True)
+    content         : str           = Field(sa_column=Column(Text, nullable=False))
+    created_at      : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class OperationalAnomaly(SQLModel, table=True):
+    """A human-qualifiable operational abnormality, backed by a Twin event."""
+
+    __tablename__ = "operational_anomaly"
+
+    id                 : Optional[int] = Field(default=None, primary_key=True)
+    code               : str           = Field(unique=True, index=True)
+    hive_id            : int           = Field(foreign_key="hive.id", index=True)
+    twin_event_id      : Optional[int] = Field(default=None, foreign_key="operational_twin_event.id", index=True)
+    source_event_id    : Optional[str] = Field(default=None, index=True)
+    signal_type        : Optional[str] = Field(default=None, index=True)
+    observed_value     : Optional[str] = Field(default=None)
+    observed_at        : Optional[datetime] = Field(default=None, index=True)
+    severity           : str           = Field(default="WARNING", index=True)
+    reason_code        : str           = Field(default="OPERATIONAL_ANOMALY", index=True)
+    policy_version     : Optional[str] = Field(default=None)
+    status             : str           = Field(default="DETECTED", index=True)
+    qualification_note : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    false_positive_reason: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    qualified_by_id    : Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    qualified_at       : Optional[datetime] = Field(default=None, index=True)
+    created_at         : datetime      = Field(default_factory=_utcnow, index=True)
+    updated_at         : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class OperationalIncident(SQLModel, table=True):
+    """Supervisor-owned incident coordinating human remediation of anomalies."""
+
+    __tablename__ = "operational_incident"
+
+    id                    : Optional[int] = Field(default=None, primary_key=True)
+    reference             : str           = Field(unique=True, index=True)
+    hive_id               : int           = Field(foreign_key="hive.id", index=True)
+    primary_anomaly_id    : Optional[int] = Field(default=None, foreign_key="operational_anomaly.id", index=True)
+    supervisor_id         : int           = Field(foreign_key="user.id", index=True)
+    title                 : str
+    priority              : str           = Field(default="MEDIUM", index=True)
+    instructions          : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    status                : str           = Field(default="OPEN", index=True)
+    cause_treated         : bool          = Field(default=False)
+    operational_return    : str           = Field(default="PENDING", index=True)
+    version               : int           = Field(default=1)
+    closed_at             : Optional[datetime] = Field(default=None, index=True)
+    created_at            : datetime      = Field(default_factory=_utcnow, index=True)
+    updated_at            : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class LocalVerificationRequest(SQLModel, table=True):
+    """A physical check requested from the farmer; never a Twin command."""
+
+    __tablename__ = "local_verification_request"
+
+    id                 : Optional[int] = Field(default=None, primary_key=True)
+    reference          : str           = Field(unique=True, index=True)
+    incident_id        : int           = Field(foreign_key="operational_incident.id", index=True)
+    hive_id            : int           = Field(foreign_key="hive.id", index=True)
+    anomaly_id         : Optional[int] = Field(default=None, foreign_key="operational_anomaly.id", index=True)
+    requested_by_id    : int           = Field(foreign_key="user.id", index=True)
+    assigned_farmer_id : int           = Field(foreign_key="user.id", index=True)
+    reason             : str           = Field(sa_column=Column(Text, nullable=False))
+    instructions       : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    priority           : str           = Field(default="MEDIUM", index=True)
+    status             : str           = Field(default="REQUESTED", index=True)
+    due_at             : Optional[datetime] = Field(default=None, index=True)
+    acknowledged_at    : Optional[datetime] = Field(default=None, index=True)
+    declared_at        : Optional[datetime] = Field(default=None, index=True)
+    reviewed_at        : Optional[datetime] = Field(default=None, index=True)
+    operational_return : str           = Field(default="PENDING", index=True)
+    version            : int           = Field(default=1)
+    created_at         : datetime      = Field(default_factory=_utcnow, index=True)
+    updated_at         : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class LocalVerificationItem(SQLModel, table=True):
+    __tablename__ = "local_verification_item"
+
+    id             : Optional[int] = Field(default=None, primary_key=True)
+    request_id     : int           = Field(foreign_key="local_verification_request.id", index=True)
+    code           : str           = Field(index=True)
+    label          : str
+    instruction    : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    required       : bool          = Field(default=True)
+    display_order  : int           = Field(default=0)
+
+
+class LocalVerificationDeclaration(SQLModel, table=True):
+    """Immutable human proof declared by the farmer after acknowledgement."""
+
+    __tablename__ = "local_verification_declaration"
+
+    id              : Optional[int] = Field(default=None, primary_key=True)
+    request_id      : int           = Field(foreign_key="local_verification_request.id", unique=True, index=True)
+    declared_by_id  : int           = Field(foreign_key="user.id", index=True)
+    overall_result  : str           = Field(index=True)
+    general_note    : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    verified_at     : datetime      = Field(index=True)
+    declared_at     : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class LocalVerificationItemResponse(SQLModel, table=True):
+    __tablename__ = "local_verification_item_response"
+
+    id              : Optional[int] = Field(default=None, primary_key=True)
+    declaration_id  : int           = Field(foreign_key="local_verification_declaration.id", index=True)
+    item_id         : int           = Field(foreign_key="local_verification_item.id", index=True)
+    outcome         : str           = Field(index=True)
+    comment         : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+
+
+class CoordinationConversation(SQLModel, table=True):
+    """Context-bound supervisor/farmer conversation; never a generic public chat."""
+
+    __tablename__ = "coordination_conversation"
+
+    id                       : Optional[int] = Field(default=None, primary_key=True)
+    reference                : str           = Field(unique=True, index=True)
+    hive_id                  : int           = Field(foreign_key="hive.id", index=True)
+    incident_id              : Optional[int] = Field(default=None, foreign_key="operational_incident.id", index=True)
+    anomaly_id               : Optional[int] = Field(default=None, foreign_key="operational_anomaly.id", index=True)
+    verification_request_id  : Optional[int] = Field(default=None, foreign_key="local_verification_request.id", index=True)
+    supervisor_id            : int           = Field(foreign_key="user.id", index=True)
+    farmer_id                : int           = Field(foreign_key="user.id", index=True)
+    signal_type              : Optional[str] = Field(default=None, index=True)
+    title                    : str
+    status                   : str           = Field(default="OPEN", index=True)
+    last_message_at          : datetime      = Field(default_factory=_utcnow, index=True)
+    created_at               : datetime      = Field(default_factory=_utcnow, index=True)
+    updated_at               : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class CoordinationMessage(SQLModel, table=True):
+    """Append-only message or system event attached to a coordination conversation."""
+
+    __tablename__ = "coordination_message"
+
+    id                 : Optional[int] = Field(default=None, primary_key=True)
+    conversation_id    : int           = Field(foreign_key="coordination_conversation.id", index=True)
+    sender_id          : Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    kind               : str           = Field(default="USER", index=True)
+    body               : str           = Field(sa_column=Column(Text, nullable=False))
+    attachment_type    : Optional[str] = Field(default=None)
+    attachment_url     : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    client_message_id  : Optional[str] = Field(default=None, index=True)
+    created_at         : datetime      = Field(default_factory=_utcnow, index=True)
+
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "client_message_id", name="uq_coordination_message_client_id"),
+    )
+
+
+class CoordinationNotification(SQLModel, table=True):
+    """Persistent, actionable notification generated by a coordination transition."""
+
+    __tablename__ = "coordination_notification"
+
+    id                : Optional[int] = Field(default=None, primary_key=True)
+    recipient_id      : int           = Field(foreign_key="user.id", index=True)
+    conversation_id   : Optional[int] = Field(default=None, foreign_key="coordination_conversation.id", index=True)
+    incident_id       : Optional[int] = Field(default=None, foreign_key="operational_incident.id", index=True)
+    verification_id   : Optional[int] = Field(default=None, foreign_key="local_verification_request.id", index=True)
+    kind              : str           = Field(index=True)
+    title             : str
+    body              : str           = Field(sa_column=Column(Text, nullable=False))
+    read_at           : Optional[datetime] = Field(default=None, index=True)
+    created_at        : datetime      = Field(default_factory=_utcnow, index=True)
+
+
+class OperationalIncidentHistory(SQLModel, table=True):
+    """Append-only audit trail for coordination actions, not for Twin projection."""
+
+    __tablename__ = "operational_incident_history"
+
+    id           : Optional[int] = Field(default=None, primary_key=True)
+    incident_id  : int           = Field(foreign_key="operational_incident.id", index=True)
+    author_id    : Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    event_type   : str           = Field(index=True)
+    details      : dict          = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at   : datetime      = Field(default_factory=_utcnow, index=True)
+
+
 class OperationalDecisionTrace(SQLModel, table=True):
     """Immutable proof of one local-table evaluation accepted for projection."""
 
