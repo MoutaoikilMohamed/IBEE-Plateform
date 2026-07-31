@@ -33,3 +33,342 @@
 .twin-incident-action-card{display:grid;gap:7px;margin-top:13px;padding:14px;border:1px solid #f0d7a4;border-radius:8px;background:linear-gradient(135deg,#fff9ec,#fff)}
 .twin-incident-action-card b{color:#27394c;font-size:13px}.twin-incident-action-card p{margin:0;color:#68798b;font-size:10px;line-height:1.5}.twin-incident-action-card .twin-incident-primary{margin-top:5px}
 .twin-incident-composer{display:grid;gap:0;margin-top:13px;padding:12px;border:1px solid #dce8df;border-radius:8px;background:#fafdfb}.twin-incident-composer>header{display:flex;align-items:flex-start;justify-content:space-between;padding:0}.twin-incident-composer>header b{display:block;margin-top:3px;color:#254332;font-size:12px}.twin-incident-composer>header button{display:grid;width:26px;height:26px;place-items:center;border:1px solid #dce5df;border-radius:6px;background:#fff;color:#68788a;cursor:pointer}
+
+/* =========================================================
+   I-BEE — FINITION IMMERSIVE DU PANNEAU DE COORDINATION
+   ========================================================= */
+
+.fleet-twin-drilldown .twin-incident-panel {
+  --twin-incident-accent: #23a660;
+  transition: width 190ms ease, min-width 190ms ease, box-shadow 180ms ease;
+}
+
+.fleet-twin-drilldown .twin-incident-panel:hover {
+  box-shadow:
+    0 34px 84px rgba(29, 52, 39, .22),
+    0 10px 26px rgba(29, 52, 39, .1),
+    inset 0 1px 0 rgba(255, 255, 255, .98);
+}
+
+.fleet-twin-drilldown .twin-incident-content {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+}
+
+.fleet-twin-drilldown .twin-incident-content > header {
+  min-height: 78px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 14px 54px 13px 14px;
+  border-bottom: 1px solid rgba(224, 232, 226, .86);
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(248,252,249,.72));
+}
+
+.fleet-twin-drilldown .twin-incident-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #eaf8ef, #dcf3e4);
+  color: #1e9b59;
+  box-shadow: inset 0 0 0 1px rgba(30, 155, 89, .08);
+}
+
+.fleet-twin-drilldown .twin-incident-content h2 {
+  margin: 4px 0 2px;
+  overflow: hidden;
+  color: #183b29;
+  font-size: 16px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fleet-twin-drilldown .twin-incident-content header p {
+  overflow: hidden;
+  color: #7d9184;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fleet-twin-drilldown .twin-incident-collapse {
+  top: 15px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border-color: #dbe7df;
+  color: #597064;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 4px 12px rgba(30, 54, 40, .07);
+}
+
+.fleet-twin-drilldown .twin-incident-collapse:hover {
+  color: #1f7d49;
+  border-color: #a9d1b8;
+  background: #f0faf3;
+  transform: translateY(-1px);
+}
+
+.fleet-twin-drilldown .twin-incident-resizer {
+  z-index: 30;
+  left: -14px;
+  width: 28px;
+  color: transparent;
+}
+
+.fleet-twin-drilldown .twin-incident-resizer::before {
+  left: 12px;
+  width: 4px;
+  height: 58px;
+  background: rgba(70, 112, 86, .3);
+  transition: width 150ms ease, height 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.fleet-twin-drilldown .twin-incident-resizer:hover::before,
+.fleet-twin-drilldown .twin-incident-resizer:focus-visible::before {
+  width: 5px;
+  height: 90px;
+  background: #44a26b;
+  box-shadow: 0 0 0 6px rgba(50, 157, 91, .13);
+}
+
+.fleet-twin-drilldown .twin-incident-tabs {
+  flex: 0 0 auto;
+  margin: 13px 14px 4px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #e4ebe6;
+  border-radius: 13px;
+  background: rgba(241, 246, 243, .9);
+}
+
+.fleet-twin-drilldown .twin-incident-tabs button {
+  min-height: 45px;
+  gap: 4px;
+  border-radius: 9px;
+  color: #748379;
+  font-size: 8px;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.fleet-twin-drilldown .twin-incident-tabs button:hover {
+  color: #286545;
+  background: rgba(255,255,255,.6);
+}
+
+.fleet-twin-drilldown .twin-incident-tabs button.active {
+  color: #17643b;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(31, 79, 48, .1);
+  transform: translateY(-1px);
+}
+
+.fleet-twin-drilldown .twin-incident-content > :not(header):not(.twin-incident-tabs) {
+  margin-right: 14px;
+  margin-left: 14px;
+}
+
+.fleet-twin-drilldown .twin-incident-signal {
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid #cfe5d7;
+  border-left: 4px solid #2ba766;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(242, 251, 246, .95), rgba(255,255,255,.82));
+}
+
+.fleet-twin-drilldown .twin-incident-signals {
+  gap: 7px;
+  margin-top: 10px;
+  padding-bottom: 12px;
+  border: 0;
+}
+
+.fleet-twin-drilldown .twin-incident-signals button {
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid #e5ece7;
+  border-radius: 11px;
+  background: rgba(255,255,255,.7);
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.fleet-twin-drilldown .twin-incident-signals button:hover {
+  transform: translateY(-1px);
+  border-color: #b8d7c3;
+  background: #fff;
+  box-shadow: 0 7px 16px rgba(30, 68, 44, .07);
+}
+
+.fleet-twin-drilldown .twin-incident-signals button.active {
+  border-color: #87c49d;
+  background: linear-gradient(145deg, #eff9f2, #fff);
+  box-shadow: 0 0 0 3px rgba(56, 161, 94, .09);
+}
+
+.fleet-twin-drilldown .twin-incident-normal,
+.fleet-twin-drilldown .twin-incident-action-card,
+.fleet-twin-drilldown .twin-incident-composer,
+.fleet-twin-drilldown .twin-incident-created {
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(31, 61, 42, .05);
+}
+
+.fleet-twin-drilldown .twin-incident-normal {
+  padding: 14px;
+  border-color: #d7e7dc;
+  background: linear-gradient(145deg, #f5fbf7, #fff);
+}
+
+.fleet-twin-drilldown .twin-incident-panel.collapsed {
+  width: 62px;
+  min-width: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 12px;
+}
+
+.fleet-twin-drilldown .twin-incident-panel.collapsed .twin-incident-collapse {
+  position: relative;
+  top: auto;
+  right: auto;
+  margin: 0 auto 12px;
+}
+
+.fleet-twin-drilldown .twin-incident-rail {
+  margin: 8px auto 0;
+  color: #5d7566;
+  font-size: 9px;
+  font-weight: 850;
+}
+
+@media (max-width: 1180px) {
+  .fleet-twin-drilldown .twin-incident-panel {
+    max-width: min(520px, calc(100vw - 32px));
+  }
+}
+
+@media (max-width: 760px) {
+  .fleet-twin-drilldown .twin-incident-content > header {
+    border-radius: 18px 18px 0 0;
+  }
+
+  .fleet-twin-drilldown .twin-incident-panel.collapsed {
+    width: 100%;
+    min-width: 0;
+    min-height: 58px;
+    padding: 0;
+  }
+}
+
+/* =========================================================
+   CARTE D'ACCÈS À L'HISTORIQUE DES INCIDENTS
+   ========================================================= */
+
+.twin-incident-content footer.twin-incident-history-entry {
+  margin: auto 14px 0;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(226, 234, 228, .92);
+}
+
+.twin-incident-content footer.twin-incident-history-entry button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid #d8e5dc;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at top right, rgba(52, 126, 88, .08), transparent 38%),
+    linear-gradient(145deg, #f7fcf9, #ffffff);
+  color: #294b38;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 9px 22px rgba(31, 71, 45, .07);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.twin-incident-content footer.twin-incident-history-entry button:hover {
+  transform: translateY(-2px);
+  border-color: #9ec9ad;
+  background:
+    radial-gradient(circle at top right, rgba(52, 126, 88, .13), transparent 42%),
+    linear-gradient(145deg, #f0faf4, #fff);
+  box-shadow: 0 14px 28px rgba(31, 91, 52, .12);
+}
+
+.twin-history-entry-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #eaf8ef, #daf1e3);
+  color: #218c50;
+  box-shadow: inset 0 0 0 1px rgba(33, 140, 80, .08);
+}
+
+.twin-history-entry-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.twin-history-entry-copy small {
+  color: #8a9b90;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .13em;
+}
+
+.twin-history-entry-copy b {
+  color: #234633;
+  font-size: 11px;
+}
+
+.twin-history-entry-copy em {
+  overflow: hidden;
+  color: #728579;
+  font-size: 8px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.twin-history-entry-count {
+  min-width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e9f7ee;
+  color: #20854c;
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.twin-incident-content footer.twin-incident-history-entry button > svg {
+  color: #7d9184;
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.twin-incident-content footer.twin-incident-history-entry button:hover > svg {
+  color: #2b8550;
+  transform: translateX(2px);
+}

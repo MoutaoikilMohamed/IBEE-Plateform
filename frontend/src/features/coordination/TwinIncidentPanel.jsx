@@ -99,15 +99,22 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
   useEffect(() => {
     const onMove = (event) => {
       if (!dragStart.current) return;
-      const next = Math.max(320, Math.min(560, dragStart.current.width + dragStart.current.x - event.clientX));
+      event.preventDefault();
+      const next = Math.max(300, Math.min(620, dragStart.current.width + dragStart.current.x - event.clientX));
       setWidth(next);
     };
-    const onUp = () => { dragStart.current = null; };
+    const onUp = () => {
+      dragStart.current = null;
+      document.body.classList.remove("fleet-panel-is-resizing");
+    };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.body.classList.remove("fleet-panel-is-resizing");
     };
   }, []);
 
@@ -166,10 +173,18 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
       className="twin-incident-resizer"
       aria-label="Redimensionner le panneau"
       title="Glisser pour redimensionner"
-      onPointerDown={(event) => { dragStart.current = { x: event.clientX, width }; event.currentTarget.setPointerCapture?.(event.pointerId); }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        dragStart.current = { x: event.clientX, width };
+        document.body.classList.add("fleet-panel-is-resizing");
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      }}
+      onDoubleClick={() => setWidth(380)}
     ><GripVertical size={16}/></button>}
     <button type="button" className="twin-incident-collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? "Ouvrir la coordination" : "Réduire la coordination"} title={collapsed ? "Ouvrir la coordination" : "Réduire la coordination"}>
-      {collapsed ? <ChevronLeft size={18}/> : <ChevronRight size={18}/>} 
+      {collapsed ? <ChevronLeft size={18}/> : <ChevronRight size={18}/>}
     </button>
     {collapsed ? <span className="twin-incident-rail"><Siren size={17}/><b>Coordination</b></span> : <div className="twin-incident-content">
       <header><span className="twin-incident-icon"><Siren size={18}/></span><div><span className="section-kicker">COORDINATION CONTEXTUELLE</span><h2>{twin.hive_name}</h2><p>{label} · état projeté fiable</p></div></header>
@@ -205,7 +220,18 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
       {tab === "history" && <section className="twin-incident-history"><span className="section-kicker">OBSERVATIONS PROJETÉES</span>{(twin.events || []).length ? <ol>{twin.events.slice(0, 8).map((event) => <li key={event.id || `${event.type}-${event.observed_at}`}><b>{event.type || "Transition"}</b><span>{event.old_state || "—"} → {event.new_state || "—"}</span><time>{event.observed_at ? new Date(event.observed_at).toLocaleString("fr-FR") : "—"}</time></li>)}</ol> : <p>Les transitions fiables de cette ruche apparaîtront ici après projection.</p>}</section>}
 
       {tab !== "conversations" && annotationSlot}
-      <footer><button type="button" onClick={onOpenCoordination}><MessageSquareMore size={15}/> Historique des incidents</button></footer>
+      <footer className="twin-incident-history-entry">
+        <button type="button" onClick={onOpenCoordination}>
+          <span className="twin-history-entry-icon"><History size={18}/></span>
+          <span className="twin-history-entry-copy">
+            <small>TRAÇABILITÉ OPÉRATIONNELLE</small>
+            <b>Historique des incidents</b>
+            <em>Consulter les dossiers, échanges et résolutions</em>
+          </span>
+          <span className="twin-history-entry-count">Ouvrir</span>
+          <ChevronRight size={18}/>
+        </button>
+      </footer>
     </div>}
   </aside>;
 }

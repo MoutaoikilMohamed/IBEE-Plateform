@@ -8,6 +8,15 @@ const MODEL_URL = "/models/ibee_connected_hive.glb";
 const INITIAL_CAMERA = new THREE.Vector3(3.1, 2.2, 4.1);
 const GROUND_Y = -1.08;
 
+// Même ambiance visuelle que la vue flotte : un fond vert très doux et une
+// parcelle claire sous la ruche pour situer l'objet sans surcharger la scène.
+const SCENE_BACKGROUND = "#edf3e9";
+const SCENE_FOG = "#dfe9da";
+const GROUND_OUTER = "#d9e7d2";
+const GROUND_MAIN = "#c7dab9";
+const GROUND_CENTER = "#d3e2ca";
+const GROUND_BOUNDARY = "#799b6c";
+
 // These are node names authored inside ibee_connected_hive.glb. The operational
 // Twin colours the real components; it does not add fictional sensor objects.
 const SIGNAL_MESHES = {
@@ -214,6 +223,69 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
   </group>;
 }
 
+function ApiaryGround() {
+  const radius = 2.75;
+
+  return (
+    <group>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, GROUND_Y - 0.075, 0]}
+      >
+        <circleGeometry args={[radius * 1.1, 96]} />
+        <meshBasicMaterial
+          color={GROUND_OUTER}
+          transparent
+          opacity={0.9}
+          toneMapped={false}
+        />
+      </mesh>
+
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, GROUND_Y - 0.055, 0]}
+        receiveShadow
+      >
+        <circleGeometry args={[radius, 96]} />
+        <meshStandardMaterial
+          color={GROUND_MAIN}
+          roughness={1}
+          metalness={0}
+          toneMapped={false}
+        />
+      </mesh>
+
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, GROUND_Y - 0.044, 0]}
+      >
+        <circleGeometry args={[radius * 0.7, 96]} />
+        <meshBasicMaterial
+          color={GROUND_CENTER}
+          transparent
+          opacity={0.16}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, GROUND_Y - 0.03, 0]}
+      >
+        <ringGeometry args={[radius * 0.84, radius * 0.855, 96]} />
+        <meshBasicMaterial
+          color={GROUND_BOUNDARY}
+          transparent
+          opacity={0.42}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 function OperationalHiveScene({ selectedSensor, health, connectivity, sensorStates, onSelect, signalMeshes, hotspots }) {
   const healthColor = stateColor(health);
   const networkColor = stateColor(connectivity === "offline" ? "critical" : connectivity === "delayed" ? "warning" : "normal");
@@ -274,15 +346,50 @@ export default function OperationalTwinScene({
       <button type="button" title="Réinitialiser la vue" aria-label="Réinitialiser la vue" onClick={resetView}>↺</button>
     </div>
     {onOpenMessages && <button type="button" className="twin-hive-messages" onClick={onOpenMessages} aria-label={`Ouvrir les messages de la ruche (${messageCount})`} title="Messages liés à la ruche"><MessageCircleMore size={18}/><span>{messageCount}</span></button>}
-    <Canvas camera={{ position: INITIAL_CAMERA.toArray(), fov: 38 }} dpr={[1, 1.5]} shadows onCreated={({ camera }) => { cameraRef.current = camera; }}>
-      <color attach="background" args={["#f7faef"]} />
-      <ambientLight intensity={1.2} />
-      <directionalLight position={[4, 5, 3]} intensity={2.3} castShadow />
-      <pointLight position={[-3, 1.5, -2]} intensity={1.1} color="#ffcc7c" />
+    <Canvas
+      camera={{ position: INITIAL_CAMERA.toArray(), fov: 38 }}
+      dpr={[1, 1.5]}
+      shadows
+      gl={{ antialias: true, alpha: false }}
+      onCreated={({ camera, gl }) => {
+        cameraRef.current = camera;
+        gl.shadowMap.enabled = true;
+        gl.shadowMap.type = THREE.PCFSoftShadowMap;
+      }}
+    >
+      <color attach="background" args={[SCENE_BACKGROUND]} />
+      <fog attach="fog" args={[SCENE_FOG, 4.8, 10.5]} />
+      <ambientLight intensity={0.72} />
+      <hemisphereLight args={["#f8fff4", "#8da47f", 0.42]} />
+      <directionalLight
+        position={[4, 6, 3]}
+        intensity={2.2}
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={0.1}
+        shadow-camera-far={16}
+        shadow-camera-left={-5}
+        shadow-camera-right={5}
+        shadow-camera-top={5}
+        shadow-camera-bottom={-5}
+        shadow-bias={-0.00035}
+        shadow-normalBias={0.025}
+      />
+      <pointLight position={[-3, 1.5, -2]} intensity={0.42} color="#ffcc7c" />
+      <ApiaryGround />
       <Suspense fallback={null}>
         <OperationalHiveScene selectedSensor={selectedSensor} health={health} connectivity={connectivity} sensorStates={sensorStates} onSelect={onSelect} signalMeshes={signalMeshes} hotspots={hotspots} />
       </Suspense>
-      <ContactShadows position={[0, GROUND_Y - 0.01, 0]} opacity={0.22} scale={5} blur={2.4} far={1.6} />
+      <ContactShadows
+        position={[0, GROUND_Y - 0.049, 0]}
+        opacity={0.46}
+        scale={5.5}
+        blur={1.65}
+        far={2.8}
+        resolution={1024}
+        color="#294424"
+      />
       <OrbitControls ref={controlsRef} target={[0, 0, 0]} enablePan={false} enableZoom minDistance={3.2} maxDistance={6.5} minPolarAngle={0.7} maxPolarAngle={1.45} autoRotate autoRotateSpeed={0.5} />
     </Canvas>
     <span className="twin-3d-hint">Glisser pour tourner · Molette pour zoomer · Cliquer un composant{onAddAnnotation ? " · Clic droit pour annoter" : ""}</span>
