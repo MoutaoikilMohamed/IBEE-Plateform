@@ -11,11 +11,11 @@ import ContextConversation from "./ContextConversation";
 import "./twinIncidentPanel.css";
 
 const LABELS = {
-  HIVE_AT_REFERENCE: "Référence magnétique",
-  LID_CLOSED: "Couvercle",
-  MAIN_POWER_PRESENT: "Alimentation principale",
-  BACKUP_POWER_AVAILABLE: "Source de secours",
-  INSIDE_GEOFENCE: "Zone autorisée",
+  HIVE_AT_REFERENCE: "Température",
+  LID_CLOSED: "Humidité",
+  MAIN_POWER_PRESENT: "Poids",
+  BACKUP_POWER_AVAILABLE: "GPS",
+  INSIDE_GEOFENCE: "Qualité transmission",
 };
 
 function normalizeError(error) {

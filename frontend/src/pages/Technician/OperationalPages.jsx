@@ -31,11 +31,11 @@ import {
 import { Badge, Metric, PageHeader } from "./components/UI";
 
 const SIGNAL_LABELS = {
-  HIVE_AT_REFERENCE: "Référence magnétique",
-  LID_CLOSED: "Couvercle",
-  MAIN_POWER_PRESENT: "Alimentation principale",
-  BACKUP_POWER_AVAILABLE: "Source de secours",
-  INSIDE_GEOFENCE: "Zone autorisée",
+  HIVE_AT_REFERENCE: "Température",
+  LID_CLOSED: "Humidité",
+  MAIN_POWER_PRESENT: "Poids",
+  BACKUP_POWER_AVAILABLE: "GPS",
+  INSIDE_GEOFENCE: "Qualité transmission",
 };
 
 const ANNOTATION_CATEGORIES = [
