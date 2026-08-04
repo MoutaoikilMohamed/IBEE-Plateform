@@ -104,6 +104,9 @@ tmp/
 temp/
 *.tmp
 
+# Local sequence counters used by IoT simulation scripts
+infra/simulation/.sequence-state/
+
 # Unity project cache and generated WebGL player
 unity/**/Library/
 unity/**/Data/

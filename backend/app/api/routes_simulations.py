@@ -2,18 +2,20 @@ from __future__ import annotations
 
 """Isolated simulation API for the Supervisor laboratory.
 
-No production observation, Twin projection, incident, or trace is persisted by
-this router. Operational TOR and biological measurements are evaluated through
-two explicitly separated contracts and policies.
+Production observations, Twin projections, and incidents are never changed by
+this router. Each laboratory run is retained as a separate SIMULATOR audit,
+including its source-shaped ChirpStack event and evaluated decision.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.technician_access import require_supervisor_access
 from app.biological_state.command import BiologicalMeasurements, BiologicalObservationCommand
@@ -24,11 +26,14 @@ from app.infrastructure.iot.adapters.base import AdapterMappingError
 from app.infrastructure.iot.adapters.simulator_operational import SimulatorOperationalAdapter
 from app.infrastructure.iot.contracts import RawIoTEnvelope
 from app.infrastructure.iot.operational_payload_validator import OperationalPayloadValidator
+from app.core.dependencies import get_current_user
+from app.db.engine import get_session
+from app.models.models import Hive, SimulationRun
 from app.services.operational_decision_policy import OperationalDecisionPolicyService
 from app.services.operational_signal_admissibility_service import OperationalSignalAdmissibilityService
 
 
-router = APIRouter(dependencies=[Depends(require_supervisor_access)])
+router = APIRouter()
 
 REQUIRED_OPERATIONAL_SIGNALS = {
     "HIVE_AT_REFERENCE",
@@ -129,14 +134,97 @@ def _biological_payload_from_request(request: SimulationRequest) -> dict[str, An
     }
 
 
+def _biological_chirpstack_event_from_request(
+    request: SimulationRequest,
+    biological_payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Build the traceable source envelope around the decoded contract."""
+    return {
+        "deduplicationId": request.event.correlationId,
+        "time": request.event.observedAt,
+        "deviceInfo": {
+            "tenantId": "ibee-simulation-tenant",
+            "applicationId": "ibee-biological-lab",
+            "deviceName": f"SIM-{request.target.hiveId}",
+            "devEui": request.target.deviceId,
+            "tags": {"source": "SIMULATOR", "laboratory": "biological"},
+        },
+        "devAddr": "00000000",
+        "dr": 1,
+        "fPort": 1,
+        "data": "c2ltdWxhdGVkLWJpb2xvZ2ljYWw=",
+        "object": biological_payload,
+        "rxInfo": [{
+            "gatewayId": "simulation-gateway-01",
+            "uplinkId": request.event.correlationId,
+            "rssi": -86,
+            "snr": 7.2,
+            "channel": 0,
+        }],
+        "txInfo": {
+            "frequency": 868100000,
+            "modulation": {"lora": {"bandwidth": 125000, "spreadingFactor": 7, "codeRate": "4/5"}},
+        },
+        "regionConfigId": "eu868",
+    }
+
+
+async def _persist_run(
+    session: AsyncSession,
+    *,
+    public_id: str,
+    request: SimulationRequest,
+    input_payload: dict[str, Any],
+    decision_payload: dict[str, Any],
+) -> None:
+    hive = await session.get(Hive, int(request.target.hiveId)) if request.target.hiveId.isdigit() else None
+    session.add(SimulationRun(
+        public_id=public_id,
+        source="SIMULATOR",
+        simulation_type=request.simulationType,
+        mode=request.mode,
+        scenario_id=request.scenarioId,
+        hive_id=hive.id if hive else None,
+        device_id=request.target.deviceId,
+        correlation_id=request.event.correlationId,
+        status="ACCEPTED",
+        input_payload=input_payload,
+        decision_payload=decision_payload,
+    ))
+    await session.commit()
+
+
+def _run_payload(run: SimulationRun, hive_name: str | None = None) -> dict[str, Any]:
+    return {
+        "simulationId": run.public_id,
+        "source": run.source,
+        "simulationType": run.simulation_type,
+        "mode": run.mode,
+        "scenarioId": run.scenario_id,
+        "hiveId": run.hive_id,
+        "hiveName": hive_name,
+        "deviceId": run.device_id,
+        "correlationId": run.correlation_id,
+        "status": run.status,
+        "inputPayload": run.input_payload,
+        "decision": run.decision_payload,
+        "createdAt": run.created_at,
+    }
+
+
 @router.post("/simulations", status_code=status.HTTP_202_ACCEPTED)
-async def submit_simulation(request: SimulationRequest) -> JSONResponse:
+async def submit_simulation(
+    request: SimulationRequest,
+    _: dict = Depends(require_supervisor_access),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
     """Evaluate an isolated scenario without projecting the production Twin."""
     simulation_id = str(uuid4())
     if request.simulationType == "BIOLOGICAL":
-        raw_payload = _biological_payload_from_request(request)
+        biological_payload = _biological_payload_from_request(request)
+        raw_payload = _biological_chirpstack_event_from_request(request, biological_payload)
         try:
-            BiologicalPayloadValidator().validate(raw_payload)
+            BiologicalPayloadValidator().validate(biological_payload)
             command = BiologicalObservationCommand(
                 device_eui=request.target.deviceId.lower(),
                 source="internal_simulator",
@@ -144,18 +232,28 @@ async def submit_simulation(request: SimulationRequest) -> JSONResponse:
                 observed_at=request.event.observedAt,
                 received_at=request.event.observedAt,
                 measurements=BiologicalMeasurements(
-                    temperature_c=raw_payload["temperature_c"],
-                    humidity_pct=raw_payload["humidity_pct"],
-                    weight_kg=raw_payload["weight_kg"],
-                    battery_v=raw_payload["battery_v"],
-                    door_open=raw_payload["door_open"],
-                    sound_level=raw_payload["sound_level"],
+                    temperature_c=biological_payload["temperature_c"],
+                    humidity_pct=biological_payload["humidity_pct"],
+                    weight_kg=biological_payload["weight_kg"],
+                    battery_v=biological_payload["battery_v"],
+                    door_open=biological_payload["door_open"],
+                    sound_level=biological_payload["sound_level"],
                 ),
                 correlation_id=request.event.correlationId,
             )
             outcome = BiologicalDecisionPolicyService().evaluate(command)
         except (AdapterMappingError, ValueError) as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+        decision_payload = {
+            "globalSeverity": outcome.global_severity.name,
+            "primaryReasons": list(outcome.primary_reasons),
+            "policyVersion": outcome.policy_version,
+            "localDecisions": [
+                {"table": decision.table, "state": decision.state, "severity": decision.severity.name}
+                for decision in (outcome.temperature, outcome.humidity, outcome.battery, outcome.door, outcome.weight)
+            ],
+        }
+        await _persist_run(session, public_id=simulation_id, request=request, input_payload=raw_payload, decision_payload=decision_payload)
         return JSONResponse(
             status_code=status.HTTP_202_ACCEPTED,
             content={
@@ -163,21 +261,9 @@ async def submit_simulation(request: SimulationRequest) -> JSONResponse:
                 "correlationId": request.event.correlationId,
                 "status": "ACCEPTED",
                 "submittedAt": request.event.observedAt,
-                "decision": {
-                    "globalSeverity": outcome.global_severity.name,
-                    "primaryReasons": list(outcome.primary_reasons),
-                    "policyVersion": outcome.policy_version,
-                    "localDecisions": [
-                        {"table": decision.table, "state": decision.state, "severity": decision.severity.name}
-                        for decision in (
-                            outcome.temperature,
-                            outcome.humidity,
-                            outcome.battery,
-                            outcome.door,
-                            outcome.weight,
-                        )
-                    ],
-                },
+                "source": "SIMULATOR",
+                "inputPayload": raw_payload,
+                "decision": decision_payload,
             },
         )
 
@@ -205,6 +291,12 @@ async def submit_simulation(request: SimulationRequest) -> JSONResponse:
     except (AdapterMappingError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
+    decision_payload = {
+        "globalSeverity": outcome.global_severity.name,
+        "primaryReasons": list(outcome.primary_reasons),
+        "policyVersion": outcome.policy_version,
+    }
+    await _persist_run(session, public_id=simulation_id, request=request, input_payload=raw_payload, decision_payload=decision_payload)
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,
         content={
@@ -212,10 +304,25 @@ async def submit_simulation(request: SimulationRequest) -> JSONResponse:
             "correlationId": request.event.correlationId,
             "status": "ACCEPTED",
             "submittedAt": request.event.observedAt,
-            "decision": {
-                "globalSeverity": outcome.global_severity.name,
-                "primaryReasons": list(outcome.primary_reasons),
-                "policyVersion": outcome.policy_version,
-            },
+            "source": "SIMULATOR",
+            "inputPayload": raw_payload,
+            "decision": decision_payload,
         },
     )
+
+
+@router.get("/simulations/recent")
+async def recent_simulations(
+    hive_id: int | None = Query(default=None),
+    limit: int = Query(default=12, ge=1, le=50),
+    current: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Read-only laboratory audit. Beekeepers only see runs for their own hives."""
+    statement = select(SimulationRun, Hive.name).outerjoin(Hive, SimulationRun.hive_id == Hive.id)
+    if hive_id is not None:
+        statement = statement.where(SimulationRun.hive_id == hive_id)
+    if current.get("role") == "user":
+        statement = statement.where(Hive.apiculteur_id == current.get("apiculteur_id"))
+    rows = (await session.execute(statement.order_by(SimulationRun.created_at.desc()).limit(limit))).all()
+    return {"runs": [_run_payload(run, hive_name) for run, hive_name in rows], "generatedAt": datetime.now(timezone.utc)}

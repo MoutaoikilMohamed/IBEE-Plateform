@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120">
+  <rect width="1800" height="1120" fill="#ffffff"/>
+  <style>
+    .package { fill:#b8def2; stroke:#17374d; stroke-width:2.2; }
+    .class { fill:#b8def2; stroke:#17374d; stroke-width:2.2; }
+    .line { fill:none; stroke:#1b3345; stroke-width:2; }
+    .name { font:700 18px Arial, Helvetica, sans-serif; fill:#111; text-anchor:middle; }
+    .text { font:16px Arial, Helvetica, sans-serif; fill:#111; }
+    .rel { font:16px Arial, Helvetica, sans-serif; fill:#111; text-anchor:middle; }
+    .card { font:700 16px Arial, Helvetica, sans-serif; fill:#111; }
+  </style>
+
+  <rect x="60" y="70" width="650" height="660" class="package"/>
+  <rect x="90" y="50" width="120" height="32" class="package"/>
+  <text x="150" y="73" class="name">Acteurs</text>
+  <rect x="900" y="70" width="760" height="660" class="package"/>
+  <rect x="930" y="50" width="155" height="32" class="package"/>
+  <text x="1008" y="73" class="name">Collaboration</text>
+
+  <rect x="215" y="130" width="350" height="225" class="class"/>
+  <line x1="215" y1="168" x2="565" y2="168" class="line"/>
+  <line x1="215" y1="295" x2="565" y2="295" class="line"/>
+  <text x="390" y="155" class="name">Utilisateur &lt;&lt;abstract&gt;&gt;</text>
+  <text x="232" y="196" class="text">- id : UID</text>
+  <text x="232" y="221" class="text">- nom : String</text>
+  <text x="232" y="246" class="text">- prenom : String</text>
+  <text x="232" y="271" class="text">- email : String</text>
+  <text x="232" y="321" class="text">+ consulterProfil()</text>
+  <text x="232" y="344" class="text">+ modifierProfil()</text>
+
+  <rect x="90" y="475" width="255" height="205" class="class"/>
+  <line x1="90" y1="513" x2="345" y2="513" class="line"/>
+  <text x="218" y="500" class="name">Superviseur</text>
+  <text x="108" y="540" class="text">+ qualifierAnomalie()</text>
+  <text x="108" y="566" class="text">+ creerIncident()</text>
+  <text x="108" y="592" class="text">+ demanderVerificationLocale()</text>
+  <text x="108" y="618" class="text">+ validerResolution()</text>
+  <text x="108" y="644" class="text">+ cloturerIncident()</text>
+  <text x="108" y="670" class="text">+ ajouterAnnotation()</text>
+
+  <rect x="420" y="495" width="255" height="150" class="class"/>
+  <line x1="420" y1="533" x2="675" y2="533" class="line"/>
+  <text x="548" y="520" class="name">Apiculteur</text>
+  <text x="438" y="560" class="text">+ consulterMesRuches()</text>
+  <text x="438" y="586" class="text">+ consulterDemandeVerification()</text>
+  <text x="438" y="612" class="text">+ declarerResultatVerification()</text>
+
+  <path d="M218 475 L218 410 L390 410 L390 355" class="line"/>
+  <path d="M548 495 L548 410 L390 410" class="line"/>
+  <path d="M378 370 L390 355 L402 370" class="line"/>
+
+  <rect x="920" y="185" width="285" height="190" class="class"/>
+  <line x1="920" y1="223" x2="1205" y2="223" class="line"/>
+  <text x="1063" y="210" class="name">Conversation</text>
+  <text x="938" y="253" class="text">- id : UID</text>
+  <text x="938" y="279" class="text">- titre : String</text>
+  <text x="938" y="305" class="text">- statut : StatutConversation</text>
+  <text x="938" y="331" class="text">- creeLe : DateTime</text>
+  <text x="938" y="357" class="text">- fermeeLe : DateTime [0..1]</text>
+
+  <rect x="1360" y="185" width="255" height="190" class="class"/>
+  <line x1="1360" y1="223" x2="1615" y2="223" class="line"/>
+  <text x="1488" y="210" class="name">Message</text>
+  <text x="1378" y="253" class="text">- id : UID</text>
+  <text x="1378" y="279" class="text">- contenu : String</text>
+  <text x="1378" y="305" class="text">- type : TypeMessage</text>
+  <text x="1378" y="331" class="text">- envoyeLe : DateTime</text>
+  <text x="1378" y="357" class="text">- luLe : DateTime [0..1]</text>
+
+  <rect x="1280" y="500" width="300" height="160" class="class"/>
+  <line x1="1280" y1="538" x2="1580" y2="538" class="line"/>
+  <text x="1430" y="525" class="name">Annotation</text>
+  <text x="1298" y="568" class="text">- id : UID</text>
+  <text x="1298" y="594" class="text">- contenu : String</text>
+  <text x="1298" y="620" class="text">- type : TypeAnnotation</text>
+  <text x="1298" y="646" class="text">- creeLe : DateTime</text>
+
+  <rect x="1070" y="855" width="310" height="145" class="class"/>
+  <line x1="1070" y1="893" x2="1380" y2="893" class="line"/>
+  <text x="1225" y="880" class="name">Ruche</text>
+  <text x="1088" y="925" class="text">- id : UID</text>
+  <text x="1088" y="951" class="text">- nom : String</text>
+  <text x="1088" y="977" class="text">- code : String</text>
+
+  <path d="M565 205 L920 205" class="line"/>
+  <text x="742" y="188" class="rel">participe à</text>
+  <text x="580" y="228" class="card">2..*</text>
+  <text x="880" y="228" class="card">0..*</text>
+
+  <path d="M565 145 L730 145 L730 110 L1488 110 L1488 185" class="line"/>
+  <text x="1109" y="100" class="rel">envoie</text>
+  <text x="580" y="132" class="card">0..*</text>
+  <text x="1500" y="132" class="card">1</text>
+
+  <path d="M1205 270 L1360 270" class="line"/>
+  <polygon points="1205,260 1215,270 1205,280 1195,270" fill="#17374d"/>
+  <text x="1282" y="255" class="rel">contient</text>
+  <text x="1222" y="292" class="card">1</text>
+  <text x="1326" y="292" class="card">0..*</text>
+
+  <path d="M345 575 L720 575 L720 790 L1220 790 L1220 580 L1280 580" class="line"/>
+  <text x="970" y="778" class="rel">ajoute</text>
+  <text x="360" y="598" class="card">0..*</text>
+  <text x="1230" y="602" class="card">1</text>
+
+  <path d="M920 350 L810 350 L810 760 L1120 760 L1120 855" class="line"/>
+  <text x="780" y="580" class="rel">possède</text>
+  <text x="875" y="372" class="card">0..*</text>
+  <text x="1132" y="844" class="card">1</text>
+
+  <path d="M1430 660 L1430 780 L1320 780 L1320 855" class="line"/>
+  <text x="1380" y="768" class="rel">concerne</text>
+  <text x="1442" y="682" class="card">0..*</text>
+  <text x="1332" y="844" class="card">1</text>
+</svg>

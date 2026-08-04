@@ -663,6 +663,51 @@ body.fleet-panel-is-resizing .twin-incident-panel {
   }
 }
 
+.fleet-twin-readonly-panel {
+  min-width: 290px;
+  max-width: 360px;
+  overflow: auto;
+  padding: 22px;
+  border-left: 1px solid #e5ece4;
+  background: #fff;
+}
+
+.fleet-twin-readonly-panel h3 {
+  margin: 4px 0 18px;
+  color: #163153;
+}
+
+.fleet-twin-readonly-current {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid #b9e1c5;
+  border-radius: 8px;
+  background: #f3fbf5;
+}
+
+.fleet-twin-readonly-current small,
+.fleet-twin-readonly-panel p {
+  color: #6b7b8f;
+  font-size: 12px;
+}
+
+.fleet-twin-readonly-list { display: grid; gap: 7px; }
+.fleet-twin-readonly-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid #edf1ed;
+  border-radius: 6px;
+  background: #fff;
+  padding: 11px;
+  color: #263b57;
+  text-align: left;
+}
+
 /* =========================================================
    ACTIONS DU HEADER — TWIN DÉTAILLÉ
    ========================================================= */

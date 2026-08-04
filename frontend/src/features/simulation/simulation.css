@@ -5,3 +5,7 @@
 @media(max-width:1180px){.simulation-launcher-rich,.simulation-launcher-lower{grid-template-columns:1fr}.simulation-launcher-action{order:2}.simulation-launcher-mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.simulation-stepper{grid-template-columns:1fr 1fr}.simulation-config-banner{flex-direction:column}.simulation-history-list{max-height:none}.simulation-launcher-mini-stats{grid-template-columns:1fr}}
 @media(max-width:620px){.simulation-stepper{grid-template-columns:1fr}.simulation-result-actions{flex-direction:column}.simulation-history-item footer{flex-direction:column;align-items:flex-start}}
+.simulation-local-decisions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}.simulation-local-decisions span{display:grid;gap:3px;padding:8px;border:1px solid #e1e9e4;border-radius:6px;background:#fff;text-align:left}.simulation-local-decisions b{font-size:12px}.simulation-local-decisions small{color:#587065;font-size:11px}@media(max-width:560px){.simulation-local-decisions{grid-template-columns:1fr}}
+
+/* The source envelope is intentionally legible: it is the evidence saved for a run. */
+@media(min-width:901px){.simulation-config-layout,.simulation-review{grid-template-columns:minmax(0,1.05fr) minmax(420px,.95fr)}.simulation-json-preview pre{min-height:500px;max-height:650px;font-size:11px;line-height:1.6}}

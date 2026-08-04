@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.technician_access import require_supervisor_access
+from app.core.dependencies import get_current_user, scope_to_apiculteur
 from app.db.engine import get_session
 from app.domain.operational_decision import OperationalDecisionPolicy
 from app.domain.operational_observation_command import OperationalObservationCommand, OperationalSignal, RadioContext
@@ -31,6 +32,7 @@ from app.services.operational_signal_admissibility_service import OperationalSig
 
 
 router = APIRouter(dependencies=[Depends(require_supervisor_access)])
+farmer_router = APIRouter()
 
 SIGNAL_TYPES = (
     "HIVE_AT_REFERENCE",
@@ -408,4 +410,39 @@ async def simulate_operational_decision(
         },
         "global_severity": outcome.global_severity.name,
         "primary_reasons": outcome.primary_reasons,
+    }
+
+
+@farmer_router.get("/apiculteurs/{apiculteur_id}/operational-twins")
+async def apiculteur_operational_twins(
+    apiculteur_id: int,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Read-only operational projection scoped to the connected apiculteur."""
+    if current_user.get("is_pending"):
+        raise HTTPException(status_code=403, detail="Compte en attente d'approbation")
+    scope_to_apiculteur(current_user, apiculteur_id)
+
+    rows = (await session.execute(
+        select(OperationalTwin, Hive, Apiculteur)
+        .join(Hive, Hive.id == OperationalTwin.hive_id)
+        .join(Apiculteur, Apiculteur.id == Hive.apiculteur_id)
+        .where(Hive.apiculteur_id == apiculteur_id, Hive.deleted_at.is_(None))
+        .order_by(OperationalTwin.last_projected_at.desc())
+    )).all()
+
+    twins = [
+        await _twin_payload(session, twin, hive, beekeeper_name=apiculteur.company_name)
+        for twin, hive, apiculteur in rows
+    ]
+    severities = Counter(twin["global_severity"] for twin in twins)
+    return {
+        "twins": twins,
+        "summary": {
+            "total": len(twins),
+            "normal": severities.get("NORMAL", 0),
+            "warning": severities.get("WARNING", 0) + severities.get("DEGRADED", 0),
+            "critical": severities.get("CRITICAL", 0),
+        },
     }

@@ -19,7 +19,7 @@ import HiveAnalyticsPage     from '../pages/Analytics/HiveAnalyticsPage';
 import MetricDetailPage      from '../pages/Analytics/MetricDetailPage';
 import OperationalTorDemoPage from '../pages/Analytics/OperationalTorDemoPage';
 import AlertStatsPage        from '../pages/AlertStats/AlertStatsPage';
-import DigitalTwinPage       from '../pages/DigitalTwins/DigitalTwinPage';
+import ApiculteurOperationalTwinPage from '../pages/DigitalTwins/ApiculteurOperationalTwinPage';
 import ApiculteursPage       from '../pages/Apiculteurs/ApiculteursPage';
 import ProfilePage           from '../pages/Settings/ProfilePage';
 import AccountManagementPage from '../pages/Settings/AccountManagementPage';
@@ -104,8 +104,9 @@ export const router = createBrowserRouter([
         { path: 'dashboard',                       element: <HomePage /> },
         { path: 'gestion',                         element: <GestionPage /> },
         { path: 'gestion/map',                     element: <GestionMapPage /> },
-        { path: 'digital-twin',                    element: <DigitalTwinPage /> },
-        { path: 'digital-twin/:hiveId',            element: <DigitalTwinPage /> },
+        { path: 'digital-twin',                    element: <ApiculteurOperationalTwinPage /> },
+        { path: 'digital-twin/ruche',              element: <ApiculteurOperationalTwinPage /> },
+        { path: 'digital-twin/:hiveId',            element: <ApiculteurOperationalTwinPage /> },
         { path: 'thresholds',                      element: <GestionParametresPage /> },
         { path: 'gestion/:hiveId',                 element: <HiveAnalyticsPage /> },
         { path: 'gestion/:hiveId/tor-demo',        element: <OperationalTorDemoPage /> },

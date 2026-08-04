@@ -44,7 +44,7 @@ export function buildSimulationPayload(state, scenario) {
 
 export function buildDomainPayloadPreview(payload) {
   if (payload.simulationType === "BIOLOGICAL") {
-    return {
+    const biologicalObject = {
       payload_version: payload.metadata.contractVersion,
       temperature_c: payload.measurements.temperatureCelsius,
       humidity_pct: payload.measurements.relativeHumidity,
@@ -52,6 +52,37 @@ export function buildDomainPayloadPreview(payload) {
       battery_v: payload.measurements.batteryVoltage,
       door_open: payload.measurements.doorOpen,
       sound_level: payload.measurements.soundLevelDb ?? null,
+    };
+
+    // The laboratory shows the source-shaped event retained by the API.
+    // `object` is the decoded biological contract and changes with the sliders.
+    return {
+      deduplicationId: payload.event.correlationId,
+      time: payload.event.observedAt,
+      deviceInfo: {
+        tenantId: "ibee-simulation-tenant",
+        applicationId: "ibee-biological-lab",
+        deviceName: `SIM-${payload.target.hiveId || "HIVE"}`,
+        devEui: payload.target.deviceId,
+        tags: { source: "SIMULATOR", laboratory: "biological" },
+      },
+      devAddr: "00000000",
+      dr: 1,
+      fPort: 1,
+      data: "c2ltdWxhdGVkLWJpb2xvZ2ljYWw=",
+      object: biologicalObject,
+      rxInfo: [{
+        gatewayId: "simulation-gateway-01",
+        uplinkId: payload.event.correlationId,
+        rssi: -86,
+        snr: 7.2,
+        channel: 0,
+      }],
+      txInfo: {
+        frequency: 868100000,
+        modulation: { lora: { bandwidth: 125000, spreadingFactor: 7, codeRate: "4/5" } },
+      },
+      regionConfigId: "eu868",
     };
   }
 

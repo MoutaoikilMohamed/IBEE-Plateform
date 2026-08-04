@@ -1,10 +1,8 @@
 // pages/AlertStats/AlertStatsPage.jsx
 import React, { useState } from 'react'
-import { useParams } from 'react-router-dom'
 import { Bell, ChevronDown, ChevronUp } from 'lucide-react'
 
-import { useAlertStats } from '../../hooks/useAlertStats'
-import { useHiveList }   from '../../hooks/useHives'
+import { DEMO_ALERT_HIVES, useAlertStats } from '../../hooks/useAlertStats'
 
 import VolumeTimeline from '../../components/charts/VolumeTimeline'
 import SensorCard     from './SensorCard'
@@ -48,11 +46,8 @@ const HiveSelector = ({ hives, selectedHiveId, onChange, loading }) => (
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 const AlertStatsPage = () => {
-  const { apiculteurId }       = useParams()
-  const numericApiculteurId    = Number(apiculteurId)
   const [logOpen, setLogOpen]  = useState(false)
-
-  const { data: hives = [], isLoading: hivesLoading } = useHiveList(numericApiculteurId)
+  const hives = DEMO_ALERT_HIVES
 
   const {
     range, setRange,
@@ -65,7 +60,7 @@ const AlertStatsPage = () => {
     timelineData,   timelineLoading,
     sensorData,     sensorLoading,
     alerts,         alertsLoading,
-  } = useAlertStats(numericApiculteurId)
+  } = useAlertStats()
 
   // Responsive chart height: shorter on small screens
   const isMobile      = typeof window !== 'undefined' && window.innerWidth < 640
@@ -91,7 +86,7 @@ const AlertStatsPage = () => {
               hives={hives}
               selectedHiveId={selectedHiveId}
               onChange={setSelectedHiveId}
-              loading={hivesLoading}
+              loading={false}
             />
             <div className="hidden sm:block w-px h-5 bg-gray-200" />
             <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg p-0.5">

@@ -270,8 +270,6 @@ async def _incident_payload(session: AsyncSession, incident: OperationalIncident
 async def _farmer_access(request: LocalVerificationRequest, current: dict, session: AsyncSession) -> None:
     if current.get("is_pending") or current.get("role") not in {"user", "admin", "superuser"}:
         raise HTTPException(status_code=403, detail="Accès apiculteur requis")
-    if current["role"] not in {"superuser", "admin"} and request.assigned_farmer_id != current["user_id"]:
-        raise HTTPException(status_code=403, detail="Cette vérification n'est pas affectée à votre compte")
     hive = await _hive_or_404(session, request.hive_id)
     if current["role"] == "user" and hive.apiculteur_id != current.get("apiculteur_id"):
         raise HTTPException(status_code=403, detail="Cette ruche ne fait pas partie de votre coopérative")
@@ -631,7 +629,14 @@ async def farmer_verifications(current: dict = Depends(get_current_user), sessio
         raise HTTPException(status_code=403, detail="Accès apiculteur requis")
     statement = select(LocalVerificationRequest).order_by(LocalVerificationRequest.updated_at.desc())
     if current["role"] not in {"admin", "superuser"}:
-        statement = statement.where(LocalVerificationRequest.assigned_farmer_id == current["user_id"])
+        # A request concerns a hive. Several active accounts may belong to the
+        # same apiculteur, so visibility follows the hive owner rather than the
+        # incidental account selected when the request was created.
+        statement = (
+            statement
+            .join(Hive, Hive.id == LocalVerificationRequest.hive_id)
+            .where(Hive.apiculteur_id == current.get("apiculteur_id"))
+        )
     rows = (await session.execute(statement)).scalars().all()
     return {"items": [await _verification_payload(session, row) for row in rows]}
 

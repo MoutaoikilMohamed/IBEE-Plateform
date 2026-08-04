@@ -807,6 +807,26 @@ class IngestionQuarantine(SQLModel, table=True):
     created_at         : datetime      = Field(default_factory=_utcnow, index=True)
 
 
+class SimulationRun(SQLModel, table=True):
+    """Audit of an isolated laboratory execution; never a production observation."""
+
+    __tablename__ = "simulation_run"
+
+    id               : Optional[int] = Field(default=None, primary_key=True)
+    public_id        : str           = Field(unique=True, index=True)
+    source           : str           = Field(default="SIMULATOR", index=True)
+    simulation_type  : str           = Field(index=True)
+    mode             : str           = Field(index=True)
+    scenario_id      : Optional[str] = Field(default=None, index=True)
+    hive_id          : Optional[int] = Field(default=None, foreign_key="hive.id", index=True)
+    device_id        : Optional[str] = Field(default=None, index=True)
+    correlation_id   : str           = Field(index=True)
+    status           : str           = Field(index=True)
+    input_payload    : dict          = Field(default_factory=dict, sa_column=Column(JSON))
+    decision_payload : dict          = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at       : datetime      = Field(default_factory=_utcnow, index=True)
+
+
 class HiveTwin(SQLModel, table=True):
     """Current reliable operational projection of one physical hive."""
 

@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   HeadphonesIcon,
   Hexagon,
+  Box,
   MessagesSquare,
   ClipboardCheck,
 } from 'lucide-react';
@@ -44,7 +45,9 @@ export function getMenuItems(role, scopedApiculteur) {
     { type: 'section', label: 'Pilotage' },
     { key: 'dashboard', label: 'Dashboard', path: `${base}/dashboard`, icon: LayoutDashboard, end: true },
     { key: 'gestion', label: 'Gestion des ruches', path: `${base}/gestion`, icon: Cog, end: true },
-    { key: 'twin', label: 'Digital Twin', path: `${base}/digital-twin`, icon: Hexagon, end: false },
+    { type: 'section', label: 'Supervision 3D' },
+    { key: 'twin-fleet', label: 'Supervision des ruches', path: `${base}/digital-twin`, icon: Hexagon, end: true },
+    { key: 'twin-detail', label: 'Ruche opérationnelle', path: `${base}/digital-twin/ruche`, icon: Box, end: false },
 
     { type: 'section', label: 'Suivi terrain' },
     { key: 'alerts', label: 'Alertes', path: `${base}/statistique-alertes`, icon: BellRing, end: true },

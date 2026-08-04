@@ -11,9 +11,9 @@ export const SimulationStep = Object.freeze({
 
 export const initialSimulationState = {
   step: SimulationStep.CLOSED,
-  domain: "OPERATIONAL",
+  domain: "BIOLOGICAL",
   mode: "PREDEFINED_SCENARIO",
-  scenarioId: "BATTERY_CRITICAL",
+  scenarioId: "BIOLOGICAL_SUMMER_HEAT",
   values: {},
   states: {},
   target: { hiveId: "", deviceId: "" },

@@ -75,6 +75,7 @@ export default function OperationalTwinFleetWorkspace({
   onSelectHive,
   onExpand,
   fullscreen = false,
+  hideBeekeeperFilter = false,
 }) {
   const [isDirectoryCollapsed, setIsDirectoryCollapsed] =
     useState(false);
@@ -467,7 +468,7 @@ export default function OperationalTwinFleetWorkspace({
               </header>
 
               <div className="fleet-panel-scroll">
-                <label
+                {!hideBeekeeperFilter && <label
                   className="fleet-filter-label"
                   htmlFor="fleet-beekeeper-filter"
                 >
@@ -490,7 +491,7 @@ export default function OperationalTwinFleetWorkspace({
                       </option>
                     ))}
                   </select>
-                </label>
+                </label>}
 
                 <label
                   className="fleet-filter-label"

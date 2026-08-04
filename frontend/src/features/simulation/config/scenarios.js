@@ -47,43 +47,6 @@ export const operationalScenarios = [
     metadata: { lidOpenDurationMinutes: 15 },
   },
   {
-    id: "SENSOR_SILENCE",
-    name: "Silence de capteur",
-    description: "La livraison simulée indique un silence prolongé de l'équipement.",
-    category: "Connectivité",
-    severityHint: "WARNING",
-    duration: "20 min",
-    states: { deviceOnline: false },
-    measurements: { silenceDurationSeconds: 1200 },
-  },
-  {
-    id: "DEVICE_OFFLINE",
-    name: "Équipement hors ligne",
-    description: "Le nœud opérationnel ne répond plus pendant le cycle courant.",
-    category: "Connectivité",
-    severityHint: "WARNING",
-    duration: "En cours",
-    states: { deviceOnline: false },
-  },
-  {
-    id: "DELAYED_EVENT",
-    name: "Événement fortement retardé",
-    description: "La télémétrie présente une latence simulée élevée avant l'arrivée au backend.",
-    category: "Temporalité",
-    severityHint: "WARNING",
-    duration: "45 s",
-    measurements: { simulatedLatencySeconds: 45 },
-  },
-  {
-    id: "OUT_OF_ORDER_EVENT",
-    name: "Ordre de séquence anormal",
-    description: "Le numéro de séquence fourni est destiné à tester le contrôle d'ordre.",
-    category: "Temporalité",
-    severityHint: "WARNING",
-    duration: "Ponctuel",
-    metadata: { sequenceOffset: -2 },
-  },
-  {
     id: "DOOR_SENSOR_UNAVAILABLE",
     name: "Capteur de couvercle indisponible",
     description: "Le contact est présent mais son acquisition est déclarée indisponible.",
@@ -100,15 +63,6 @@ export const operationalScenarios = [
     severityHint: "WARNING",
     duration: "Ponctuel",
     states: { HIVE_AT_REFERENCE: true, INSIDE_GEOFENCE: false },
-  },
-  {
-    id: "HIGH_TEMPERATURE",
-    name: "Température élevée",
-    description: "Scénario de contexte environnemental, conservé pour les profils futurs.",
-    category: "Environnement",
-    severityHint: "WARNING",
-    duration: "30 min",
-    measurements: { temperatureCelsius: 42 },
   },
 ];
 
@@ -142,36 +96,8 @@ export const biologicalScenarios = [
   },
 ];
 
-export const operationalFieldGroups = [
-  {
-    id: "environment",
-    title: "Environnement",
-    fields: [
-      ["temperatureCelsius", "Température", "°C", -10, 60, 34.2],
-      ["relativeHumidity", "Humidité relative", "%", 0, 100, 62],
-      ["weightKg", "Poids", "kg", 0, 100, 41.8],
-      ["soundLevelDb", "Niveau sonore", "dB", 0, 120, 45],
-    ],
-  },
-  {
-    id: "energy",
-    title: "Énergie",
-    fields: [
-      ["batteryVoltage", "Tension batterie", "V", 2.5, 5.5, 3.9],
-      ["batteryLevelPercent", "Niveau batterie", "%", 0, 100, 78],
-    ],
-  },
-  {
-    id: "connectivity",
-    title: "Connectivité et livraison",
-    fields: [
-      ["rssi", "RSSI", "dBm", -140, -20, -87],
-      ["snr", "SNR", "dB", -20, 20, 7],
-      ["silenceDurationSeconds", "Silence simulé", "s", 0, 3600, 0],
-      ["simulatedLatencySeconds", "Latence simulée", "s", 0, 120, 0],
-    ],
-  },
-];
+// Les controles operationnels exposes par le laboratoire sont les cinq signaux TOR.
+export const operationalFieldGroups = [];
 
 export const biologicalFieldGroups = [
   {

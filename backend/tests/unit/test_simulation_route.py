@@ -1,5 +1,6 @@
 from app.api.routes_simulations import (
     SimulationRequest,
+    _biological_chirpstack_event_from_request,
     _biological_payload_from_request,
     _payload_from_request,
 )
@@ -91,3 +92,9 @@ def test_biological_simulation_builds_the_separate_historical_contract():
     assert payload["battery_v"] == 2.9
     assert payload["door_open"] is False
     assert "sensors" not in payload
+
+    source_event = _biological_chirpstack_event_from_request(request, payload)
+    assert source_event["deduplicationId"] == "simulation-bio-73"
+    assert source_event["deviceInfo"]["devEui"] == "70b3d57ed0064a12"
+    assert source_event["object"] == payload
+    assert source_event["regionConfigId"] == "eu868"

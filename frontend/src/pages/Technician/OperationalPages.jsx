@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SimulationLauncherCard } from "../../features/simulation";
+import BiologicalObservationPanel from "../../features/biologicalState/BiologicalObservationPanel";
 import { ArrowUpDown, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Focus, GripVertical, KeyRound, Layers3, LayoutGrid, List as ListIcon, LogOut, MonitorCog, RotateCcw, Search, UserRoundCheck, Users } from "lucide-react";
 import UnityOperationalTwinScene from "../../features/unity/UnityOperationalTwinScene";
 import OperationalTwinFleetWorkspace from "../../features/operationalTwin/OperationalTwinFleetWorkspace";
@@ -7,7 +8,7 @@ import ProjectedTwinsExplorer from "../../features/operationalTwin/ProjectedTwin
 import "../../features/operationalTwin/operationalTwinDrilldown.css";
 import "../../features/operationalTwin/operationalTwinImmersive.css";
 import useAuthStore from "../../store/useAuthStore";
-import { createOperationalTwinAnnotation, getOperationalTwinAnnotations } from "../../api/operationalTechnician";
+import { createOperationalTwinAnnotation, getOperationalTwinAnnotations, getRecentSimulations } from "../../api/operationalTechnician";
 import { createAnomalyFromEvent } from "../../api/incidentCoordination";
 import TwinIncidentPanel from "../../features/coordination/TwinIncidentPanel";
 import TwinConversationDock from "../../features/coordination/TwinConversationDock";
@@ -406,7 +407,7 @@ function generateTwinStateReport({ twin, activeSignal, displayedSeverity, replay
   reportWindow.document.close();
 }
 
-function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotationSlot = null, onAddAnnotation = null }) {
+export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotationSlot = null, onAddAnnotation = null, readOnly = false }) {
   const signals = twin.signals || [];
   const [selectedSignal, setSelectedSignal] = useState(signals[0]?.signal_type || null);
   const [signalsCollapsed, setSignalsCollapsed] = useState(
@@ -554,7 +555,6 @@ function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotati
           <div>
             <span className="section-kicker">OPERATIONAL TWIN</span>
             <h2>{twin.hive_name}</h2>
-            <p>État fiable et signaux projetés en temps réel.</p>
           </div>
           <div className="fleet-twin-panel-actions">
             <button
@@ -628,10 +628,10 @@ function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotati
         sensorStates={sensorStates}
         onSelect={setSelectedSignal}
         onAddAnnotation={onAddAnnotation}
-        messageCount={conversationSummary.messageCount}
-        onOpenMessages={() => setConversationDockOpen(true)}
+        messageCount={readOnly ? 0 : conversationSummary.messageCount}
+        onOpenMessages={readOnly ? undefined : () => setConversationDockOpen(true)}
       />
-      {conversationDockOpen && <TwinConversationDock
+      {!readOnly && conversationDockOpen && <TwinConversationDock
         hiveName={twin.hive_name}
         conversations={conversationSummary.conversations}
         onClose={() => setConversationDockOpen(false)}
@@ -669,7 +669,24 @@ function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotati
       </>}
     </section>
 
-    <TwinIncidentPanel
+    {readOnly ? <aside className="fleet-twin-readonly-panel" aria-label="Consultation de la projection">
+      <header>
+        <span className="section-kicker">CONSULTATION</span>
+        <h3>Etat opérationnel</h3>
+      </header>
+      <div className="fleet-twin-readonly-current">
+        <small>Signal sélectionné</small>
+        <b>{SIGNAL_LABELS[activeSignal?.signal_type] || activeSignal?.signal_type || "Aucun signal"}</b>
+        <span>{String(activeSignal?.current_state ?? "—")} · {activeSignal?.acquisition_status || "UNKNOWN"}</span>
+      </div>
+      <div className="fleet-twin-readonly-list">
+        {signals.map((signal) => <button type="button" key={signal.signal_type} onClick={() => setSelectedSignal(signal.signal_type)}>
+          <span>{SIGNAL_LABELS[signal.signal_type] || signal.signal_type}</span>
+          <Badge tone={tone(signal.local_severity || "NORMAL")}>{signal.local_severity || "NORMAL"}</Badge>
+        </button>)}
+      </div>
+      <p>Cette vue présente uniquement les observations ayant passé les contrôles d'admissibilité.</p>
+    </aside> : <TwinIncidentPanel
       twin={twin}
       signal={activeSignal}
       signals={signals}
@@ -677,9 +694,9 @@ function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotati
       onOpenCoordination={onOpenCoordination}
       onStartLocalVerification={setVerificationContext}
       onMessageSummaryChange={setConversationSummary}
-    />
+    />}
 
-    {verificationContext && <VerificationRequestModal
+    {!readOnly && verificationContext && <VerificationRequestModal
       context={verificationContext}
       onClose={() => setVerificationContext(null)}
       onCreated={(verification) => {
@@ -691,6 +708,12 @@ function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotati
 }
 
 export function OperationalPipelinePage({ data, go, openEvent }) {
+  const [simulationRuns, setSimulationRuns] = useState([]);
+  useEffect(() => {
+    let active = true;
+    getRecentSimulations({ limit: 6 }).then((payload) => { if (active) setSimulationRuns(payload.runs || []); }).catch(() => { if (active) setSimulationRuns([]); });
+    return () => { active = false; };
+  }, [data.refresh]);
   const summary = data.summary;
   const sourceStatuses = data.sources.map((source) => String(source.status || "").toUpperCase());
   const sourceFailed = sourceStatuses.some((status) => ["ERROR", "FAULT", "DISCONNECTED", "INACTIVE"].includes(status));
@@ -766,6 +789,12 @@ export function OperationalPipelinePage({ data, go, openEvent }) {
         <time dateTime={event.projected_at || undefined}><Clock/>{date(event.projected_at)}</time>
         <CaretRight/>
       </button>) : <EmptyOperationalState title="Aucun evenement operationnel" text="La premiere observation fiable creera le Twin et ses signaux TOR."/>}
+    </section>
+    <section className="panel operational-event-stream">
+      <div className="panel-head"><div><span className="section-kicker">LABORATOIRE BIOLOGIQUE</span><span className="event-stream-count">{simulationRuns.length} exécution(s) auditées</span></div><button className="text-btn" onClick={() => go("simulation")}>Ouvrir le laboratoire <CaretRight/></button></div>
+      {simulationRuns.length ? simulationRuns.map((run) => <article className="operational-event-row" key={run.simulationId}>
+        <span className="event-stream-node purple"><i/>SIM</span><span className="event-stream-decision"><Badge tone={tone(run.decision?.globalSeverity)}>{run.decision?.globalSeverity || "NORMAL"}</Badge><small>{run.source}</small></span><span className="event-stream-identity"><b>{run.scenarioId || "Configuration manuelle"}</b><code>{run.correlationId}</code></span><span className="event-stream-context"><b>{run.hiveName || "Ruche simulée"}</b><small>Contrat biologique v1.0.0</small></span><time><Clock/>{date(run.createdAt)}</time><CaretRight/>
+      </article>) : <EmptyOperationalState title="Aucune simulation biologique" text="Les exécutions du laboratoire apparaîtront ici avec la source SIMULATOR."/>}
     </section>
   </>;
 }
@@ -1885,7 +1914,7 @@ export function OperationalTwinsPage({ data, openTwin, go }) {
         <div>
           <span className="section-kicker">{focusedTwin ? "OPERATIONAL TWIN" : "FLOTTE OPÉRATIONNELLE"}</span>
           <h2>{focusedTwin ? focusedTwin.hive_name : beekeeper === "all" ? "Toutes les ruches" : beekeeper}</h2>
-          <p>{focusedTwin ? "État opérationnel fiable et coordination contextuelle." : ""}</p>
+          <p>{focusedTwin ? "" : ""}</p>
         </div>
         <div className="fleet-fullscreen-actions">
           {focusedTwin && <>
@@ -2051,13 +2080,14 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
       annotationSlot={<HiveAnnotations annotations={annotations} error={annotationError} onAdd={() => setAnnotationOpen(true)} compact/>}
       onAddAnnotation={() => setAnnotationOpen(true)}
     />
+    <BiologicalObservationPanel hiveId={twin.hive_id} />
 
     {annotationOpen && <AnnotationDialog hiveName={twin.hive_name} author={author} onClose={() => setAnnotationOpen(false)} onSave={saveAnnotation}/>}
   </>;
 }
 
 export function OperationalSimulationPage({ go, data }) {
-  return <><PageHeader eyebrow="BAC A SABLE OPERATIONNEL" title="Laboratoire de simulation" subtitle="Évaluez une panne dans un contexte isolé, sans modifier le Twin de production." actions={<button className="btn secondary" onClick={() => go("twins")}>Retour aux Twins</button>}/>
+  return <><PageHeader eyebrow="LABORATOIRE BIOLOGIQUE" title="Simulation isolée" subtitle="Évaluez un payload biologique réel, sans modifier le Twin opérationnel ni les incidents." actions={<button className="btn secondary" onClick={() => go("twins")}>Retour aux Twins</button>}/>
     <SimulationLauncherCard twins={data?.twins || []} />
   </>;
 }

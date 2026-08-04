@@ -2,7 +2,15 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$DeviceEui,
 
-    [ValidateSet("normal", "power-loss", "lid-open", "sensor-fault")]
+    [ValidateSet(
+        "normal",
+        "power-loss",
+        "lid-open",
+        "sensor-fault",
+        "reference-lost",
+        "geofence-exit",
+        "backup-unavailable"
+    )]
     [string]$Scenario = "normal",
 
     [string]$ApiBaseUrl = "http://localhost:8000",
@@ -27,6 +35,15 @@ switch ($Scenario) {
     }
     "lid-open" {
         $sensors[1].value = $false
+    }
+    "reference-lost" {
+        $sensors[0].value = $false
+    }
+    "geofence-exit" {
+        $sensors[4].value = $false
+    }
+    "backup-unavailable" {
+        $sensors[3].value = $false
     }
     "sensor-fault" {
         $sensors[0].value = $null
