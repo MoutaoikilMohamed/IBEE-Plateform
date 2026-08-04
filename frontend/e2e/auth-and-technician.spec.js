@@ -58,6 +58,13 @@ test("un technicien accède à son espace terrain", async ({ page }) => {
       body: JSON.stringify(technicianDashboard),
     });
   });
+  await page.route("**/api/technician/interventions", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [] }),
+    });
+  });
 
   await page.goto("/technician-login");
   await page.getByLabel("E-mail").fill("technicien@ibee.test");
@@ -114,7 +121,7 @@ test("un superviseur évalue un scénario opérationnel isolé", async ({ page }
   await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
   await page.getByRole("button", { name: "Accéder à mon espace" }).click();
   await page.getByRole("button", { name: "Simulation" }).click();
-  await page.getByRole("button", { name: "Simuler une panne" }).click();
+  await page.getByRole("button", { name: "Lancer une simulation" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
@@ -169,8 +176,7 @@ test("un superviseur évalue un scénario biologique isolé", async ({ page }) =
   await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
   await page.getByRole("button", { name: "Accéder à mon espace" }).click();
   await page.getByRole("button", { name: "Simulation" }).click();
-  await page.getByRole("button", { name: "Simuler une panne" }).click();
-  await page.getByRole("button", { name: /État biologique/ }).click();
+  await page.getByRole("button", { name: "Lancer une simulation" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
