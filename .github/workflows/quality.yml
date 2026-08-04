@@ -138,7 +138,7 @@ jobs:
           if [[ -n "${{ inputs.image_tag }}" ]]; then
             echo "tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=sha-${GITHUB_SHA::0:12}" >> "$GITHUB_OUTPUT"
+            echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Authenticate Docker to Docker Hub
