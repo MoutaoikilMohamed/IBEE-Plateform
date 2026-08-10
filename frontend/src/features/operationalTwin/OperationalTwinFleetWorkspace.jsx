@@ -69,6 +69,7 @@ export default function OperationalTwinFleetWorkspace({
   severity = "ALL",
   query = "",
   beekeeperOf,
+  apiaryOf,
   onBeekeeperChange,
   onSeverityChange,
   onQueryChange,
@@ -151,13 +152,15 @@ export default function OperationalTwinFleetWorkspace({
       document.body.classList.remove("fleet-panel-is-resizing");
     };
   }, []);
-  const beekeeperNames = useMemo(
+  const resolveApiary = apiaryOf || beekeeperOf;
+
+  const apiaryNames = useMemo(
     () =>
-      [...new Set(twins.map(beekeeperOf).filter(Boolean))].sort(
+      [...new Set(twins.map(resolveApiary).filter(Boolean))].sort(
         (first, second) =>
           first.localeCompare(second, "fr"),
       ),
-    [twins, beekeeperOf],
+    [twins, resolveApiary],
   );
 
   const normalizedQuery = query
@@ -170,7 +173,7 @@ export default function OperationalTwinFleetWorkspace({
         .filter(
           (twin) =>
             beekeeper === "all" ||
-            beekeeperOf(twin) === beekeeper,
+            resolveApiary(twin) === beekeeper,
         )
         .filter(
           (twin) =>
@@ -185,7 +188,7 @@ export default function OperationalTwinFleetWorkspace({
 
           return [
             twin.hive_name,
-            beekeeperOf(twin),
+            resolveApiary(twin),
             twin.global_severity,
           ]
             .filter(Boolean)
@@ -198,7 +201,7 @@ export default function OperationalTwinFleetWorkspace({
       beekeeper,
       severity,
       normalizedQuery,
-      beekeeperOf,
+      resolveApiary,
     ],
   );
 
@@ -472,7 +475,7 @@ export default function OperationalTwinFleetWorkspace({
                   className="fleet-filter-label"
                   htmlFor="fleet-beekeeper-filter"
                 >
-                  <span>Sélectionner un apiculteur</span>
+                  <span>Sélectionner un rucher</span>
 
                   <select
                     id="fleet-beekeeper-filter"
@@ -482,10 +485,10 @@ export default function OperationalTwinFleetWorkspace({
                     }
                   >
                     <option value="all">
-                      Tous les apiculteurs
+                      Tous les ruchers
                     </option>
 
-                    {beekeeperNames.map((name) => (
+                    {apiaryNames.map((name) => (
                       <option value={name} key={name}>
                         {name}
                       </option>
@@ -505,7 +508,7 @@ export default function OperationalTwinFleetWorkspace({
                     onChange={(event) =>
                       onQueryChange?.(event.target.value)
                     }
-                    placeholder="Nom, apiculteur ou état"
+                    placeholder="Nom, rucher ou état"
                   />
                 </label>
 
@@ -569,7 +572,7 @@ export default function OperationalTwinFleetWorkspace({
 
                       <span>
                         <b>{twin.hive_name}</b>
-                        <small>{beekeeperOf(twin)}</small>
+                        <small>{resolveApiary(twin)}</small>
                       </span>
 
                       <em
@@ -621,14 +624,13 @@ export default function OperationalTwinFleetWorkspace({
 
             <h2>
               {beekeeper === "all"
-                ? "Flotte opérationnelle"
+                ? "Supervision des ruchers"
                 : beekeeper}
             </h2>
 
             <p>
-              Les anneaux indiquent l’état courant.
-              Sélectionnez une ruche pour analyser sa
-              projection.
+              Sélectionnez un rucher, filtrez son état puis
+              ouvrez une ruche pour analyser sa projection.
             </p>
           </div>
 

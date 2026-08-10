@@ -1,0 +1,62 @@
+@startuml
+
+autonumber
+
+skinparam monochrome true
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 28
+
+participant "ChirpStack" as Chirp
+participant "Ingestion\nI-BEE" as Ingestion
+participant "Qualification\net contrôles" as Qualification
+participant "Décision et\nprojection" as Decision
+participant "Digital Shadow\nI-BEE" as Shadow
+
+
+== Réception ==
+
+Chirp -> Ingestion : Transmettre un événement IoT
+
+Ingestion -> Ingestion : Normaliser l'événement
+
+Ingestion -> Qualification : Soumettre l'observation
+
+
+== Qualification ==
+
+Qualification -> Qualification : Exécuter les contrôles
+
+note right of Qualification
+Contrat
+Identité
+Idempotence
+Temporalité
+Admissibilité
+end note
+
+Qualification --> Ingestion : Qualification obtenue
+
+
+== Décision opérationnelle ==
+
+Ingestion -> Decision : Évaluer l'effet sur l'état courant
+
+Decision -> Decision : Appliquer les règles opérationnelles
+
+
+alt actionProjection = ACTUALISER
+
+    Decision -> Shadow : Actualiser l'état opérationnel
+
+    opt Changement d'état fonctionnel
+        Decision -> Shadow : Historiser la transition
+    end
+
+else actionProjection = CONSERVER
+
+    Decision -> Shadow : Conserver l'état courant
+
+end
+
+@enduml

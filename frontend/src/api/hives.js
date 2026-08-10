@@ -18,6 +18,10 @@ export const getHiveHistory = (id, limit = 200, start = null, end = null) => {
   return http.get(`/api/hives/${id}/history`, { params }).then(r => r.data)
 }
 export const getHiveStats   = (id)           => http.get(`/api/hives/${id}/stats`).then(r => r.data);
+export const getBiologicalInsight = (id, params = {}) =>
+  http.get(`/api/hives/${id}/biological-insight`, { params }).then(r => r.data);
+export const getBiologicalHistorySummary = (id, params = {}) =>
+  http.get(`/api/hives/${id}/biological-history-summary`, { params }).then(r => r.data);
 
 export const getHiveThresholds = (hiveId) =>
   http.get(`/api/hives/${hiveId}/thresholds`).then(r => r.data)

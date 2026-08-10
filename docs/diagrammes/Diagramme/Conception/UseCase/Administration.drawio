@@ -1,0 +1,100 @@
+<mxfile host="app.diagrams.net" agent="Codex">
+  <diagram id="admin-configuration-synthese" name="Administration et configuration">
+    <mxGraphModel dx="2000" dy="805" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1.5;shadow=0;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="797" width="620" x="315" y="17" as="geometry" />
+        </mxCell>
+        <mxCell id="system-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontStyle=1;strokeColor=none;fillColor=none;labelBackgroundColor=none;" value="I-BEE - Administration et configuration" vertex="1">
+          <mxGeometry height="28" width="420" x="420" y="17" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;shadow=0;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="165" width="570" x="345" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;labelBackgroundColor=none;" value="Comptes utilisateurs" vertex="1">
+          <mxGeometry height="22" width="280" x="490" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="apiaries-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;shadow=0;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="228" width="570" x="345" y="236" as="geometry" />
+        </mxCell>
+        <mxCell id="apiaries-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;labelBackgroundColor=none;" value="Organisation des ruchers" vertex="1">
+          <mxGeometry height="22" width="280" x="490" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="hives-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;shadow=0;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="160" width="570" x="345" y="472" as="geometry" />
+        </mxCell>
+        <mxCell id="hives-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;labelBackgroundColor=none;" value="Ruches et équipements" vertex="1">
+          <mxGeometry height="22" width="280" x="490" y="482" as="geometry" />
+        </mxCell>
+        <mxCell id="configuration-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;shadow=0;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="153" width="570" x="345" y="647" as="geometry" />
+        </mxCell>
+        <mxCell id="configuration-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;labelBackgroundColor=none;" value="Configuration et traçabilité" vertex="1">
+          <mxGeometry height="22" width="280" x="490" y="657" as="geometry" />
+        </mxCell>
+        <mxCell id="manage-users" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="Gérer les comptes utilisateurs" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="95" as="geometry" />
+        </mxCell>
+        <mxCell id="reset-user-access" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="Réinitialiser l&#39;accès d&#39;un utilisateur" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="151" as="geometry" />
+        </mxCell>
+        <mxCell id="manage-apiaries" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="Gérer les ruchers" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="287" as="geometry" />
+        </mxCell>
+        <mxCell id="assign-beekeeper" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="&lt;br&gt;&lt;blockquote data-start=&quot;1067&quot; data-end=&quot;1119&quot;&gt;&lt;p data-start=&quot;1069&quot; data-end=&quot;1119&quot;&gt;&lt;strong data-start=&quot;1069&quot; data-end=&quot;1119&quot;&gt;&lt;br&gt;&lt;/strong&gt;&lt;/p&gt;&lt;p data-start=&quot;1069&quot; data-end=&quot;1119&quot;&gt;&lt;strong data-start=&quot;1069&quot; data-end=&quot;1119&quot;&gt;&lt;br&gt;&lt;/strong&gt;&lt;/p&gt;&lt;p data-start=&quot;1069&quot; data-end=&quot;1119&quot;&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Affecter un apiculteur responsable à un rucher&lt;/span&gt;&lt;/p&gt;&lt;br&gt;&lt;/blockquote&gt;&lt;br&gt;&lt;p data-start=&quot;1121&quot; data-end=&quot;1230&quot;&gt;&lt;/p&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="attach-hive" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="Rattacher une ruche à un rucher" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="409" as="geometry" />
+        </mxCell>
+        <mxCell id="manage-hives" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="Gérer les ruches enregistrées" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="manage-devices" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="&lt;br&gt;&lt;blockquote data-start=&quot;1327&quot; data-end=&quot;1379&quot;&gt;&lt;p data-start=&quot;1329&quot; data-end=&quot;1379&quot; class=&quot;PDq2pG_selectionAnchorContainer&quot;&gt;&lt;span data-start=&quot;1329&quot; data-end=&quot;1379&quot;&gt;&lt;br&gt;&lt;/span&gt;&lt;/p&gt;&lt;p data-start=&quot;1329&quot; data-end=&quot;1379&quot; class=&quot;PDq2pG_selectionAnchorContainer&quot;&gt;&lt;span data-start=&quot;1329&quot; data-end=&quot;1379&quot;&gt;&lt;br&gt;&lt;/span&gt;&lt;/p&gt;&lt;p data-start=&quot;1329&quot; data-end=&quot;1379&quot; class=&quot;PDq2pG_selectionAnchorContainer&quot;&gt;&lt;span data-start=&quot;1329&quot; data-end=&quot;1379&quot;&gt;Gérer les équipements IoT associés à une ruche&lt;/span&gt;&lt;span aria-hidden=&quot;true&quot; class=&quot;PDq2pG_selectionAnchor&quot;&gt;&lt;/span&gt;&lt;/p&gt;&lt;br&gt;&lt;/blockquote&gt;&lt;br&gt;&lt;p data-start=&quot;1381&quot; data-end=&quot;1406&quot;&gt;&lt;/p&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="44" width="290" x="485" y="572" as="geometry" />
+        </mxCell>
+        <mxCell id="assign-approved-profile" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="Affecter un profil de paramètres approuvé" vertex="1">
+          <mxGeometry height="44" width="330" x="465" y="692" as="geometry" />
+        </mxCell>
+        <mxCell id="view-admin-audit" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;shadow=0;labelBackgroundColor=none;" value="&lt;br&gt;&lt;blockquote data-start=&quot;1628&quot; data-end=&quot;1663&quot;&gt;&lt;p data-start=&quot;1630&quot; data-end=&quot;1663&quot; class=&quot;PDq2pG_selectionAnchorContainer&quot;&gt;&lt;strong data-start=&quot;1630&quot; data-end=&quot;1663&quot;&gt;&lt;br&gt;&lt;/strong&gt;&lt;/p&gt;&lt;p data-start=&quot;1630&quot; data-end=&quot;1663&quot; class=&quot;PDq2pG_selectionAnchorContainer&quot;&gt;&lt;strong data-start=&quot;1630&quot; data-end=&quot;1663&quot;&gt;&lt;br&gt;&lt;/strong&gt;&lt;/p&gt;&lt;p data-start=&quot;1630&quot; data-end=&quot;1663&quot; class=&quot;PDq2pG_selectionAnchorContainer&quot;&gt;&lt;span data-start=&quot;1630&quot; data-end=&quot;1663&quot;&gt;Paramétrage contrôlé et audit&lt;/span&gt;&lt;span aria-hidden=&quot;true&quot; class=&quot;PDq2pG_selectionAnchor&quot;&gt;&lt;/span&gt;&lt;/p&gt;&lt;br&gt;&lt;/blockquote&gt;&lt;br&gt;&lt;p data-start=&quot;1665&quot; data-end=&quot;1746&quot;&gt;&lt;/p&gt;&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="44" width="330" x="465" y="741" as="geometry" />
+        </mxCell>
+        <mxCell id="administrator" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontFamily=Arial;fontSize=14;fontStyle=1;labelBackgroundColor=none;" value="Administrateur" vertex="1">
+          <mxGeometry height="98" width="54" x="120" y="402" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manage-users" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="manage-users" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-reset-access" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="reset-user-access" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manage-apiaries" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;" target="manage-apiaries" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-assign-beekeeper" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;" target="assign-beekeeper" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-attach-hive" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;" target="attach-hive" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manage-hives" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;" target="manage-hives" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manage-devices" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;" target="manage-devices" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-assign-profile" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;entryX=0.042;entryY=0.372;entryDx=0;entryDy=0;entryPerimeter=0;" target="assign-approved-profile" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-view-audit" edge="1" parent="1" source="administrator" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1;labelBackgroundColor=none;fontColor=default;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="view-admin-audit" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EjCNVUu2ysGEadgWK23R-1" edge="1" parent="1" source="view-admin-audit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;innerLoopWaypoints=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="view-admin-audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

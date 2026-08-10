@@ -25,6 +25,7 @@ import SupervisorCoordinationPage from "../../../features/coordination/Superviso
 
 import {
   OperationalDecisionsPage,
+  OperationalDashboardPage,
   OperationalBeekeepersPage,
   OperationalAccountPage,
   OperationalEventPage,
@@ -49,8 +50,13 @@ const supervisionNav = [
     section: "VUE D’ENSEMBLE",
     items: [
       {
+        id: "dashboard",
+        label: "Tableau de bord",
+        icon: Pulse,
+      },
+      {
         id: "twins",
-        label: "Supervision des ruches",
+        label: "Supervision des ruchers",
         icon: Cube,
       },
       {
@@ -180,6 +186,7 @@ const pages = {
   notifications: OperationalNotificationsPage,
   decisions: OperationalDecisionsPage,
   coordination: SupervisorCoordinationPage,
+  dashboard: OperationalDashboardPage,
   policies: OperationalPoliciesPage,
   twins: OperationalTwinsPage,
   twin: OperationalTwinDetailPage,
@@ -212,7 +219,7 @@ export default function AppShell() {
    * et non sur le pipeline technique.
    */
   const [workspace, setWorkspace] = useState("supervision");
-  const [screen, setScreen] = useState("twins");
+  const [screen, setScreen] = useState("dashboard");
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedHiveId, setSelectedHiveId] = useState(null);
@@ -225,7 +232,7 @@ export default function AppShell() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
-  const Page = pages[screen] ?? OperationalTwinsPage;
+  const Page = pages[screen] ?? OperationalDashboardPage;
   const currentNavigation = navigationByWorkspace[workspace];
 
   const title = useMemo(() => {
@@ -275,7 +282,7 @@ export default function AppShell() {
 
     setScreen(
       nextWorkspace === "supervision"
-        ? "twins"
+        ? "dashboard"
         : "pipeline",
     );
   };

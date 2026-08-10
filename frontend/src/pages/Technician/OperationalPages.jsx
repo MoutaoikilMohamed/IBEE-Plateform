@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { SimulationLauncherCard } from "../../features/simulation";
-import BiologicalObservationPanel from "../../features/biologicalState/BiologicalObservationPanel";
-import { ArrowUpDown, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Focus, GripVertical, KeyRound, Layers3, LayoutGrid, List as ListIcon, LogOut, MonitorCog, RotateCcw, Search, UserRoundCheck, Users } from "lucide-react";
+import { ArrowUpDown, BrainCircuit, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Focus, GripVertical, KeyRound, Layers3, LayoutGrid, List as ListIcon, LogOut, MonitorCog, RotateCcw, Search, UserRoundCheck, Users } from "lucide-react";
 import UnityOperationalTwinScene from "../../features/unity/UnityOperationalTwinScene";
 import OperationalTwinFleetWorkspace from "../../features/operationalTwin/OperationalTwinFleetWorkspace";
 import ProjectedTwinsExplorer from "../../features/operationalTwin/ProjectedTwinsExplorer";
@@ -10,9 +21,8 @@ import "../../features/operationalTwin/operationalTwinImmersive.css";
 import useAuthStore from "../../store/useAuthStore";
 import { createOperationalTwinAnnotation, getOperationalTwinAnnotations, getRecentSimulations } from "../../api/operationalTechnician";
 import { createAnomalyFromEvent } from "../../api/incidentCoordination";
-import TwinIncidentPanel from "../../features/coordination/TwinIncidentPanel";
-import TwinConversationDock from "../../features/coordination/TwinConversationDock";
-import VerificationRequestModal from "../../features/coordination/VerificationRequestModal";
+import BiologicalObservationPanel from "../../features/biologicalState/BiologicalObservationPanel";
+import OperationalTwinToolbox from "../../features/operationalTwin/OperationalTwinToolbox";
 import sourceAsset from "../../assets/server.png";
 import contractAsset from "../../assets/contract.png";
 import adapterAsset from "../../assets/adapter.png";
@@ -24,19 +34,26 @@ import chirpStackAsset from "../../assets/chirpstack.png";
 import ttnAsset from "../../assets/ttn.png";
 import operationalSignalsAsset from "../../assets/operationnal.png";
 import "./operationalPolicies.css";
+import "./operationalDashboard.css";
 import "../../features/operationalTwin/operationalTwinLayout.css";
 import {
-  ArrowLeft, ArrowsIn, ArrowsOut, Bell, Broadcast, CaretRight, Clock, Cube, Flask, Gear, House,
+  ArrowLeft, ArrowRight, ArrowsIn, ArrowsOut, Bell, Broadcast, CaretRight, Clock, Cube, Flask, Gear, House,
   FileText, ListChecks, NotePencil, Pause, Play, Pulse, ShieldCheck, SlidersHorizontal, WarningCircle, X,
 } from "./phosphorShim";
 import { Badge, Metric, PageHeader } from "./components/UI";
 
 const SIGNAL_LABELS = {
-  HIVE_AT_REFERENCE: "Température",
-  LID_CLOSED: "Humidité",
-  MAIN_POWER_PRESENT: "Poids",
-  BACKUP_POWER_AVAILABLE: "GPS",
-  INSIDE_GEOFENCE: "Qualité transmission",
+  HIVE_AT_REFERENCE: "Référence magnétique",
+  LID_CLOSED: "Couvercle",
+  MAIN_POWER_PRESENT: "Alimentation principale",
+  BACKUP_POWER_AVAILABLE: "Source de secours",
+  INSIDE_GEOFENCE: "Zone autorisée",
+  BIO_TEMPERATURE: "Température",
+  BIO_HUMIDITY: "Humidité",
+  BIO_WEIGHT: "Poids",
+  BIO_BATTERY: "Batterie",
+  BIO_DOOR: "Porte",
+  BIO_SOUND: "Niveau sonore",
 };
 
 const ANNOTATION_CATEGORIES = [
@@ -105,6 +122,587 @@ function durationLabel(start, end) {
 }
 
 const SEVERITY_PRIORITY = { CRITICAL: 4, WARNING: 3, DEGRADED: 2, NORMAL: 1 };
+const SEVERITY_COLORS = {
+  NORMAL: "#1ca36a",
+  DEGRADED: "#7562e8",
+  WARNING: "#e58b13",
+  CRITICAL: "#d8515c",
+};
+
+const BIOLOGICAL_SCENE_METRICS = [
+  { signal_type: "BIO_TEMPERATURE", field: "temperature_c", label: "Température", unit: " °C" },
+  { signal_type: "BIO_HUMIDITY", field: "humidity_pct", label: "Humidité", unit: " %" },
+  { signal_type: "BIO_WEIGHT", field: "weight_kg", label: "Poids", unit: " kg" },
+  { signal_type: "BIO_BATTERY", field: "battery_v", label: "Batterie", unit: " V" },
+  { signal_type: "BIO_DOOR", field: "door_open", label: "Porte", unit: "" },
+  { signal_type: "BIO_SOUND", field: "sound_level", label: "Niveau sonore", unit: " dB" },
+];
+
+function biologicalMetricState(field, value) {
+  if (value === null || value === undefined || value === "") return "degraded";
+  if (field === "temperature_c") return value < 25 || value > 40 ? "critical" : value < 30 || value > 37 ? "warning" : "normal";
+  if (field === "humidity_pct") return value < 30 || value > 85 ? "critical" : value < 40 || value > 75 ? "warning" : "normal";
+  if (field === "battery_v") return value < 3.1 ? "critical" : value < 3.5 ? "degraded" : "normal";
+  if (field === "door_open") return value ? "warning" : "normal";
+  if (field === "sound_level") return value >= 90 ? "critical" : value >= 70 ? "warning" : "normal";
+  return "normal";
+}
+
+function biologicalSceneSensors(measurement) {
+  return BIOLOGICAL_SCENE_METRICS.map((metric) => {
+    const value = measurement?.[metric.field] ?? null;
+    const state = biologicalMetricState(metric.field, value);
+    const renderedValue = metric.field === "door_open"
+      ? value === null ? "Indisponible" : value ? "Ouverte" : "Fermée"
+      : value === null ? "Indisponible" : `${value}${metric.unit}`;
+    return {
+      signal_type: metric.signal_type,
+      label: metric.label,
+      value,
+      renderedValue,
+      acquisition_status: value === null ? "UNKNOWN" : "OK",
+      local_severity: state.toUpperCase(),
+      scene_state: state,
+    };
+  });
+}
+
+function biologicalSceneSeverity(sensors) {
+  const highest = sensors.reduce((result, sensor) => (
+    (SEVERITY_PRIORITY[sensor.local_severity] || 0) > (SEVERITY_PRIORITY[result] || 0)
+      ? sensor.local_severity
+      : result
+  ), "NORMAL");
+  return highest;
+}
+
+function formatBiologicalValue(value, metric) {
+  if (value === null || value === undefined || value === "") return "Indisponible";
+  if (metric.field === "door_open") return value ? "Ouverte" : "Fermée";
+  return `${value}${metric.unit}`;
+}
+
+function dashboardDate(value) {
+  if (!value) return "Aucune observation";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Horodatage indisponible";
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+}
+
+function dashboardFreshness(value) {
+  const observedAt = timestamp(value);
+  if (!observedAt) return { label: "Non reçue", tone: "bad" };
+  const ageMinutes = Math.max(0, Math.round((Date.now() - observedAt) / 60000));
+  if (ageMinutes <= 15) return { label: "Récente", tone: "ok" };
+  if (ageMinutes <= 60) return { label: `${ageMinutes} min`, tone: "warn" };
+  if (ageMinutes < 1440) return { label: `${Math.round(ageMinutes / 60)} h`, tone: "warn" };
+  return { label: "À vérifier", tone: "bad" };
+}
+
+function dashboardPrimaryReason(twin, decisions) {
+  const decision = decisions.find((item) => Number(item.hive_id) === Number(twin.hive_id));
+  const reasons = Array.isArray(decision?.primary_reasons)
+    ? decision.primary_reasons
+    : [decision?.primary_reasons].filter(Boolean);
+  if (reasons.length) return reasons[0].replaceAll("_", " ");
+  const eventReason = twin.events?.[0]?.reason_codes;
+  if (Array.isArray(eventReason) && eventReason.length) return eventReason[0].replaceAll("_", " ");
+  return twin.global_severity === "NORMAL" ? "État conforme" : "Analyse requise";
+}
+
+/**
+ * Point d'entrée métier du superviseur.
+ * Il compose les états déjà projetés : aucun calcul supplémentaire n'est
+ * introduit ici, afin que le dashboard reste une vue de pilotage fiable.
+ */
+export function OperationalDashboardPage({ data, openTwin, openEvent, go }) {
+  const [severityFilter, setSeverityFilter] = useState("ALL");
+  const [chartFocus, setChartFocus] = useState("ALL");
+  const summary = data.summary || {};
+  const twins = [...(data.twins || [])].sort((left, right) => {
+    const severity = (SEVERITY_PRIORITY[right.global_severity] || 0)
+      - (SEVERITY_PRIORITY[left.global_severity] || 0);
+    return severity || timestamp(right.last_projected_at) - timestamp(left.last_projected_at);
+  });
+  const decisions = [...(data.decisions || [])].sort(
+    (left, right) => timestamp(right.evaluated_at) - timestamp(left.evaluated_at),
+  );
+  const attentionCount = Number(summary.warning || 0) + Number(summary.degraded || 0);
+  const criticalCount = Number(summary.critical || 0);
+  const latestProjection = twins[0]?.last_projected_at;
+  const priorityTwins = twins.filter((twin) => twin.global_severity !== "NORMAL").slice(0, 4);
+  const displayedPriorities = priorityTwins.length ? priorityTwins : twins.slice(0, 4);
+  const allSignals = twins.flatMap((twin) => (twin.signals || []).map((signal) => ({ ...signal, twin })));
+  const admissibleSignals = allSignals.filter((signal) => signal.admissible !== false && signal.acquisition_status === "OK");
+  const confidenceRate = allSignals.length
+    ? Math.round((admissibleSignals.length / allSignals.length) * 100)
+    : 100;
+  const freshTwins = twins.filter((twin) => dashboardFreshness(twin.last_observed_at).tone === "ok").length;
+  const severityCards = [
+    { key: "NORMAL", label: "Conformes", value: Number(summary.normal || 0), tone: "ok" },
+    { key: "DEGRADED", label: "Dégradées", value: Number(summary.degraded || 0), tone: "warn" },
+    { key: "WARNING", label: "À surveiller", value: Number(summary.warning || 0), tone: "warn" },
+    { key: "CRITICAL", label: "Critiques", value: Number(summary.critical || 0), tone: "bad" },
+  ];
+  const filteredPriorities = severityFilter === "ALL"
+    ? displayedPriorities
+    : twins.filter((twin) => twin.global_severity === severityFilter).slice(0, 4);
+  const watchSignals = allSignals.filter((signal) => (
+    signal.admissible === false
+    || signal.acquisition_status !== "OK"
+    || ["CRITICAL", "WARNING", "DEGRADED"].includes(signal.local_severity)
+  )).slice(0, 5);
+  const recentEvents = [...(data.events || [])]
+    .sort((left, right) => timestamp(right.projected_at || right.observed_at) - timestamp(left.projected_at || left.observed_at))
+    .slice(0, 5);
+  const chartEvents = [...(data.events || [])]
+    .sort((left, right) => timestamp(left.projected_at || left.observed_at) - timestamp(right.projected_at || right.observed_at));
+  const latestEventTime = timestamp(chartEvents.at(-1)?.projected_at || chartEvents.at(-1)?.observed_at) || Date.now();
+  const trendStart = latestEventTime - (6 * 60 * 60 * 1000);
+  const trendData = Array.from({ length: 7 }, (_, index) => {
+    const from = trendStart + (index * 60 * 60 * 1000);
+    const until = from + (60 * 60 * 1000);
+    const events = chartEvents.filter((event) => {
+      const eventTime = timestamp(event.projected_at || event.observed_at);
+      return eventTime >= from && eventTime < until;
+    });
+    return {
+      label: new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(from)),
+      normal: events.filter((event) => event.severity === "NORMAL").length,
+      attention: events.filter((event) => ["WARNING", "DEGRADED"].includes(event.severity)).length,
+      critical: events.filter((event) => event.severity === "CRITICAL").length,
+    };
+  });
+  const severityPieData = severityCards.map((item) => ({
+    ...item,
+    color: SEVERITY_COLORS[item.key],
+  }));
+  const chartFocusItem = severityCards.find((item) => item.key === chartFocus);
+  const chartFocusCount = chartFocusItem?.value ?? twins.length;
+  const chartFocusLabel = chartFocusItem?.label || "Ruches";
+
+  const beekeeperGroups = Object.values(twins.reduce((groups, twin) => {
+    const name = twin.beekeeper_name || "Ruches non associées";
+    const group = groups[name] || { name, twins: [], severity: "NORMAL" };
+    group.twins.push(twin);
+    if ((SEVERITY_PRIORITY[twin.global_severity] || 0) > (SEVERITY_PRIORITY[group.severity] || 0)) {
+      group.severity = twin.global_severity;
+    }
+    groups[name] = group;
+    return groups;
+  }, {})).sort((left, right) => (SEVERITY_PRIORITY[right.severity] || 0) - (SEVERITY_PRIORITY[left.severity] || 0));
+
+  return (
+    <section className="supervisor-dashboard">
+      <PageHeader
+        eyebrow="SUPERVISION OPÉRATIONNELLE"
+        title="Tableau de bord"
+        subtitle="Pilotez les états projetés, les priorités de terrain et les décisions récemment appliquées."
+        actions={<>
+          <button type="button" className="btn secondary" onClick={() => data.refresh?.()}>
+            <RotateCcw size={16} /> Actualiser
+          </button>
+          <button type="button" className="btn primary" onClick={() => go?.("twins")}>
+            <Cube size={16} /> Ouvrir la supervision 3D
+          </button>
+        </>}
+      />
+
+      {data.error && (
+        <div className="dashboard-status dashboard-status-error">
+          <WarningCircle size={19} />
+          <span>Les données opérationnelles ne sont pas disponibles pour le moment.</span>
+          <button type="button" onClick={() => data.refresh?.()}>Réessayer</button>
+        </div>
+      )}
+
+      <section className="dashboard-command-center">
+        <div className="dashboard-command-copy">
+          <span className="section-kicker">CENTRE DE PILOTAGE</span>
+          <h2>{criticalCount > 0 ? "Des décisions demandent une action prioritaire." : "La flotte est sous contrôle."}</h2>
+          <p>{criticalCount > 0
+            ? `${criticalCount} ruche${criticalCount > 1 ? "s" : ""} critique${criticalCount > 1 ? "s" : ""} et ${attentionCount} état${attentionCount > 1 ? "s" : ""} à suivre nécessitent une lecture ciblée.`
+            : "Les observations admises alimentent les états projetés et la file de supervision."}</p>
+          <div className="dashboard-command-actions">
+            <button type="button" className="btn primary" onClick={() => go?.("twins")}>
+              <Cube size={16} /> Explorer la flotte
+            </button>
+            <button type="button" className="btn secondary" onClick={() => go?.("decisions")}>
+              <ListChecks size={16} /> Décisions récentes
+            </button>
+          </div>
+        </div>
+
+        <div className="dashboard-severity-stack" aria-label="Répartition des états opérationnels">
+          <div className="dashboard-severity-heading">
+            <span className="section-kicker">RÉPARTITION INSTANTANÉE</span>
+            <small>{severityFilter === "ALL" ? "Cliquez un état pour focaliser la file" : `Filtre actif : ${severityFilter}`}</small>
+          </div>
+          <div className="dashboard-severity-bars">
+            {severityCards.map((item) => {
+              const total = Math.max(twins.length, 1);
+              const share = Math.round((item.value / total) * 100);
+              return (
+                <button
+                  type="button"
+                  key={item.key}
+                  className={`dashboard-severity-bar ${item.tone} ${severityFilter === item.key ? "active" : ""}`}
+                  style={{ "--bar-share": `${share}%` }}
+                  onClick={() => setSeverityFilter((current) => current === item.key ? "ALL" : item.key)}
+                  aria-pressed={severityFilter === item.key}
+                >
+                  <b>{item.value}</b>
+                  <small>{item.label}</small>
+                  <em>{share}% de la flotte</em>
+                  <span className="dashboard-severity-pulse" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="dashboard-reset-filter" onClick={() => setSeverityFilter("ALL")}>
+            {severityFilter === "ALL" ? "Toutes les sévérités" : "Réinitialiser le filtre"}
+          </button>
+        </div>
+
+        <div className="dashboard-confidence-orbit">
+          <div className="dashboard-confidence-ring" style={{ "--confidence": `${confidenceRate}%` }}>
+            <strong>{confidenceRate}%</strong>
+            <small>fiables</small>
+          </div>
+          <div>
+            <span className="section-kicker">QUALITÉ D'ACQUISITION</span>
+            <strong>{admissibleSignals.length} / {allSignals.length || 0} signaux exploitables</strong>
+            <small>{freshTwins} ruche{freshTwins > 1 ? "s" : ""} avec une observation récente</small>
+          </div>
+        </div>
+      </section>
+
+      <div className="dashboard-kpi-grid">
+        <button type="button" className="dashboard-kpi blue" onClick={() => go?.("twins")}>
+          <span className="dashboard-kpi-icon"><Cube size={19} /></span>
+          <span><small>Ruches supervisées</small><strong>{summary.twins_total ?? twins.length}</strong><em>états projetés actifs</em></span>
+          <i className="dashboard-mini-bars" aria-hidden="true"><b /><b /><b /><b /></i>
+        </button>
+        <button type="button" className="dashboard-kpi green" onClick={() => setSeverityFilter("NORMAL")}>
+          <span className="dashboard-kpi-icon"><ShieldCheck size={19} /></span>
+          <span><small>États conformes</small><strong>{summary.normal ?? 0}</strong><em>sans alerte active</em></span>
+          <i className="dashboard-mini-bars" aria-hidden="true"><b /><b /><b /><b /></i>
+        </button>
+        <button type="button" className="dashboard-kpi amber" onClick={() => setSeverityFilter("WARNING")}>
+          <span className="dashboard-kpi-icon"><WarningCircle size={19} /></span>
+          <span><small>À suivre</small><strong>{attentionCount}</strong><em>warning ou dégradé</em></span>
+          <i className="dashboard-mini-bars" aria-hidden="true"><b /><b /><b /><b /></i>
+        </button>
+        <button type="button" className="dashboard-kpi red" onClick={() => setSeverityFilter("CRITICAL")}>
+          <span className="dashboard-kpi-icon"><Pulse size={19} /></span>
+          <span><small>Priorité critique</small><strong>{criticalCount}</strong><em>à qualifier en premier</em></span>
+          <i className="dashboard-mini-bars" aria-hidden="true"><b /><b /><b /><b /></i>
+        </button>
+      </div>
+
+      <section className="dashboard-visual-grid" aria-label="Visualisations opérationnelles">
+        <section className="panel dashboard-trend-panel">
+          <div className="panel-head dashboard-visual-head">
+            <div>
+              <Pulse size={18} />
+              <div>
+                <span className="section-kicker">TÉLÉMÉTRIE OPÉRATIONNELLE</span>
+                <strong>Évolution des transitions</strong>
+              </div>
+            </div>
+            <span className="dashboard-chart-caption">6 dernières heures</span>
+          </div>
+          <div className="dashboard-trend-legend" aria-label="Légende du graphique">
+            <span><i className="normal" />Conformes</span>
+            <span><i className="attention" />À surveiller</span>
+            <span><i className="critical" />Critiques</span>
+          </div>
+          <div className="dashboard-chart-wrap">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trendData} margin={{ top: 12, right: 18, left: -20, bottom: 2 }}>
+                <defs>
+                  <linearGradient id="dashboardNormalArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={SEVERITY_COLORS.NORMAL} stopOpacity={0.3} />
+                    <stop offset="100%" stopColor={SEVERITY_COLORS.NORMAL} stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="dashboardAttentionArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={SEVERITY_COLORS.WARNING} stopOpacity={0.25} />
+                    <stop offset="100%" stopColor={SEVERITY_COLORS.WARNING} stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="dashboardCriticalArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={SEVERITY_COLORS.CRITICAL} stopOpacity={0.22} />
+                    <stop offset="100%" stopColor={SEVERITY_COLORS.CRITICAL} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#e8efea" strokeDasharray="3 4" vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "#8795a5", fontSize: 10 }} />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "#8795a5", fontSize: 10 }} />
+                <Tooltip
+                  contentStyle={{ border: "1px solid #dfe9e2", borderRadius: 8, boxShadow: "0 12px 24px rgba(32, 58, 45, .12)", fontSize: 11 }}
+                  labelStyle={{ color: "#173153", fontWeight: 800 }}
+                />
+                <Area type="monotone" dataKey="normal" name="Conformes" stroke={SEVERITY_COLORS.NORMAL} strokeWidth={2.5} fill="url(#dashboardNormalArea)" />
+                <Area type="monotone" dataKey="attention" name="À surveiller" stroke={SEVERITY_COLORS.WARNING} strokeWidth={2.5} fill="url(#dashboardAttentionArea)" />
+                <Area type="monotone" dataKey="critical" name="Critiques" stroke={SEVERITY_COLORS.CRITICAL} strokeWidth={2.5} fill="url(#dashboardCriticalArea)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="panel dashboard-distribution-panel">
+          <div className="panel-head dashboard-visual-head">
+            <div>
+              <Layers3 size={18} />
+              <div>
+                <span className="section-kicker">ÉTAT DE LA FLOTTE</span>
+                <strong>Répartition cliquable</strong>
+              </div>
+            </div>
+            <span className="dashboard-chart-caption">Temps réel</span>
+          </div>
+          <div className="dashboard-donut-body">
+            <div className="dashboard-donut-wrap">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={severityPieData}
+                    dataKey="value"
+                    nameKey="label"
+                    innerRadius="62%"
+                    outerRadius="84%"
+                    paddingAngle={4}
+                    cornerRadius={5}
+                    onClick={(entry) => {
+                      setSeverityFilter(entry.key);
+                      setChartFocus(entry.key);
+                    }}
+                  >
+                    {severityPieData.map((entry) => <Cell key={entry.key} fill={entry.color} cursor="pointer" />)}
+                  </Pie>
+                  <Tooltip formatter={(value, name) => [`${value} ruche${value > 1 ? "s" : ""}`, name]} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="dashboard-donut-center"><strong>{chartFocusCount}</strong><small>{chartFocusLabel}</small></div>
+            </div>
+            <div className="dashboard-distribution-legend">
+              {severityPieData.map((item) => (
+                <button
+                  type="button"
+                  key={item.key}
+                  className={chartFocus === item.key ? "active" : ""}
+                  onClick={() => {
+                    setChartFocus(item.key);
+                    setSeverityFilter(item.key);
+                  }}
+                >
+                  <i style={{ backgroundColor: item.color }} />
+                  <span>{item.label}</span>
+                  <b>{item.value}</b>
+                </button>
+              ))}
+              <button type="button" className="dashboard-distribution-reset" onClick={() => {
+                setChartFocus("ALL");
+                setSeverityFilter("ALL");
+              }}>Voir toute la flotte</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section className="panel dashboard-health-map-panel">
+        <div className="panel-head dashboard-visual-head">
+          <div>
+            <LayoutGrid size={18} />
+            <div>
+              <span className="section-kicker">MATRICE DE SANTÉ</span>
+              <strong>État actuel des ruches projetées</strong>
+            </div>
+          </div>
+          <span className="dashboard-chart-caption">Cliquez une ruche pour ouvrir son Twin</span>
+        </div>
+        <div className="dashboard-health-map">
+          {twins.slice(0, 16).map((twin) => {
+            const severity = twin.global_severity || "NORMAL";
+            const anomalousSignals = (twin.signals || []).filter((signal) => tone(signal.local_severity || signal.acquisition_status) !== "ok").length;
+            return (
+              <button
+                type="button"
+                key={twin.id}
+                className={`dashboard-health-cell ${tone(severity)} ${chartFocus === severity ? "focused" : ""}`}
+                onMouseEnter={() => setChartFocus(severity)}
+                onFocus={() => setChartFocus(severity)}
+                onClick={() => openTwin?.(twin.hive_id)}
+              >
+                <span className="dashboard-health-cell-top"><i /><em>{severity}</em></span>
+                <strong>{twin.hive_name || `Ruche ${twin.hive_id}`}</strong>
+                <small>{twin.beekeeper_name || "Rucher non associé"}</small>
+                <b>{anomalousSignals ? `${anomalousSignals} signal${anomalousSignals > 1 ? "x" : ""} à suivre` : "Signaux conformes"}</b>
+              </button>
+            );
+          })}
+          {!data.loading && twins.length === 0 && <div className="dashboard-empty">Aucune ruche projetée à visualiser.</div>}
+        </div>
+      </section>
+
+      <div className="supervisor-dashboard-grid">
+        <section className="panel dashboard-priorities-panel">
+          <div className="panel-head">
+            <div>
+              <WarningCircle size={18} />
+              <div>
+                <span className="section-kicker">PRIORITÉS DE SUPERVISION</span>
+                <strong>Ruches à examiner</strong>
+              </div>
+            </div>
+            <span className="muted-count">{filteredPriorities.length} affichée(s)</span>
+          </div>
+
+          <div className="dashboard-priority-list">
+            {filteredPriorities.map((twin) => {
+              const freshness = dashboardFreshness(twin.last_observed_at);
+              return (
+                <button
+                  type="button"
+                  className={`dashboard-priority-item ${tone(twin.global_severity)}`}
+                  key={twin.id}
+                  onClick={() => openTwin?.(twin.hive_id)}
+                >
+                  <span className="dashboard-priority-mark"><Cube size={18} /></span>
+                  <span className="dashboard-priority-copy">
+                    <strong>{twin.hive_name || `Ruche ${twin.hive_id}`}</strong>
+                    <small>{twin.beekeeper_name || "Apiculteur non associé"}</small>
+                    <em>{dashboardPrimaryReason(twin, decisions)}</em>
+                  </span>
+                  <span className="dashboard-priority-meta">
+                    <Badge tone={tone(twin.global_severity)}>{twin.global_severity || "INCONNU"}</Badge>
+                    <small className={freshness.tone}>Observation {freshness.label}</small>
+                  </span>
+                  <ArrowRight size={17} />
+                </button>
+              );
+            })}
+            {!data.loading && filteredPriorities.length === 0 && (
+              <div className="dashboard-empty">Aucune priorité pour ce filtre.</div>
+            )}
+          </div>
+        </section>
+
+        <section className="panel dashboard-fleet-panel">
+          <div className="panel-head">
+            <div>
+              <Users size={18} />
+              <div>
+                <span className="section-kicker">RÉPARTITION</span>
+                <strong>Ruchers suivis</strong>
+              </div>
+            </div>
+            <button type="button" className="text-btn" onClick={() => go?.("apiculteurs")}>
+              Voir le répertoire <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="dashboard-fleet-overview">
+            {severityCards.map((item) => {
+              const share = twins.length ? Math.round((item.value / twins.length) * 100) : 0;
+              return <span key={item.key} className={item.tone} style={{ "--share": `${share}%` }}><i /><b>{item.value}</b><small>{item.label}</small></span>;
+            })}
+          </div>
+          <div className="dashboard-fleet-list">
+            {beekeeperGroups.slice(0, 5).map((group) => {
+              const normalCount = group.twins.filter((twin) => twin.global_severity === "NORMAL").length;
+              const priority = [...group.twins].sort((left, right) => (SEVERITY_PRIORITY[right.global_severity] || 0) - (SEVERITY_PRIORITY[left.global_severity] || 0))[0];
+              return (
+                <button type="button" className="dashboard-fleet-item" key={group.name} onClick={() => openTwin?.(priority?.hive_id)}>
+                  <span className={`dashboard-fleet-state ${tone(group.severity)}`} />
+                  <span>
+                    <strong>{group.name}</strong>
+                    <small>{group.twins.length} ruche{group.twins.length > 1 ? "s" : ""} · {normalCount} conforme{normalCount > 1 ? "s" : ""}</small>
+                  </span>
+                  <Badge tone={tone(group.severity)}>{group.severity}</Badge>
+                </button>
+              );
+            })}
+            {!data.loading && beekeeperGroups.length === 0 && <div className="dashboard-empty">Aucun rucher disponible.</div>}
+          </div>
+        </section>
+      </div>
+
+      <div className="supervisor-dashboard-lower">
+        <section className="panel dashboard-decisions-panel">
+          <div className="panel-head">
+            <div>
+              <ListChecks size={18} />
+              <div>
+                <span className="section-kicker">DÉCISIONS RÉCENTES</span>
+                <strong>Justification opérationnelle</strong>
+              </div>
+            </div>
+            <button type="button" className="text-btn" onClick={() => go?.("decisions")}>Centre de décisions <ArrowRight size={14} /></button>
+          </div>
+          <div className="dashboard-decision-table">
+            {decisions.slice(0, 5).map((decision) => (
+              <button type="button" key={decision.id} onClick={() => decision.source_event_id ? openEvent?.(decision.source_event_id) : openTwin?.(decision.hive_id)}>
+                <time>{date(decision.evaluated_at)}</time>
+                <span><strong>{decision.hive_name || "Ruche"}</strong><small>{Array.isArray(decision.primary_reasons) ? decision.primary_reasons[0]?.replaceAll("_", " ") : decision.primary_reasons || "Décision enregistrée"}</small></span>
+                <Badge tone={tone(decision.global_severity)}>{decision.global_severity || "NORMAL"}</Badge>
+                <ArrowRight size={15} />
+              </button>
+            ))}
+            {!data.loading && decisions.length === 0 && <div className="dashboard-empty">Aucune décision récente.</div>}
+          </div>
+        </section>
+
+        <aside className="panel dashboard-watch-panel">
+          <div className="panel-head">
+            <div>
+              <Pulse size={18} />
+              <div><span className="section-kicker">VEILLE DES SIGNAUX</span><strong>À examiner</strong></div>
+            </div>
+            <span className="muted-count">{watchSignals.length}</span>
+          </div>
+          <div className="dashboard-watch-list">
+            {watchSignals.map((signal) => (
+              <button type="button" key={`${signal.twin.id}-${signal.id || signal.signal_type}`} onClick={() => openTwin?.(signal.twin.hive_id)}>
+                <span className={`dashboard-watch-dot ${tone(signal.local_severity || signal.acquisition_status)}`} />
+                <span><strong>{signal.signal_type?.replaceAll("_", " ") || "Signal opérationnel"}</strong><small>{signal.twin.hive_name || `Ruche ${signal.twin.hive_id}`}</small></span>
+                <Badge tone={tone(signal.local_severity || signal.acquisition_status)}>{signal.local_severity || signal.acquisition_status || "À vérifier"}</Badge>
+              </button>
+            ))}
+            {!data.loading && watchSignals.length === 0 && <div className="dashboard-watch-empty"><ShieldCheck size={20} /> Tous les signaux reçus sont admissibles.</div>}
+          </div>
+          <button type="button" className="dashboard-watch-link" onClick={() => go?.("pipeline")}>
+            Voir le parcours de confiance <ArrowRight size={14} />
+          </button>
+        </aside>
+      </div>
+
+      <section className="panel dashboard-activity-panel">
+        <div className="panel-head">
+          <div>
+            <Clock size={18} />
+            <div><span className="section-kicker">ACTIVITÉ OPÉRATIONNELLE</span><strong>Dernières transitions projetées</strong></div>
+          </div>
+          <button type="button" className="text-btn" onClick={() => go?.("pipeline")}>Parcours IoT <ArrowRight size={14} /></button>
+        </div>
+        <div className="dashboard-activity-stream">
+          {recentEvents.map((event) => (
+            <button type="button" key={event.id} onClick={() => event.source_event_id ? openEvent?.(event.source_event_id) : openTwin?.(event.hive_id)}>
+              <time>{dashboardDate(event.projected_at || event.observed_at)}</time>
+              <span className={`dashboard-activity-dot ${tone(event.severity)}`} />
+              <span><strong>{event.hive_name || "Ruche"}</strong><small>{(event.signal_type || event.event_type || "Transition").replaceAll("_", " ")}</small></span>
+              <Badge tone={tone(event.severity)}>{event.severity || "NORMAL"}</Badge>
+            </button>
+          ))}
+          {!data.loading && recentEvents.length === 0 && <div className="dashboard-empty">Aucune transition récente.</div>}
+        </div>
+      </section>
+    </section>
+  );
+}
 
 function annotationDate(value) {
   if (!value) return "—";
@@ -122,106 +720,37 @@ function optionLabel(options, value) {
   return options.find(([key]) => key === value)?.[1] || value;
 }
 
-function replayValue(value) {
-  if (value === true || String(value).toLowerCase() === "true") return true;
-  if (value === false || String(value).toLowerCase() === "false") return false;
-  return value;
+function biologicalRecordTime(record) {
+  return record?.ts || record?.observed_at || record?.received_at || record?.created_at || null;
 }
 
-function eventTime(event) {
-  return new Date(event.observed_at || event.projected_at || 0).getTime();
+function filterBiologicalMeasurements(measurements, period) {
+  const ordered = [...(measurements || [])]
+    .filter((measurement) => Number.isFinite(new Date(biologicalRecordTime(measurement)).getTime()))
+    .sort((left, right) => new Date(biologicalRecordTime(left)) - new Date(biologicalRecordTime(right)));
+  if (period === "ALL" || !ordered.length) return ordered;
+  const duration = period === "1H" ? 60 * 60 * 1000 : period === "24H" ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+  const latest = new Date(biologicalRecordTime(ordered.at(-1))).getTime();
+  return ordered.filter((measurement) => new Date(biologicalRecordTime(measurement)).getTime() >= latest - duration);
 }
 
-function filterReplayEvents(events, period) {
-  if (period === "ALL") return events || [];
-  const latest = Math.max(...(events || []).map(eventTime));
-  if (!Number.isFinite(latest)) return [];
-  const duration = period === "24H" ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
-  return (events || []).filter((event) => eventTime(event) >= latest - duration);
+function biologicalReplayDetail(measurement) {
+  return BIOLOGICAL_SCENE_METRICS
+    .filter((metric) => measurement?.[metric.field] !== null && measurement?.[metric.field] !== undefined)
+    .map((metric) => `${metric.label} : ${formatBiologicalValue(measurement[metric.field], metric)}`)
+    .join(" · ");
 }
 
-function buildReplayFrames(twin, replayEvents = twin?.events || []) {
-  const events = [...replayEvents].sort((left, right) => eventTime(left) - eventTime(right));
-  if (!events.length) return [];
-
-  const signalState = Object.fromEntries((twin.signals || []).map((signal) => [signal.signal_type, {
-    value: replayValue(signal.current_state),
-    severity: signal.local_severity || "NORMAL",
-    acquisition_status: signal.acquisition_status || "OK",
-  }]));
-
-  let globalSeverity = twin.global_severity || "NORMAL";
-  for (const event of [...events].reverse()) {
-    if (event.signal_type && event.previous_value != null && signalState[event.signal_type]) {
-      signalState[event.signal_type] = {
-        ...signalState[event.signal_type],
-        value: replayValue(event.previous_value),
-        severity: "NORMAL",
-      };
-    }
-    if (event.event_type === "GLOBAL_SEVERITY_CHANGED" && event.previous_value) {
-      globalSeverity = event.previous_value;
-    }
-  }
-
-  const copySignals = () => Object.fromEntries(
-    Object.entries(signalState).map(([key, value]) => [key, { ...value }]),
-  );
-  const firstEvent = events[0];
-  const frames = [{
-    id: "replay-initial",
-    timestamp: firstEvent.observed_at || firstEvent.projected_at,
-    title: "État initial reconstitué",
-    detail: "Point de départ avant les changements enregistrés",
-    severity: globalSeverity,
-    signals: copySignals(),
-  }];
-
-  const groups = new Map();
-  events.forEach((event) => {
-    const key = event.projection_id || event.source_event_id || `event-${event.id}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(event);
-  });
-
-  groups.forEach((group, key) => {
-    const descriptions = [];
-    group.forEach((event) => {
-      if (event.signal_type && signalState[event.signal_type]) {
-        signalState[event.signal_type] = {
-          ...signalState[event.signal_type],
-          value: replayValue(event.new_value),
-          severity: event.severity || signalState[event.signal_type].severity,
-        };
-        descriptions.push(`${SIGNAL_LABELS[event.signal_type] || event.signal_type} : ${event.new_value}`);
-      }
-      if (event.event_type === "GLOBAL_SEVERITY_CHANGED") {
-        globalSeverity = event.new_value || event.severity || globalSeverity;
-        descriptions.push(`État global : ${globalSeverity}`);
-      } else if (event.event_type === "TWIN_INITIALIZED") {
-        globalSeverity = event.severity || globalSeverity;
-        descriptions.push("Twin opérationnel initialisé");
-      }
-    });
-    const representative = group[group.length - 1];
-    frames.push({
-      id: key,
-      timestamp: representative.observed_at || representative.projected_at,
-      title: descriptions[0] || representative.event_type.replaceAll("_", " "),
-      detail: descriptions.slice(1).join(" · ") || representative.reason_codes?.join(" · ") || "Transition opérationnelle persistée",
-      severity: globalSeverity,
-      signals: copySignals(),
-    });
-  });
-
-  return frames;
-}
-
-function replaySensorStates(frame) {
-  if (!frame) return {};
-  return Object.fromEntries(Object.entries(frame.signals).map(([signalType, signal]) => [signalType, {
-    state: signal.acquisition_status !== "OK" ? "unavailable" : String(signal.severity || "NORMAL").toLowerCase(),
-  }]));
+function buildBiologicalReplayFrames(measurements = []) {
+  return measurements.map((measurement, index) => ({
+    id: `biological-${measurement?.id || index}-${biologicalRecordTime(measurement) || "unknown"}`,
+    timestamp: biologicalRecordTime(measurement),
+    title: "Observation biologique reçue",
+    detail: biologicalReplayDetail(measurement) || "Lecture biologique conservée sans mesure exploitable.",
+    severity: "BIOLOGIQUE",
+    measurement,
+    kind: "biological",
+  }));
 }
 
 function ReplayConsole({
@@ -249,7 +778,7 @@ function ReplayConsole({
         <button type="button" className="icon-button" title="Étape précédente" aria-label="Étape précédente" disabled={index === 0} onClick={previous}><ArrowLeft/></button>
         <button type="button" className="replay-play" title={playing ? "Mettre en pause" : "Lire la séquence"} aria-label={playing ? "Mettre en pause" : "Lire la séquence"} onClick={() => onPlaying(!playing)}>{playing ? <Pause/> : <Play/>}</button>
         <button type="button" className="icon-button" title="Étape suivante" aria-label="Étape suivante" disabled={index === frames.length - 1} onClick={next}><CaretRight/></button>
-        {onPeriodChange && <label>Période<select value={period} onChange={(event) => onPeriodChange(event.target.value)}><option value="24H">24 h</option><option value="7D">7 jours</option><option value="ALL">Historique</option></select></label>}
+        {onPeriodChange && <label>Période<select value={period} onChange={(event) => onPeriodChange(event.target.value)}><option value="1H">1 h</option><option value="24H">24 h</option><option value="7J">7 jours</option><option value="ALL">Historique</option></select></label>}
         <label>Vitesse<select value={speed} onChange={(event) => onSpeed(Number(event.target.value))}><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
         <button type="button" className="icon-button" title="Quitter le Replay" aria-label="Quitter le Replay" onClick={onClose}><X/></button>
       </div>
@@ -262,7 +791,7 @@ function ReplayConsole({
         {!compact && <span>{item.title}</span>}
       </button>)}
     </div>
-    <footer><Badge tone={tone(frame.severity)}>{frame.severity}</Badge><span>Étape {index + 1} sur {frames.length}</span><small>Lecture historique uniquement, sans impact sur le Twin courant</small></footer>
+    <footer><Badge tone="normal">LECTURE BIOLOGIQUE</Badge><span>Lecture {index + 1} sur {frames.length}</span><small>Lecture historique uniquement, sans impact sur l'état opérationnel courant</small></footer>
   </section>;
 }
 
@@ -407,9 +936,11 @@ function generateTwinStateReport({ twin, activeSignal, displayedSeverity, replay
   reportWindow.document.close();
 }
 
-export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, annotationSlot = null, onAddAnnotation = null, readOnly = false }) {
-  const signals = twin.signals || [];
-  const [selectedSignal, setSelectedSignal] = useState(signals[0]?.signal_type || null);
+export function FleetTwinDrilldown({ twin, onActionsReady, annotationSlot = null, onAddAnnotation = null, comparisonTwins = [] }) {
+  const [biologicalMeasurement, setBiologicalMeasurement] = useState(null);
+  const [biologicalHistory, setBiologicalHistory] = useState([]);
+  const biologicalSignals = biologicalSceneSensors(biologicalMeasurement);
+  const [selectedSignal, setSelectedSignal] = useState("BIO_TEMPERATURE");
   const [signalsCollapsed, setSignalsCollapsed] = useState(
     () => localStorage.getItem("ibee.twin-signals.collapsed") === "true",
   );
@@ -421,27 +952,37 @@ export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, a
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState(1);
   const [replayPeriod, setReplayPeriod] = useState("ALL");
-  const [conversationSummary, setConversationSummary] = useState({ conversations: [], messageCount: 0 });
-  const [conversationDockOpen, setConversationDockOpen] = useState(false);
-  const [verificationContext, setVerificationContext] = useState(null);
   const [sceneExpanded, setSceneExpanded] = useState(false);
   const signalsResizeRef = useRef(null);
 
-  const replayFrames = buildReplayFrames(twin, filterReplayEvents(twin.events, replayPeriod));
-  const activeSignal = signals.find((signal) => signal.signal_type === selectedSignal) || signals[0];
+  const replayFrames = useMemo(
+    () => buildBiologicalReplayFrames(filterBiologicalMeasurements(biologicalHistory, replayPeriod)),
+    [biologicalHistory, replayPeriod],
+  );
+  const activeSignal = biologicalSignals.find((signal) => signal.signal_type === selectedSignal) || biologicalSignals[0];
   const replayFrame = replayOpen ? replayFrames[replayIndex] : null;
-  const sensorStates = replayFrame
-    ? replaySensorStates(replayFrame)
-    : Object.fromEntries(signals.map((signal) => [signal.signal_type, {
-      state: signal.acquisition_status !== "OK"
-        ? "unavailable"
-        : String(signal.local_severity || "NORMAL").toLowerCase(),
-    }]));
-  const displayedSeverity = replayFrame?.severity || twin.global_severity;
+  const sensorStates = Object.fromEntries(biologicalSignals.map((signal) => [signal.signal_type, {
+    state: signal.scene_state,
+  }]));
+  const displayedSeverity = biologicalSceneSeverity(biologicalSignals);
 
   useEffect(() => {
-    setSelectedSignal(signals[0]?.signal_type || null);
+    setSelectedSignal("BIO_TEMPERATURE");
+    setBiologicalMeasurement(null);
+    setBiologicalHistory([]);
+    setReplayOpen(false);
+    setReplayPlaying(false);
+    setReplayIndex(0);
   }, [twin.hive_id]);
+
+  useEffect(() => {
+    setReplayIndex((current) => Math.min(current, Math.max(replayFrames.length - 1, 0)));
+  }, [replayFrames.length]);
+
+  useEffect(() => {
+    const currentFrame = replayOpen ? replayFrames[replayIndex] : null;
+    if (currentFrame?.measurement) setBiologicalMeasurement(currentFrame.measurement);
+  }, [replayFrames, replayIndex, replayOpen]);
 
   useEffect(() => {
     localStorage.setItem("ibee.twin-signals.collapsed", String(signalsCollapsed));
@@ -543,17 +1084,17 @@ export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, a
         <button
           type="button"
           onClick={() => setSignalsCollapsed(false)}
-          aria-label="Développer les signaux"
-          title="Développer les signaux"
+          aria-label="Développer la boîte à outils"
+          title="Développer la boîte à outils"
         ><ChevronRight size={18}/></button>
-        <Cube size={20}/>
-        <b>{signals.length}</b>
-        <span>Signaux</span>
+        <BrainCircuit size={20}/>
+        <b>5</b>
+        <span>Outils</span>
       </div> : <>
         <header className="fleet-twin-signals-head">
-          <span className="fleet-twin-signals-icon"><Cube size={19}/></span>
+          <span className="fleet-twin-signals-icon"><BrainCircuit size={19}/></span>
           <div>
-            <span className="section-kicker">OPERATIONAL TWIN</span>
+            <span className="section-kicker">EXPLORATION</span>
             <h2>{twin.hive_name}</h2>
           </div>
           <div className="fleet-twin-panel-actions">
@@ -566,52 +1107,39 @@ export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, a
             <button
               type="button"
               onClick={() => setSignalsCollapsed(true)}
-              aria-label="Réduire les signaux"
+              aria-label="Réduire la boîte à outils"
               title="Réduire le panneau"
             ><ChevronLeft size={17}/></button>
           </div>
         </header>
 
         <div className="fleet-twin-signals-scroll">
-          <div className="fleet-twin-status">
-            <Badge tone={tone(displayedSeverity)}>{displayedSeverity}</Badge>
-            <span><small>Révision</small><b>{twin.revision}</b></span>
-            <span><small>Politique</small><b>{twin.policy_version || "—"}</b></span>
-          </div>
-
-          <div className="fleet-twin-selected-summary">
-            <small>SIGNAL SÉLECTIONNÉ</small>
-            <b>{SIGNAL_LABELS[activeSignal?.signal_type] || activeSignal?.signal_type || "Aucun signal"}</b>
-            <span>{String(replayFrame?.signals?.[activeSignal?.signal_type]?.value ?? activeSignal?.current_state ?? "—")}</span>
-          </div>
-
-          <nav aria-label="Capteurs opérationnels">
-            {signals.map((signal) => {
-              const replayed = replayFrame?.signals[signal.signal_type];
-              const severity = replayed?.severity || signal.local_severity || "NORMAL";
-              return <button
-                type="button"
-                key={signal.signal_type}
-                className={activeSignal?.signal_type === signal.signal_type ? "active" : ""}
-                onClick={() => setSelectedSignal(signal.signal_type)}
-              >
-                <i className={tone(severity)}/>
-                <span>
-                  <b>{SIGNAL_LABELS[signal.signal_type] || signal.signal_type}</b>
-                  <small>{replayed ? String(replayed.value) : String(signal.current_state ?? "—")}</small>
-                </span>
-                <Badge tone={tone(severity)}>{severity}</Badge>
-              </button>;
-            })}
-          </nav>
-
-          {annotationSlot ? <div className="fleet-twin-annotation-slot">{annotationSlot}</div> : null}
+          <OperationalTwinToolbox
+            twin={twin}
+            onBiologicalSnapshot={setBiologicalMeasurement}
+            onBiologicalHistory={setBiologicalHistory}
+            onSelectBiologicalHistory={(measurement, field) => {
+              setBiologicalMeasurement(measurement);
+              const metric = BIOLOGICAL_SCENE_METRICS.find((item) => item.field === field);
+              if (metric) setSelectedSignal(metric.signal_type);
+              const measurementTime = biologicalRecordTime(measurement);
+              const frameIndex = replayFrames.findIndex((frame) => (
+                (measurement?.id && frame.measurement?.id === measurement.id)
+                || (!measurement?.id && biologicalRecordTime(frame.measurement) === measurementTime)
+              ));
+              if (frameIndex >= 0) {
+                setReplayIndex(frameIndex);
+                setReplayPlaying(false);
+                setReplayOpen(true);
+              }
+            }}
+          />
         </div>
 
         <button
           type="button"
           className="fleet-twin-signals-resizer"
-          aria-label="Redimensionner le panneau des signaux"
+          aria-label="Redimensionner la boîte à outils"
           title="Glisser pour redimensionner · Double-clic pour réinitialiser"
           onPointerDown={beginSignalsResize}
           onKeyDown={resizeSignalsWithKeyboard}
@@ -628,14 +1156,8 @@ export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, a
         sensorStates={sensorStates}
         onSelect={setSelectedSignal}
         onAddAnnotation={onAddAnnotation}
-        messageCount={readOnly ? 0 : conversationSummary.messageCount}
-        onOpenMessages={readOnly ? undefined : () => setConversationDockOpen(true)}
+        mode="biological"
       />
-      {!readOnly && conversationDockOpen && <TwinConversationDock
-        hiveName={twin.hive_name}
-        conversations={conversationSummary.conversations}
-        onClose={() => setConversationDockOpen(false)}
-      />}
       {replayOpen && <div className="fleet-twin-replay"><ReplayConsole
         frames={replayFrames}
         index={replayIndex}
@@ -669,41 +1191,10 @@ export function FleetTwinDrilldown({ twin, onOpenCoordination, onActionsReady, a
       </>}
     </section>
 
-    {readOnly ? <aside className="fleet-twin-readonly-panel" aria-label="Consultation de la projection">
-      <header>
-        <span className="section-kicker">CONSULTATION</span>
-        <h3>Etat opérationnel</h3>
-      </header>
-      <div className="fleet-twin-readonly-current">
-        <small>Signal sélectionné</small>
-        <b>{SIGNAL_LABELS[activeSignal?.signal_type] || activeSignal?.signal_type || "Aucun signal"}</b>
-        <span>{String(activeSignal?.current_state ?? "—")} · {activeSignal?.acquisition_status || "UNKNOWN"}</span>
-      </div>
-      <div className="fleet-twin-readonly-list">
-        {signals.map((signal) => <button type="button" key={signal.signal_type} onClick={() => setSelectedSignal(signal.signal_type)}>
-          <span>{SIGNAL_LABELS[signal.signal_type] || signal.signal_type}</span>
-          <Badge tone={tone(signal.local_severity || "NORMAL")}>{signal.local_severity || "NORMAL"}</Badge>
-        </button>)}
-      </div>
-      <p>Cette vue présente uniquement les observations ayant passé les contrôles d'admissibilité.</p>
-    </aside> : <TwinIncidentPanel
-      twin={twin}
-      signal={activeSignal}
-      signals={signals}
-      onSelectSignal={setSelectedSignal}
-      onOpenCoordination={onOpenCoordination}
-      onStartLocalVerification={setVerificationContext}
-      onMessageSummaryChange={setConversationSummary}
-    />}
-
-    {!readOnly && verificationContext && <VerificationRequestModal
-      context={verificationContext}
-      onClose={() => setVerificationContext(null)}
-      onCreated={(verification) => {
-        verificationContext.onCreated?.(verification);
-        setVerificationContext(null);
-      }}
-    />}
+    <aside className="fleet-twin-biological-panel" aria-label="Observations biologiques">
+      <BiologicalObservationPanel hiveId={twin.hive_id} compact />
+      <p className="fleet-twin-biological-note">Les repères colorés de la scène suivent les mesures biologiques de la dernière observation.</p>
+    </aside>
   </section>;
 }
 
@@ -1859,21 +2350,23 @@ function PolicyInspector({ policy, family, go }) {
   </aside>;
 }
 
-export function OperationalTwinsPage({ data, openTwin, go }) {
+export function OperationalTwinsPage({ data, go }) {
   const [beekeeper, setBeekeeper] = useState("all");
   const [fleetSeverity, setFleetSeverity] = useState("ALL");
   const [fleetQuery, setFleetQuery] = useState("");
+  const [presentationMode, setPresentationMode] = useState("list");
   const [isFleetFullscreen, setIsFleetFullscreen] = useState(false);
   const [focusedHiveId, setFocusedHiveId] = useState(null);
   const [isTwinSceneLoading, setIsTwinSceneLoading] = useState(false);
   const [focusedTwinActions, setFocusedTwinActions] = useState(null);
   const beekeeperOf = (twin) => twin.beekeeper_name || twin.apiculteur_name || twin.owner_name || "Mohamed Moutaoikil";
+  const apiaryOf = (twin) => twin.apiary_name || twin.rucher_name || twin.apiary || `Rucher - ${beekeeperOf(twin)}`;
   const twins = uniqueOperationalTwins(data.twins);
   const matchesFleet = (twin) => {
     const query = fleetQuery.trim().toLocaleLowerCase("fr");
-    const matchesBeekeeper = beekeeper === "all" || beekeeperOf(twin) === beekeeper;
+    const matchesBeekeeper = beekeeper === "all" || apiaryOf(twin) === beekeeper;
     const matchesSeverity = fleetSeverity === "ALL" || String(twin.global_severity || "").toUpperCase() === fleetSeverity;
-    return matchesBeekeeper && matchesSeverity && (!query || searchable(twin.hive_name, beekeeperOf(twin), twin.global_severity).includes(query));
+    return matchesBeekeeper && matchesSeverity && (!query || searchable(twin.hive_name, apiaryOf(twin), beekeeperOf(twin), twin.global_severity).includes(query));
   };
   const filteredTwins = twins.filter(matchesFleet);
   const focusedTwin = twins.find((twin) => twin.hive_id === focusedHiveId);
@@ -1891,8 +2384,33 @@ export function OperationalTwinsPage({ data, openTwin, go }) {
     setIsFleetFullscreen(false);
   };
 
-  return <><PageHeader eyebrow="SUPERVISION OPÉRATIONNELLE" title="Operational Twins" subtitle="Etat courant construit uniquement a partir des observations fiables." actions={<button type="button" className="btn secondary" onClick={() => setIsFleetFullscreen(true)} disabled={!data.twins.length}><ArrowsOut/> Zoomer la flotte</button>}/>
-    {twins.length ? <>{!isFleetFullscreen && <><OperationalTwinFleetWorkspace twins={twins} beekeeper={beekeeper} severity={fleetSeverity} query={fleetQuery} beekeeperOf={beekeeperOf} onBeekeeperChange={setBeekeeper} onSeverityChange={setFleetSeverity} onQueryChange={setFleetQuery} onSelectHive={openFleetTwin} onExpand={() => setIsFleetFullscreen(true)}/><ProjectedTwinsExplorer
+  return <><PageHeader
+    eyebrow="SUPERVISION OPÉRATIONNELLE"
+    title="Supervision d’un rucher"
+    subtitle="Choisissez la liste fiable par défaut ou ouvrez la scène 3D interactive pour explorer les projections."
+    actions={<>
+      <div className="twin-presentation-switcher" role="group" aria-label="Mode de présentation des ruches">
+        <button
+          type="button"
+          className={presentationMode === "3d" ? "active" : ""}
+          onClick={() => setPresentationMode("3d")}
+          aria-pressed={presentationMode === "3d"}
+        >
+          <Cube size={16}/> 3D interactive
+        </button>
+        <button
+          type="button"
+          className={presentationMode === "list" ? "active" : ""}
+          onClick={() => setPresentationMode("list")}
+          aria-pressed={presentationMode === "list"}
+        >
+          <ListChecks size={16}/> Liste
+        </button>
+      </div>
+      {presentationMode === "3d" && <button type="button" className="btn secondary" onClick={() => setIsFleetFullscreen(true)} disabled={!data.twins.length}><ArrowsOut/> Agrandir le rucher</button>}
+    </>}
+  />
+    {twins.length ? <>{!isFleetFullscreen && (presentationMode === "3d" ? <OperationalTwinFleetWorkspace twins={twins} beekeeper={beekeeper} severity={fleetSeverity} query={fleetQuery} beekeeperOf={beekeeperOf} apiaryOf={apiaryOf} onBeekeeperChange={setBeekeeper} onSeverityChange={setFleetSeverity} onQueryChange={setFleetQuery} onSelectHive={openFleetTwin} onExpand={() => setIsFleetFullscreen(true)}/> : <ProjectedTwinsExplorer
       twins={filteredTwins}
       totalCount={twins.length}
       beekeeper={beekeeper}
@@ -1903,7 +2421,7 @@ export function OperationalTwinsPage({ data, openTwin, go }) {
       onSeverityChange={setFleetSeverity}
       onClearBeekeeper={() => setBeekeeper("all")}
       onSelectHive={openFleetTwin}
-    /></>}</> : <EmptyOperationalState title="Aucun Operational Twin" text="La projection cree un Twin apres la premiere decision fiable."/>}
+    />)}</> : <EmptyOperationalState title="Aucun Operational Twin" text="La projection cree un Twin apres la premiere decision fiable."/>}
     {isFleetFullscreen && <section
       className={`fleet-fullscreen ${focusedTwin ? "drilldown" : ""}`}
       role="dialog"
@@ -1912,9 +2430,9 @@ export function OperationalTwinsPage({ data, openTwin, go }) {
     >
       <header>
         <div>
-          <span className="section-kicker">{focusedTwin ? "OPERATIONAL TWIN" : "FLOTTE OPÉRATIONNELLE"}</span>
-          <h2>{focusedTwin ? focusedTwin.hive_name : beekeeper === "all" ? "Toutes les ruches" : beekeeper}</h2>
-          <p>{focusedTwin ? "" : ""}</p>
+          <span className="section-kicker">{focusedTwin ? "OPERATIONAL TWIN" : "SUPERVISION DU RUCHER"}</span>
+          <h2>{focusedTwin ? focusedTwin.hive_name : beekeeper === "all" ? "Tous les ruchers" : beekeeper}</h2>
+          <p>{focusedTwin ? "État projeté, signaux fiables et coordination contextuelle." : "Filtrez les ruches, comparez leurs états puis ouvrez un Twin détaillé."}</p>
         </div>
         <div className="fleet-fullscreen-actions">
           {focusedTwin && <>
@@ -1957,8 +2475,8 @@ export function OperationalTwinsPage({ data, openTwin, go }) {
         <FleetTwinDrilldown
           key={focusedTwin.hive_id}
           twin={focusedTwin}
-          onOpenCoordination={() => go?.("coordination")}
           onActionsReady={setFocusedTwinActions}
+          comparisonTwins={twins}
         />
         {isTwinSceneLoading && <div className="fleet-drilldown-loading" role="status"><Cube size={30}/><strong>Chargement de la scène Unity</strong><span>Préparation du Twin {focusedTwin.hive_name}</span></div>}
       </> : <OperationalTwinFleetWorkspace
@@ -1967,6 +2485,7 @@ export function OperationalTwinsPage({ data, openTwin, go }) {
         severity={fleetSeverity}
         query={fleetQuery}
         beekeeperOf={beekeeperOf}
+        apiaryOf={apiaryOf}
         onBeekeeperChange={setBeekeeper}
         onSeverityChange={setFleetSeverity}
         onQueryChange={setFleetQuery}
@@ -1983,6 +2502,7 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
   const [annotations, setAnnotations] = useState([]);
   const [annotationError, setAnnotationError] = useState("");
   const [twinActions, setTwinActions] = useState(null);
+  const [detailOpenedAt] = useState(() => new Date());
   const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
@@ -2020,13 +2540,21 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
   }
 
   const author = user?.full_name || user?.name || user?.email || "Technicien I-BEE";
-  const attentionCount = (twin.signals || []).filter((signal) => ["WARNING", "CRITICAL", "DEGRADED"].includes(String(signal.local_severity || "").toUpperCase())).length;
+  const signals = twin.signals || [];
+  const attentionSignals = signals.filter((signal) => ["WARNING", "CRITICAL", "DEGRADED"].includes(String(signal.local_severity || "").toUpperCase()));
+  const attentionCount = attentionSignals.length;
+  const latestEvent = (twin.events || []).find((event) => (event.reason_codes || []).length) || twin.events?.[0];
+  const primarySignal = attentionSignals[0] || signals[0];
+  const primaryReason = latestEvent?.reason_codes?.[0]
+    || primarySignal?.local_state
+    || "Aucune anomalie opérationnelle";
+  const stateSince = latestEvent?.observed_at || primarySignal?.last_changed_at || twin.last_observed_at;
 
   return <>
     <PageHeader
-      eyebrow="OPERATIONAL TWIN"
-      title={twin.hive_name}
-      subtitle="Vue opérationnelle unifiée d’une ruche avec scène 3D, coordination contextuelle et annotations partagées."
+      eyebrow="DÉTAIL OPÉRATIONNEL DE LA RUCHE"
+      title={<><span>{twin.hive_name}</span><Badge tone={tone(twin.global_severity)}>{twin.global_severity}</Badge></>}
+      subtitle={`Responsable : ${twin.beekeeper_name || "non renseigné"} · État construit uniquement à partir d'observations IoT admises.`}
       actions={<div className="single-twin-actions">
         <button type="button" className="fleet-header-action back" onClick={() => go("twins")}>
           <ArrowLeft/><span>Retour au rucher</span>
@@ -2037,7 +2565,7 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
           disabled={!twinActions?.canReplay}
           onClick={() => twinActions?.toggleReplay?.()}
         >
-          <Clock/><span>{twinActions?.replayOpen ? "Quitter le replay" : "Replay"}</span>
+          <Clock/><span>{twinActions?.replayOpen ? "Quitter le playback" : "Playback des états"}</span>
         </button>
         <button
           type="button"
@@ -2055,32 +2583,38 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
           <NotePencil/><span>Ajouter une annotation</span>
         </button>
         <button type="button" className="fleet-header-action simulation" onClick={() => go("simulation")}>
-          <SlidersHorizontal/><span>Simuler une panne</span>
+          <SlidersHorizontal/><span>Tester un scénario</span>
         </button>
       </div>}
     />
 
-    <div className="twin-state-grid operational single-hive-overview">
-      <span><small>SÉVERITÉ GLOBALE</small><Badge tone={tone(twin.global_severity)}>{twin.global_severity}</Badge></span>
-      <span><small>DERNIÈRE OBSERVATION</small><b>{date(twin.last_observed_at)}</b></span>
-      <span><small>RÉVISION</small><b>{twin.revision}</b></span>
-      <span><small>POLITIQUE ACTIVE</small><b>{twin.policy_version || "—"}</b></span>
-      <button type="button" onClick={() => go("coordination")}>
-        <small>SIGNAUX À SUIVRE</small>
-        <b>{attentionCount}</b>
-        <small>{attentionCount ? "Ouvrir la coordination contextuelle" : "Aucun signal critique à traiter"}</small>
-      </button>
-    </div>
+    <section className="single-hive-decision-cards" aria-label="Résumé de la décision opérationnelle">
+      <article className={`single-hive-decision-card cause ${tone(twin.global_severity)}`}>
+        <span className="single-hive-decision-icon"><WarningCircle size={20}/></span>
+        <div><small>CAUSE PRINCIPALE</small><b>{primaryReason.replaceAll("_", " ")}</b><p>{primarySignal ? `${SIGNAL_LABELS[primarySignal.signal_type] || primarySignal.signal_type} · ${String(primarySignal.current_state ?? "—")}` : "Aucun signal contributif"}</p></div>
+      </article>
+      <article className="single-hive-decision-card">
+        <span className="single-hive-decision-icon"><Clock size={20}/></span>
+        <div><small>DANS CET ÉTAT DEPUIS</small><b>{durationLabel(stateSince, detailOpenedAt)}</b><p>Depuis la dernière transition retenue</p></div>
+      </article>
+      <article className="single-hive-decision-card">
+        <span className="single-hive-decision-icon"><Broadcast size={20}/></span>
+        <div><small>DERNIÈRE ACTUALISATION</small><b>{date(twin.last_projected_at || twin.last_observed_at)}</b><p>Projection issue d'une observation admise</p></div>
+      </article>
+      <article className="single-hive-decision-card contributors">
+        <span className="single-hive-decision-icon"><Gear size={20}/></span>
+        <div><small>SIGNAUX CONTRIBUTIFS</small><b>{attentionCount}</b><p>{attentionCount ? "Synthèse affichée dans la vue Twin" : "Aucun écart à traiter"}</p></div>
+      </article>
+    </section>
 
     <FleetTwinDrilldown
       key={twin.hive_id}
       twin={twin}
-      onOpenCoordination={() => go("coordination")}
       onActionsReady={setTwinActions}
+      comparisonTwins={data.twins}
       annotationSlot={<HiveAnnotations annotations={annotations} error={annotationError} onAdd={() => setAnnotationOpen(true)} compact/>}
       onAddAnnotation={() => setAnnotationOpen(true)}
     />
-    <BiologicalObservationPanel hiveId={twin.hive_id} />
 
     {annotationOpen && <AnnotationDialog hiveName={twin.hive_name} author={author} onClose={() => setAnnotationOpen(false)} onSave={saveAnnotation}/>}
   </>;

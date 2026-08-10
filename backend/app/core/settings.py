@@ -89,6 +89,11 @@ class Settings(BaseModel):
         os.getenv("TWIN_OFFLINE_AFTER_SECONDS", "3600")
     )
 
+    # Optional assistive analysis.  The key is intentionally read only from the
+    # runtime environment and must never be committed with the application.
+    groq_api_key: str = os.getenv("GROQ_API_KEY", "")
+    groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+
     kafka_brokers: list[str] = [
         b.strip()
         for b in os.getenv(

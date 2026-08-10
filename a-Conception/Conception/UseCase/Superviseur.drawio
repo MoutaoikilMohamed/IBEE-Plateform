@@ -1,0 +1,109 @@
+<mxfile host="app.diagrams.net" agent="Codex">
+  <diagram id="supervision-operationnelle-corrige" name="Supervision et analyse - corrige">
+    <mxGraphModel dx="2143" dy="863" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;shadow=0;" value="" vertex="1">
+          <mxGeometry height="780" width="700" x="350" y="13" as="geometry" />
+        </mxCell>
+        <mxCell id="system-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="I-BEE - Supervision et analyse opérationnelles" vertex="1">
+          <mxGeometry height="28" width="460" x="470" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="apiary-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;shadow=0;" value="" vertex="1">
+          <mxGeometry height="124" width="650" x="375" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="apiary-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="Supervision d&#39;un rucher" vertex="1">
+          <mxGeometry height="22" width="310" x="545" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="examination-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;shadow=0;" value="" vertex="1">
+          <mxGeometry height="313" width="650" x="375" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="examination-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="Examen d&#39;une ruche" vertex="1">
+          <mxGeometry height="22" width="310" x="545" y="213" as="geometry" />
+        </mxCell>
+        <mxCell id="simulation-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;shadow=0;" value="" vertex="1">
+          <mxGeometry height="241" width="650" x="378" y="534" as="geometry" />
+        </mxCell>
+        <mxCell id="simulation-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="Simulation opérationnelle isolée" vertex="1">
+          <mxGeometry height="22" width="360" x="520" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="supervise-apiary" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Superviser les ruches&lt;br&gt;d&#39;un rucher" vertex="1">
+          <mxGeometry height="48" width="238" x="391" y="113" as="geometry" />
+        </mxCell>
+        <mxCell id="filter-hives" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Rechercher et filtrer&lt;br&gt;les ruches" vertex="1">
+          <mxGeometry height="48" width="171" x="833" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="examine-hive" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Examiner une ruche" vertex="1">
+          <mxGeometry height="48" width="193" x="391" y="315" as="geometry" />
+        </mxCell>
+        <mxCell id="state-freshness" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter l&#39;état,&lt;br&gt;sa cause et sa fraîcheur" vertex="1">
+          <mxGeometry height="48" width="245" x="759" y="242" as="geometry" />
+        </mxCell>
+        <mxCell id="explore-signals" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Explorer les équipements&lt;br&gt;et leurs signaux" vertex="1">
+          <mxGeometry height="48" width="245" x="759" y="318" as="geometry" />
+        </mxCell>
+        <mxCell id="playback" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Rejouer l&#39;évolution&lt;br&gt;des états" vertex="1">
+          <mxGeometry height="48" width="245" x="763" y="384" as="geometry" />
+        </mxCell>
+        <mxCell id="decision-trace" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter la trace&lt;br&gt;de décision" vertex="1">
+          <mxGeometry height="48" width="245" x="759" y="451" as="geometry" />
+        </mxCell>
+        <mxCell id="run-simulation" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Exécuter une&lt;br&gt;simulation isolée" vertex="1">
+          <mxGeometry height="48" width="147" x="402" y="612" as="geometry" />
+        </mxCell>
+        <mxCell id="configure-scenario" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Configurer un scénario" vertex="1">
+          <mxGeometry height="44" width="157" x="828" y="586" as="geometry" />
+        </mxCell>
+        <mxCell id="observe-transitions" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Observer les transitions&lt;br&gt;simulées" vertex="1">
+          <mxGeometry height="48" width="193" x="811" y="651" as="geometry" />
+        </mxCell>
+        <mxCell id="export-report" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Exporter le rapport&lt;br&gt;de simulation" vertex="1">
+          <mxGeometry height="44" width="197" x="807" y="709" as="geometry" />
+        </mxCell>
+        <mxCell id="supervisor" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;" value="Superviseur" vertex="1">
+          <mxGeometry height="100" width="56" x="117" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="simulation-note" parent="1" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=8;fontColor=#000000;shadow=0;" value="&lt;b&gt;Simulation isolée&lt;/b&gt;&lt;br&gt;&lt;br&gt;La simulation ne modifie ni l&#39;état opérationnel réel,&lt;br&gt;ni les indicateurs de production, ni les notifications réelles." vertex="1">
+          <mxGeometry height="130" width="270" x="39" y="583" as="geometry" />
+        </mxCell>
+        <mxCell id="association-supervise" edge="1" parent="1" source="supervisor" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="supervise-apiary" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="association-examine" edge="1" parent="1" source="supervisor" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="examine-hive" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="association-simulation" edge="1" parent="1" source="supervisor" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="run-simulation" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-filter" edge="1" parent="1" source="filter-hives" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="supervise-apiary" value="&amp;lt;&amp;lt;Extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="include-state" edge="1" parent="1" source="examine-hive" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="state-freshness" value="&amp;lt;&amp;lt;Includ&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-signals" edge="1" parent="1" source="explore-signals" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="examine-hive" value="&amp;lt;&amp;lt;Extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-playback" edge="1" parent="1" source="playback" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="examine-hive" value="&amp;lt;&amp;lt;Extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-trace" edge="1" parent="1" source="decision-trace" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="examine-hive" value="&amp;lt;&amp;lt;Extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="include-configure" edge="1" parent="1" source="run-simulation" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="configure-scenario" value="&amp;lt;&amp;lt;Includ&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="include-transitions" edge="1" parent="1" source="run-simulation" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="observe-transitions" value="&amp;lt;&amp;lt;Includ&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-report" edge="1" parent="1" source="export-report" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="run-simulation" value="&amp;lt;&amp;lt;Extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note-link" edge="1" parent="1" source="run-simulation" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=3 3;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="simulation-note" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

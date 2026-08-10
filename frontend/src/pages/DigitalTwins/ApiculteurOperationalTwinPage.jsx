@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3, Expand, FileText, ShieldCheck } from "lucide-react";
 
 import { getApiculteurOperationalTwins } from "../../api/operationalTechnician";
-import BiologicalObservationPanel from "../../features/biologicalState/BiologicalObservationPanel";
 import OperationalTwinFleetWorkspace from "../../features/operationalTwin/OperationalTwinFleetWorkspace";
 import { FleetTwinDrilldown } from "../Technician/OperationalPages";
 import "../../features/operationalTwin/operationalTwinDrilldown.css";
@@ -96,7 +95,6 @@ export default function ApiculteurOperationalTwinPage() {
       <Metric label="Signaux fiables" value={`${twin.signals?.length || 0} / 5`} tone="normal" />
     </div>
     <div className="apiculteur-readonly-note"><ShieldCheck size={17}/>Mode lecture: aucune simulation, annotation, création d'incident ou demande de vérification n'est disponible.</div>
-    <FleetTwinDrilldown twin={twin} readOnly onActionsReady={setActions} />
-    <BiologicalObservationPanel hiveId={twin.hive_id} />
+    <FleetTwinDrilldown twin={twin} onActionsReady={setActions} />
   </section>;
 }

@@ -372,3 +372,62 @@
   color: #2b8550;
   transform: translateX(2px);
 }
+
+/* Evidence-led reading for the Twin detail: state, proof, then coordination. */
+.fleet-twin-drilldown .twin-evidence-summary,
+.fleet-twin-drilldown .twin-evidence-justification {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  margin-top: 13px;
+  padding-bottom: 10px;
+  overflow-y: auto;
+}
+
+.twin-evidence-state,
+.twin-evidence-cause,
+.twin-evidence-rule {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid #d8e7dd;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f4fbf6, #fff);
+}
+
+.twin-evidence-state > span,
+.twin-evidence-cause > span,
+.twin-evidence-contributors > span {
+  color: #809187;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .1em;
+}
+
+.twin-evidence-state b { width: max-content; padding: 5px 9px; border-radius: 999px; background: #e9f7ee; color: #168244; font-size: 11px; }
+.twin-evidence-state b.warning,
+.twin-evidence-state b.degraded { background: #fff3db; color: #c67b00; }
+.twin-evidence-state b.critical { background: #ffedef; color: #d64451; }
+.twin-evidence-state small { color: #607766; font-size: 10px; line-height: 1.45; }
+.twin-evidence-cause b,
+.twin-evidence-rule b { color: #274334; font-size: 13px; }
+.twin-evidence-cause p,
+.twin-evidence-rule p { margin: 0; color: #6d8273; font-size: 10px; line-height: 1.45; }
+
+.twin-evidence-contributors { display: grid; gap: 7px; padding: 2px 0; }
+.twin-evidence-contributors button { width: 100%; display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 10px; border: 1px solid #e4ebe6; border-radius: 10px; background: rgba(255,255,255,.72); color: #375346; text-align: left; cursor: pointer; }
+.twin-evidence-contributors button:hover { border-color: #aed0ba; background: #fff; }
+.twin-evidence-contributors i { width: 7px; height: 7px; border-radius: 50%; background: #23a763; }
+.twin-evidence-contributors i.warning,
+.twin-evidence-contributors i.degraded { background: #e99c1d; }
+.twin-evidence-contributors i.critical { background: #e6535b; }
+.twin-evidence-contributors i.unknown { background: #97a1aa; }
+.twin-evidence-contributors b { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.twin-evidence-contributors em { color: #6c8273; font-size: 8px; font-style: normal; font-weight: 850; }
+
+.twin-evidence-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.twin-evidence-facts span { min-width: 0; display: grid; gap: 3px; padding: 11px; border: 1px solid #e2eae4; border-radius: 11px; background: #fff; }
+.twin-evidence-facts small { color: #829187; font-size: 8px; }
+.twin-evidence-facts b { overflow: hidden; color: #385143; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }

@@ -17,6 +17,7 @@ from app.api.routes_auth               import router as auth_router
 from app.api.routes_health             import router as health_router
 from app.api.routes_feedback           import router as feedback_router
 from app.api.routes_hives              import router as hives_router
+from app.api.routes_biological_insights import router as biological_insights_router
 from app.api.routes_notifications      import router as notifications_router
 from app.api.routes_support            import router as support_router
 from app.api.routes_threshold_profiles import router as threshold_profiles_router
@@ -99,6 +100,7 @@ app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 app.include_router(health_router)
 app.include_router(webhooks_router,             prefix="/webhooks",   tags=["webhooks"])
 app.include_router(hives_router,                prefix="/api",        tags=["api"])
+app.include_router(biological_insights_router,  prefix="/api",        tags=["biological-insights"])
 app.include_router(auth_router,                 prefix="/auth",       tags=["auth"])
 app.include_router(notifications_router,        prefix="/api",        tags=["notifications"])
 app.include_router(alert_stats_router,          prefix="/api",        tags=["alert-stats"])

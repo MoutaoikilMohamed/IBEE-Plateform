@@ -11,11 +11,11 @@ import ContextConversation from "./ContextConversation";
 import "./twinIncidentPanel.css";
 
 const LABELS = {
-  HIVE_AT_REFERENCE: "Température",
-  LID_CLOSED: "Humidité",
-  MAIN_POWER_PRESENT: "Poids",
-  BACKUP_POWER_AVAILABLE: "GPS",
-  INSIDE_GEOFENCE: "Qualité transmission",
+  HIVE_AT_REFERENCE: "Référence magnétique",
+  LID_CLOSED: "Couvercle",
+  MAIN_POWER_PRESENT: "Alimentation principale",
+  BACKUP_POWER_AVAILABLE: "Source de secours",
+  INSIDE_GEOFENCE: "Zone autorisée",
 };
 
 function normalizeError(error) {
@@ -28,7 +28,7 @@ function normalizeError(error) {
 export default function TwinIncidentPanel({ twin, signal, signals = [], onSelectSignal, annotationSlot, onOpenCoordination, onStartLocalVerification, onMessageSummaryChange }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ibee.twin-coordination.collapsed") === "true");
   const [width, setWidth] = useState(() => Number(localStorage.getItem("ibee.twin-coordination.width")) || 380);
-  const [tab, setTab] = useState("action");
+  const [tab, setTab] = useState("summary");
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
@@ -44,6 +44,13 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
 
   const label = LABELS[signal?.signal_type] || signal?.signal_type || "Signal opérationnel";
   const isNormal = signal?.acquisition_status === "OK" && signal?.local_severity === "NORMAL";
+  const attentionSignals = signals.filter((item) => {
+    const severity = String(item.local_severity || "").toUpperCase();
+    return item.acquisition_status !== "OK" || ["WARNING", "DEGRADED", "CRITICAL"].includes(severity);
+  });
+  const latestEvent = (twin.events || []).find((item) => (item.reason_codes || []).length) || twin.events?.[0];
+  const primarySignal = attentionSignals[0] || signal || signals[0];
+  const primaryReason = latestEvent?.reason_codes?.[0] || primarySignal?.local_state || "Aucune anomalie projetée";
 
   useEffect(() => {
     if (!signal) return;
@@ -189,11 +196,23 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
     {collapsed ? <span className="twin-incident-rail"><Siren size={17}/><b>Coordination</b></span> : <div className="twin-incident-content">
       <header><span className="twin-incident-icon"><Siren size={18}/></span><div><span className="section-kicker">COORDINATION CONTEXTUELLE</span><h2>{twin.hive_name}</h2><p>{label} · état projeté fiable</p></div></header>
       <nav className="twin-incident-tabs" aria-label="Vues de coordination">
-        <button type="button" className={tab === "action" ? "active" : ""} onClick={() => setTab("action")}><Siren size={14}/> À traiter</button>
-        <button type="button" className={tab === "verification" ? "active" : ""} onClick={() => setTab("verification")}><ClipboardCheck size={14}/> Vérification</button>
-        <button type="button" className={tab === "conversations" ? "active" : ""} onClick={() => setTab("conversations")}><MessageSquareMore size={14}/> Messages</button>
+        <button type="button" className={tab === "summary" ? "active" : ""} onClick={() => setTab("summary")}><Siren size={14}/> Synthèse</button>
+        <button type="button" className={tab === "justification" ? "active" : ""} onClick={() => setTab("justification")}><ClipboardCheck size={14}/> Justification</button>
+        <button type="button" className={tab === "action" ? "active" : ""} onClick={() => setTab("action")}><MessageSquareMore size={14}/> Coordination</button>
         <button type="button" className={tab === "history" ? "active" : ""} onClick={() => setTab("history")}><History size={14}/> Historique</button>
       </nav>
+
+      {tab === "summary" && <section className="twin-evidence-summary">
+        <div className="twin-evidence-state"><span>ÉTAT OPÉRATIONNEL</span><b className={String(twin.global_severity || "NORMAL").toLowerCase()}>{twin.global_severity || "NORMAL"}</b><small>État calculé à partir des observations retenues</small></div>
+        <div className="twin-evidence-cause"><span>CAUSE PRINCIPALE</span><b>{primaryReason.replaceAll("_", " ")}</b><p>{LABELS[primarySignal?.signal_type] || primarySignal?.signal_type || "Aucun signal contributif"}</p></div>
+        <div className="twin-evidence-contributors"><span>SIGNAUX CONTRIBUTIFS</span>{signals.map((item) => <button type="button" key={item.signal_type} onClick={() => onSelectSignal?.(item.signal_type)}><i className={String(item.local_severity || "NORMAL").toLowerCase()}/><b>{LABELS[item.signal_type] || item.signal_type}</b><em>{item.local_severity || "NORMAL"}</em></button>)}</div>
+      </section>}
+
+      {tab === "justification" && <section className="twin-evidence-justification">
+        <span className="section-kicker">PREUVES DE DÉCISION</span>
+        <div className="twin-evidence-facts"><span><small>Politique</small><b>{twin.policy_version || "—"}</b></span><span><small>Événement source</small><b>{latestEvent?.source_event_id || twin.last_source_event_id || "—"}</b></span><span><small>Observé à</small><b>{latestEvent?.observed_at ? new Date(latestEvent.observed_at).toLocaleString("fr-FR") : "—"}</b></span><span><small>Projeté à</small><b>{twin.last_projected_at ? new Date(twin.last_projected_at).toLocaleString("fr-FR") : "—"}</b></span></div>
+        <div className="twin-evidence-rule"><b>{primaryReason.replaceAll("_", " ")}</b><p>Cette justification provient de l'événement retenu et de la politique opérationnelle active.</p></div>
+      </section>}
 
       {tab === "action" && <>
         <div className="twin-incident-signal"><span>Signal sélectionné</span><b>{label}</b><small>{String(signal?.current_state ?? "—")} · {signal?.acquisition_status || "—"}</small></div>
@@ -217,7 +236,7 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
         {loadingConversations ? <p>Chargement des conversations…</p> : conversations.length ? <><div className="conversation-picker">{conversations.map((item) => <button type="button" key={item.reference} className={selectedConversation === item.reference ? "active" : ""} onClick={() => setSelectedConversation(item.reference)}><b>{item.incident_reference || item.reference}</b><span>{item.title}</span><em>{item.message_count || 0}</em></button>)}</div><ContextConversation reference={selectedConversation} compact/></> : <div className="twin-incident-normal"><b>Aucune conversation ouverte</b><p>La conversation est créée automatiquement avec la demande de vérification locale.</p></div>}
       </section>}
 
-      {tab === "history" && <section className="twin-incident-history"><span className="section-kicker">OBSERVATIONS PROJETÉES</span>{(twin.events || []).length ? <ol>{twin.events.slice(0, 8).map((event) => <li key={event.id || `${event.type}-${event.observed_at}`}><b>{event.type || "Transition"}</b><span>{event.old_state || "—"} → {event.new_state || "—"}</span><time>{event.observed_at ? new Date(event.observed_at).toLocaleString("fr-FR") : "—"}</time></li>)}</ol> : <p>Les transitions fiables de cette ruche apparaîtront ici après projection.</p>}</section>}
+      {tab === "history" && <section className="twin-incident-history"><span className="section-kicker">OBSERVATIONS PROJETÉES</span>{(twin.events || []).length ? <ol>{twin.events.slice(0, 8).map((event) => <li key={event.id || `${event.event_type}-${event.observed_at}`}><b>{event.event_type || "Transition"}</b><span>{event.previous_value ?? "—"} → {event.new_value ?? "—"}</span><time>{event.observed_at ? new Date(event.observed_at).toLocaleString("fr-FR") : "—"}</time></li>)}</ol> : <p>Les transitions fiables de cette ruche apparaîtront ici après projection.</p>}</section>}
 
       {tab !== "conversations" && annotationSlot}
       <footer className="twin-incident-history-entry">

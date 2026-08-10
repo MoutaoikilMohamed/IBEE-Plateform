@@ -1,0 +1,58 @@
+import {
+  ArrowRight, Broadcast, Cube, Door, Drop, HardDrives, Scales,
+  ShieldCheck, Thermometer
+} from "@phosphor-icons/react";
+
+export function Badge({ children, tone = "ok" }) {
+  return <span className={`badge ${tone}`}>{children}</span>;
+}
+
+export function SensorIcon({ sensor }) {
+  const Icon = sensor.startsWith("TEMP") ? Thermometer
+    : sensor.startsWith("HUM") ? Drop
+    : sensor.startsWith("WEIGHT") ? Scales
+    : sensor.startsWith("DOOR") ? Door : HardDrives;
+  return <span className="sensor-icon"><Icon size={18} weight="bold" /></span>;
+}
+
+export function PageHeader({ eyebrow, title, subtitle, actions }) {
+  return <div className="page-header">
+    <div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
+    <div className="header-actions">{actions}</div>
+  </div>;
+}
+
+export function Metric({ icon: Icon, label, value, sub, tone }) {
+  return <div className="metric"><span className={`metric-icon ${tone || ""}`}><Icon size={20} weight="duotone" /></span><div><span>{label}</span><strong>{value}</strong><small>{sub}</small></div></div>;
+}
+
+export function PipelineRibbon({ go }) {
+  return <div className="pipeline-ribbon">
+    <button onClick={() => go?.("source-detail")} className="pipeline-step"><span className="step-number orange">1</span><span><small>SOURCE D&apos;ORIGINE</small><strong>ChirpStack / Adapter</strong><em>Connectée</em></span></button>
+    <ArrowRight size={18} className="flow-arrow" />
+    <button onClick={() => go?.("flow-detail")} className="pipeline-step"><span className="step-number green">2</span><span><small>DÉCISION DE VALIDATION</small><strong>ACCEPTED</strong><em>8 règles vérifiées</em></span></button>
+    <ArrowRight size={18} className="flow-arrow" />
+    <button onClick={() => go?.("twin")} className="pipeline-step"><span className="step-number navy">3</span><span><small>IMPACT MÉTIER</small><strong>Ruche 1 synchronisée</strong><em>État Normal</em></span></button>
+  </div>;
+}
+
+export function HivePreview({ className = "hive-image", alt = "Jumeau numérique de la Ruche 1" }) {
+  return <img src="/ibee-beehive.png" alt={alt} className={className} />;
+}
+
+export function MeasurementTable({ measurements, go }) {
+  return <div className="table-wrap"><table><thead><tr><th>Capteur</th><th>Valeur</th><th>Source</th><th>Horodatage</th><th>Décision</th><th>Latence</th></tr></thead><tbody>
+    {measurements.map((m, i) => <tr key={`${m.sensor}-${i}`} onClick={() => go?.("flow-detail")} className="click-row">
+      <td><div className="sensor-cell"><SensorIcon sensor={m.sensor}/><span><strong>{m.sensor}</strong><small>{m.label}</small></span></div></td>
+      <td><strong>{m.value}</strong></td><td>{m.source}<small className="cell-sub">/ Adapter</small></td><td>{m.time}</td><td><Badge tone={m.tone}>{m.decision}</Badge></td><td>{m.latency}<ArrowRight size={14}/></td>
+    </tr>)}
+  </tbody></table></div>;
+}
+
+export function ArchitectureSummary() {
+  return <div className="mapping-summary">
+    <div><span className="source-logo s0"><Broadcast/></span><span><small>ENTRÉE</small><strong>Payload externe</strong></span></div><ArrowRight/>
+    <div><span className="adapter-icon a0"><ShieldCheck/></span><span><small>TRANSFORMATION</small><strong>Input Adapter</strong></span></div><ArrowRight/>
+    <div><span className="command-icon"><Cube/></span><span><small>SORTIE</small><strong>MeasurementCommand</strong></span></div>
+  </div>;
+}

@@ -21,6 +21,10 @@ services:
     build:
       context: ..
       dockerfile: backend/Dockerfile
+    # Local-only integrations are loaded from the repository root. This file is
+    # ignored by Git and is never copied into the backend image.
+    env_file:
+      - ../.env
     environment:
       DATABASE_URL: postgresql+psycopg://ibee:ibee@db:5432/ibee
       KAFKA_ENABLED: "false"

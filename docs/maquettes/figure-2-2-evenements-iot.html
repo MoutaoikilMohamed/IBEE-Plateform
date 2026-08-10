@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Figure 2.2 - Consultation des &eacute;v&eacute;nements</title>
+  <link rel="stylesheet" href="report-interfaces.css">
+</head>
+<body>
+  <main class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">I</span> I-BEE</div>
+      <div class="nav-label">PILOTAGE</div>
+      <a class="nav-item" href="#">Tableau de bord</a>
+      <a class="nav-item" href="#">Ruches et &eacute;quipements</a>
+      <a class="nav-item active" href="#">&Eacute;v&eacute;nements re&ccedil;us</a>
+      <div class="nav-label">SUPERVISION</div>
+      <a class="nav-item" href="#">Incidents</a>
+      <a class="nav-item" href="#">Historique</a>
+      <div class="profile"><strong>Superviseur</strong><small>Coop&eacute;rative I-BEE</small></div>
+    </aside>
+    <section class="content">
+      <div class="crumb">I-BEE &nbsp;/&nbsp; &Eacute;v&eacute;nements IoT</div>
+      <div class="topline"><div><h1>&Eacute;v&eacute;nements re&ccedil;us</h1><p class="subtitle">Consultation et filtrage des messages transmis par les &eacute;quipements.</p></div><span class="tag">Flux simul&eacute;</span></div>
+      <div class="metrics">
+        <div class="metric"><small>&Eacute;v&eacute;nements aujourd'hui</small><strong>184</strong><span class="trend">+12% depuis hier</span></div>
+        <div class="metric"><small>Accept&eacute;s</small><strong>171</strong><span class="trend">93% des messages</span></div>
+        <div class="metric"><small>&Agrave; examiner</small><strong>9</strong><span class="sub">contr&ocirc;le requis</span></div>
+        <div class="metric"><small>Rejet&eacute;s</small><strong>4</strong><span class="sub">contrat ou doublon</span></div>
+      </div>
+      <section class="panel">
+        <header class="panel-head"><div><h2>Journal des &eacute;v&eacute;nements</h2><p>Les informations affich&eacute;es permettent d'identifier la source, la ruche et le r&eacute;sultat du traitement.</p></div><span id="count" class="tag">6 r&eacute;sultats</span></header>
+        <div class="filters">
+          <input id="search" type="search" placeholder="Rechercher un identifiant, une ruche ou une source">
+          <select id="source"><option value="all">Toutes les sources</option><option value="chirpstack">ChirpStack</option><option value="ttn">TTN</option><option value="simulateur">Simulateur</option></select>
+          <div class="radio-group"><label><input type="radio" name="status" value="all" checked>Tous</label><label><input type="radio" name="status" value="accepted">Accept&eacute;s</label><label><input type="radio" name="status" value="review">&Agrave; examiner</label><label><input type="radio" name="status" value="rejected">Rejet&eacute;s</label></div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Horodatage</th><th>Source</th><th>Ruche</th><th>&Eacute;v&eacute;nement</th><th>R&eacute;sultat</th><th></th></tr></thead>
+          <tbody id="rows">
+            <tr data-source="chirpstack" data-status="accepted"><td>13/07/2026 <span class="sub">10:42:51</span></td><td>ChirpStack<span class="sub">Kafka</span></td><td><span class="identity">Ruche M-03</span></td><td><span class="identity">uplink-84f3a9</span><span class="sub">Observation biologique</span></td><td><span class="status normal">ACCEPT&Eacute;</span></td><td><button class="link-button">D&eacute;tail</button></td></tr>
+            <tr data-source="ttn" data-status="review"><td>13/07/2026 <span class="sub">10:40:18</span></td><td>The Things Network<span class="sub">MQTT</span></td><td><span class="identity">Ruche P-12</span></td><td><span class="identity">uplink-9ae2d1</span><span class="sub">Humidit&eacute; hors plage</span></td><td><span class="status warning">&Agrave; EXAMINER</span></td><td><button class="link-button">D&eacute;tail</button></td></tr>
+            <tr data-source="chirpstack" data-status="accepted"><td>13/07/2026 <span class="sub">10:36:02</span></td><td>ChirpStack<span class="sub">Kafka</span></td><td><span class="identity">Ruche M-04</span></td><td><span class="identity">uplink-59cf11</span><span class="sub">Observation op&eacute;rationnelle</span></td><td><span class="status normal">ACCEPT&Eacute;</span></td><td><button class="link-button">D&eacute;tail</button></td></tr>
+            <tr data-source="simulateur" data-status="rejected"><td>13/07/2026 <span class="sub">10:31:24</span></td><td>Simulateur<span class="sub">HTTP</span></td><td><span class="identity">Ruche M-08</span></td><td><span class="identity">sim-1c07ee</span><span class="sub">Contrat incomplet</span></td><td><span class="status critical">REJET&Eacute;</span></td><td><button class="link-button">D&eacute;tail</button></td></tr>
+            <tr data-source="ttn" data-status="accepted"><td>13/07/2026 <span class="sub">10:26:47</span></td><td>The Things Network<span class="sub">MQTT</span></td><td><span class="identity">Ruche P-13</span></td><td><span class="identity">uplink-6dca91</span><span class="sub">Batterie &agrave; 3.8 V</span></td><td><span class="status normal">ACCEPT&Eacute;</span></td><td><button class="link-button">D&eacute;tail</button></td></tr>
+            <tr data-source="chirpstack" data-status="rejected"><td>13/07/2026 <span class="sub">10:19:10</span></td><td>ChirpStack<span class="sub">Kafka</span></td><td><span class="identity">Ruche M-03</span></td><td><span class="identity">uplink-84f3a9</span><span class="sub">Doublon de livraison</span></td><td><span class="status critical">DOUBLON</span></td><td><button class="link-button">D&eacute;tail</button></td></tr>
+          </tbody></table></div>
+        <p id="empty" class="empty" hidden>Aucun &eacute;v&eacute;nement ne correspond aux filtres.</p>
+      </section>
+    </section>
+  </main>
+  <script>
+    const search = document.querySelector('#search'); const source = document.querySelector('#source'); const rows = [...document.querySelectorAll('#rows tr')]; const count = document.querySelector('#count'); const empty = document.querySelector('#empty');
+    function filterRows() { const query = search.value.toLowerCase(); const status = document.querySelector('input[name="status"]:checked').value; let visible = 0;
+      rows.forEach(row => { const show = row.textContent.toLowerCase().includes(query) && (source.value === 'all' || row.dataset.source === source.value) && (status === 'all' || row.dataset.status === status); row.hidden = !show; if (show) visible++; });
+      count.textContent = `${visible} r&eacute;sultat${visible > 1 ? 's' : ''}`; empty.hidden = visible !== 0;
+    }
+    search.addEventListener('input', filterRows); source.addEventListener('change', filterRows); document.querySelectorAll('input[name="status"]').forEach(input => input.addEventListener('change', filterRows));
+  </script>
+</body>
+</html>

@@ -44,6 +44,7 @@ const SIGNAL_HOTSPOTS = [
 const BIOLOGICAL_SIGNAL_MESHES = {
   BIO_TEMPERATURE: ["IOT_CONTROL_BOX", "SENSOR_TILT"],
   BIO_HUMIDITY: ["SENSOR_COMMUNICATION", "INDICATOR_COMMUNICATION"],
+  BIO_SOUND: ["SENSOR_COMMUNICATION", "COMMUNICATION_ANTENNA"],
   BIO_WEIGHT: ["SENSOR_HIVE_PRESENCE", "PRESENCE_MAGNET"],
   BIO_BATTERY: ["SENSOR_BATTERY", "INDICATOR_BATTERY"],
   BIO_DOOR: ["HIVE_DOOR", "SENSOR_DOOR", "INDICATOR_DOOR"],
@@ -52,6 +53,7 @@ const BIOLOGICAL_SIGNAL_MESHES = {
 const BIOLOGICAL_HOTSPOTS = [
   { signalType: "BIO_TEMPERATURE", nodeName: "IOT_CONTROL_BOX", label: "Température", offset: [-0.16, 0.2, 0] },
   { signalType: "BIO_HUMIDITY", nodeName: "SENSOR_COMMUNICATION", label: "Humidité", offset: [0, 0.2, 0] },
+  { signalType: "BIO_SOUND", nodeName: "COMMUNICATION_ANTENNA", label: "Son", offset: [0.16, 0.2, 0] },
   { signalType: "BIO_WEIGHT", nodeName: "SENSOR_HIVE_PRESENCE", label: "Poids", offset: [0, 0.2, 0] },
   { signalType: "BIO_BATTERY", nodeName: "SENSOR_BATTERY", label: "Batterie", offset: [0.16, 0.2, 0] },
   { signalType: "BIO_DOOR", nodeName: "INDICATOR_DOOR", label: "Porte", offset: [0, 0.2, 0] },

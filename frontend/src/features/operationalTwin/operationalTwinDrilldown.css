@@ -965,9 +965,89 @@ body.fleet-panel-is-resizing .twin-incident-panel {
   font-weight: 600;
 }
 
+.single-hive-trust-strip {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) minmax(360px, auto);
+  align-items: center;
+  gap: 13px;
+  margin: 0 0 16px;
+  padding: 14px 17px;
+  border: 1px solid #cfe5d8;
+  border-left: 4px solid #24a35e;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at right top, rgba(76, 187, 117, .10), transparent 34%),
+    linear-gradient(105deg, #f4fcf6, #ffffff 56%);
+  box-shadow: 0 10px 26px rgba(31, 85, 50, .06);
+}
+
+.single-hive-trust-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #17854a;
+  background: #e5f7eb;
+}
+
+.single-hive-trust-strip > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.single-hive-trust-strip small,
+.single-hive-trust-strip dt {
+  color: #809186;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .09em;
+}
+
+.single-hive-trust-strip b {
+  overflow: hidden;
+  color: #214632;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.single-hive-trust-strip dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(108px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.single-hive-trust-strip dl div {
+  display: grid;
+  gap: 3px;
+}
+
+.single-hive-trust-strip dt,
+.single-hive-trust-strip dd {
+  margin: 0;
+}
+
+.single-hive-trust-strip dd {
+  color: #294f39;
+  font-size: 10px;
+  font-weight: 750;
+}
+
 @media (max-width: 980px) {
   .single-twin-actions {
     justify-content: flex-start;
+  }
+
+  .single-hive-trust-strip {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .single-hive-trust-strip dl {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1091,6 +1171,42 @@ body.fleet-panel-is-resizing .twin-incident-panel {
   align-self: stretch;
 }
 
+.fleet-twin-biological-panel {
+  z-index: 8;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid rgba(214, 226, 218, .82);
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .95), rgba(247, 251, 248, .83));
+  box-shadow:
+    0 28px 70px rgba(29, 52, 39, .18),
+    0 8px 22px rgba(29, 52, 39, .08),
+    inset 0 1px 0 rgba(255, 255, 255, .96);
+  backdrop-filter: blur(24px) saturate(1.12);
+  -webkit-backdrop-filter: blur(24px) saturate(1.12);
+}
+
+.fleet-twin-biological-panel::before {
+  content: "";
+  display: block;
+  height: 3px;
+  margin: -18px 4px 15px;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(90deg, #1ea76b, #73d79c);
+  box-shadow: 0 0 18px rgba(36, 166, 96, .3);
+}
+
+.fleet-twin-biological-note {
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #e4ece6;
+  color: #6b7b8f;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .fleet-twin-signals-scroll {
   padding: 16px;
 }
@@ -1139,6 +1255,11 @@ body.fleet-panel-is-resizing .twin-incident-panel {
     grid-template-columns: minmax(62px, 270px) minmax(0, 1fr);
     min-height: 760px;
   }
+
+  .fleet-twin-biological-panel {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1165,4 +1286,94 @@ body.fleet-panel-is-resizing .twin-incident-panel {
     left: 12px;
     bottom: 58px;
   }
+
+  .single-hive-trust-strip {
+    grid-template-columns: 38px minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .single-hive-trust-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .single-hive-trust-strip b {
+    white-space: normal;
+  }
+
+.single-hive-trust-strip dl {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+}
+
+/* Decision evidence above the three-column Twin workspace. */
+.single-hive-decision-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+
+.single-hive-decision-card {
+  min-width: 0;
+  min-height: 112px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid #dfe8e2;
+  border-top: 3px solid #b4d0be;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff, #f8fcf9);
+  color: #243a50;
+  box-shadow: 0 12px 28px rgba(33, 58, 43, .06);
+  text-align: left;
+}
+
+.single-hive-decision-card.cause.critical { border-top-color: #e85b63; }
+.single-hive-decision-card.cause.warning,
+.single-hive-decision-card.cause.degraded { border-top-color: #efa223; }
+
+.single-hive-decision-card.contributors {
+  grid-template-columns: 42px minmax(0, 1fr) 18px;
+  appearance: none;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.single-hive-decision-card.contributors:hover {
+  transform: translateY(-2px);
+  border-color: #8eb9a0;
+  box-shadow: 0 16px 30px rgba(32, 72, 49, .12);
+}
+
+.single-hive-decision-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #eff7f1;
+  color: #2b8b55;
+}
+
+.single-hive-decision-card.cause.critical .single-hive-decision-icon { background: #fff0f0; color: #d54854; }
+.single-hive-decision-card.cause.warning .single-hive-decision-icon,
+.single-hive-decision-card.cause.degraded .single-hive-decision-icon { background: #fff6e7; color: #d98500; }
+
+.single-hive-decision-card div { min-width: 0; display: grid; gap: 4px; }
+.single-hive-decision-card small { color: #8191a1; font-size: 9px; font-weight: 900; letter-spacing: .08em; }
+.single-hive-decision-card b { overflow: hidden; color: #1c3550; font-size: 14px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.single-hive-decision-card p { margin: 0; color: #718094; font-size: 10px; line-height: 1.4; }
+.single-hive-decision-card > svg { align-self: center; color: #7890a2; }
+
+@media (max-width: 1100px) {
+  .single-hive-decision-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .single-hive-decision-cards { grid-template-columns: 1fr; gap: 10px; }
+  .single-hive-decision-card { min-height: 94px; }
 }

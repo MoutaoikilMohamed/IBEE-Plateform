@@ -1,0 +1,85 @@
+<mxfile host="app.diagrams.net" agent="Codex">
+  <diagram id="apiculteur-espace-metier" name="Espace métier de l&#39;apiculteur">
+    <mxGraphModel dx="1875" dy="755" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;shadow=0;" value="" vertex="1">
+          <mxGeometry height="621" width="730" x="330" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="system-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="I-BEE - Espace métier de l&#39;apiculteur" vertex="1">
+          <mxGeometry height="28" width="510" x="440" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;shadow=0;" value="" vertex="1">
+          <mxGeometry height="245" width="680" x="355" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="Consultation de son périmètre" vertex="1">
+          <mxGeometry height="24" width="300" x="545" y="68" as="geometry" />
+        </mxCell>
+        <mxCell id="notification-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;shadow=0;" value="" vertex="1">
+          <mxGeometry height="121" width="680" x="355" y="326" as="geometry" />
+        </mxCell>
+        <mxCell id="notification-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="Notifications" vertex="1">
+          <mxGeometry height="24" width="220" x="585" y="334" as="geometry" />
+        </mxCell>
+        <mxCell id="communication-package" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;shadow=0;" value="" vertex="1">
+          <mxGeometry height="139" width="680" x="355" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="communication-title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#000000;" value="Communication contextualisée" vertex="1">
+          <mxGeometry height="24" width="320" x="535" y="488" as="geometry" />
+        </mxCell>
+        <mxCell id="apiaries" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter mes ruchers" vertex="1">
+          <mxGeometry height="48" width="205" x="380" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="hive" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter une ruche" vertex="1">
+          <mxGeometry height="48" width="205" x="380" y="219" as="geometry" />
+        </mxCell>
+        <mxCell id="state" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter l&#39;état courant&lt;br&gt;et sa fraîcheur" vertex="1">
+          <mxGeometry height="52" width="250" x="754" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="signals" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter les signaux&lt;br&gt;principaux" vertex="1">
+          <mxGeometry height="48" width="250" x="754" y="178" as="geometry" />
+        </mxCell>
+        <mxCell id="history" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter l&#39;historique&lt;br&gt;récent" vertex="1">
+          <mxGeometry height="48" width="250" x="754" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Consulter mes&lt;br&gt;notifications" vertex="1">
+          <mxGeometry height="48" width="224" x="398" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="open-notification" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Ouvrir une notification" vertex="1">
+          <mxGeometry height="48" width="224" x="760" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="communication" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=13;align=center;verticalAlign=middle;fontColor=#000000;shadow=0;" value="Échanger au sujet&lt;br&gt;d&#39;une ruche" vertex="1">
+          <mxGeometry height="55" width="268" x="508" y="529" as="geometry" />
+        </mxCell>
+        <mxCell id="beekeeper" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontFamily=Arial;fontSize=14;fontStyle=1;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;" value="Apiculteur" vertex="1">
+          <mxGeometry height="105" width="66" x="130" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="association-apiaries" edge="1" parent="1" source="beekeeper" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="apiaries" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="association-hive" edge="1" parent="1" source="beekeeper" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="hive" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="association-notifications" edge="1" parent="1" source="beekeeper" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="notifications" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="association-communication" edge="1" parent="1" source="beekeeper" style="edgeStyle=none;html=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=1;" target="communication" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="include-state" edge="1" parent="1" source="hive" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="state" value="&lt;&lt;include&gt;&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-signals" edge="1" parent="1" source="signals" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="hive" value="&lt;&lt;extend&gt;&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-history" edge="1" parent="1" source="history" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="hive" value="&lt;&lt;extend&gt;&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="extend-open-notification" edge="1" parent="1" source="open-notification" style="edgeStyle=none;html=1;rounded=0;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;startArrow=none;strokeColor=#000000;strokeWidth=1;fontFamily=Arial;fontSize=12;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="notifications" value="&lt;&lt;extend&gt;&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

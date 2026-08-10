@@ -26,8 +26,9 @@ function loadUnityLoader() {
   });
 }
 
-function toUnityState({ health, connectivity, selectedSensor, sensorStates }) {
+function toUnityState({ health, connectivity, selectedSensor, sensorStates, mode }) {
   return {
+    mode,
     health,
     connectivity,
     selectedSensor: selectedSensor || "",
@@ -47,6 +48,7 @@ export default function UnityOperationalTwinScene({
   onAddAnnotation,
   messageCount = 0,
   onOpenMessages,
+  mode = "operational",
 }) {
   const canvasRef = useRef(null);
   const unityRef = useRef(null);
@@ -54,8 +56,8 @@ export default function UnityOperationalTwinScene({
   const [status, setStatus] = useState("loading");
   const [progress, setProgress] = useState(0);
   const viewModel = useMemo(
-    () => toUnityState({ health, connectivity, selectedSensor, sensorStates }),
-    [health, connectivity, selectedSensor, sensorStates],
+    () => toUnityState({ health, connectivity, selectedSensor, sensorStates, mode }),
+    [health, connectivity, selectedSensor, sensorStates, mode],
   );
 
   useEffect(() => {
@@ -63,7 +65,13 @@ export default function UnityOperationalTwinScene({
   }, [onSelect]);
 
   useEffect(() => {
+    if (mode === "biological") {
+      setStatus("fallback");
+      return undefined;
+    }
+
     let cancelled = false;
+    setStatus("loading");
     window.IbeeUnitySignalSelected = (signalType) => onSelectRef.current?.(signalType);
 
     const start = async () => {
@@ -98,7 +106,7 @@ export default function UnityOperationalTwinScene({
       unityRef.current = null;
       if (instance) instance.Quit();
     };
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     if (status !== "ready" || !unityRef.current) return;
@@ -121,6 +129,7 @@ export default function UnityOperationalTwinScene({
       onAddAnnotation={onAddAnnotation}
       messageCount={messageCount}
       onOpenMessages={onOpenMessages}
+      mode={mode}
     />;
   }
 

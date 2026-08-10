@@ -1,12 +1,31 @@
-.biological-observation-panel { margin: 22px 0; padding: 18px; border: 1px solid #d7e9df; border-radius: 8px; background: #f8fcf9; color: #18352a; }
-.biological-observation-panel header { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-.biological-observation-panel header span { display: block; color: #1e8d56; font-size: 11px; font-weight: 800; letter-spacing: 0; }
-.biological-observation-panel h2 { margin: 4px 0 0; font-size: 18px; }
-.biological-observation-panel header b { padding: 6px 9px; border-radius: 5px; background: #e8f7ee; color: #167847; font-size: 12px; white-space: nowrap; }
-.biological-observation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.biological-observation-grid article { display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid #e0ece5; border-radius: 6px; background: #fff; }
-.biological-observation-grid svg { color: #1f9b61; }
-.biological-observation-grid small { display: block; color: #64748b; font-size: 12px; }
-.biological-observation-grid strong { display: block; margin-top: 2px; font-size: 15px; }
-.biological-observation-panel > p { margin: 14px 0 0; color: #577064; font-size: 13px; line-height: 1.5; }
-@media (max-width: 720px) { .biological-observation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.biological-observation-panel { color: #17324d; display: grid; gap: 14px; min-width: 0; }
+.biological-observation-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.biological-observation-head span { display: block; color: #68809a; font-size: 10px; font-weight: 800; letter-spacing: 0; }
+.biological-observation-head h2 { margin: 4px 0 0; font-size: 18px; line-height: 1.1; }
+.biological-observation-head b { border-radius: 99px; background: #e8f7ee; color: #167847; font-size: 11px; padding: 6px 9px; text-align: center; }
+.biological-observation-head b.waiting { background: #fff4dc; color: #a15c00; }
+.biological-observation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.biological-observation-grid article { align-items: center; background: #fbfdfc; border: 1px solid #dfebe4; border-left: 3px solid #26a269; display: flex; gap: 9px; min-height: 58px; padding: 9px; position: relative; }
+.biological-observation-grid article.warning { border-left-color: #f59e0b; }
+.biological-observation-grid article.critical { border-left-color: #e14c55; }
+.biological-metric-icon { align-items: center; background: #ebf8ef; border-radius: 50%; color: #218554; display: inline-flex; height: 30px; justify-content: center; width: 30px; flex: 0 0 30px; }
+.warning .biological-metric-icon { background: #fff5df; color: #d78000; }
+.critical .biological-metric-icon { background: #ffebed; color: #d94048; }
+.biological-observation-grid small { color: #70839a; display: block; font-size: 10px; }
+.biological-observation-grid strong { display: block; font-size: 14px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.biological-observation-grid em { color: #c26700; font-size: 9px; font-style: normal; font-weight: 800; margin-left: auto; align-self: flex-start; }
+.biological-assistant { align-items: center; background: #f3f8ff; border: 1px solid #d5e6fb; display: flex; gap: 12px; justify-content: space-between; padding: 11px; }
+.biological-assistant-kicker { align-items: center; color: #315e9d; display: flex; font-size: 10px; font-weight: 800; gap: 5px; }
+.biological-assistant p { color: #516a84; font-size: 12px; line-height: 1.4; margin: 5px 0 0; }
+.biological-assistant button { align-items: center; background: #fff; border: 1px solid #b6d1f5; color: #174d91; cursor: pointer; display: inline-flex; flex: 0 0 auto; font: inherit; font-size: 12px; font-weight: 700; gap: 6px; padding: 8px 10px; }
+.biological-assistant button:hover:not(:disabled) { background: #eaf3ff; }
+.biological-assistant button:disabled { cursor: wait; opacity: .66; }
+.biological-changes { color: #536d82; font-size: 11px; margin: 0; padding-left: 18px; }
+.biological-changes li + li { margin-top: 3px; }
+.biological-analysis-error { color: #b4232b; font-size: 11px; margin: 0; }
+.biological-disclaimer { border-top: 1px solid #e5edf1; color: #718194; font-size: 10px; line-height: 1.4; margin: 0; padding-top: 10px; }
+.biological-observation-panel.compact .biological-observation-head h2 { font-size: 16px; }
+.biological-observation-panel.compact .biological-observation-grid { grid-template-columns: 1fr; }
+.biological-observation-panel.compact .biological-assistant { align-items: flex-start; flex-direction: column; }
+.biological-observation-panel.compact .biological-assistant button { width: 100%; justify-content: center; }
+@media (max-width: 720px) { .biological-observation-grid { grid-template-columns: 1fr; } .biological-assistant { align-items: flex-start; flex-direction: column; } }
