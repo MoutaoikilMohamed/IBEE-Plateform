@@ -20,7 +20,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.routes_hives import _get_hive_or_404
 from app.biological_state.command import BiologicalMeasurements, BiologicalObservationCommand
-from app.biological_state.policy import BiologicalDecisionPolicyService
+from app.biological_state.policy import (
+    BiologicalDecisionPolicy,
+    BiologicalDecisionPolicyService,
+    policy_from_thresholds,
+)
+from app.core.thresholds import get_thresholds
 from app.core.dependencies import get_current_user, require_hive_access
 from app.core.settings import settings
 from app.db.engine import get_session
@@ -39,7 +44,11 @@ def _metric(value: float | int | bool | None, unit: str = "") -> str:
     return f"{value}{unit}"
 
 
-def _local_summary(measurement: Measurement, previous: Measurement | None) -> dict[str, Any]:
+def _local_summary(
+    measurement: Measurement,
+    previous: Measurement | None,
+    policy: BiologicalDecisionPolicy | None = None,
+) -> dict[str, Any]:
     command = BiologicalObservationCommand(
         device_eui=str(measurement.device_id),
         source="internal_simulator",
@@ -56,9 +65,9 @@ def _local_summary(measurement: Measurement, previous: Measurement | None) -> di
             sound_level=measurement.sound_level,
         ),
     )
-    outcome = BiologicalDecisionPolicyService().evaluate(command)
+    outcome = BiologicalDecisionPolicyService().evaluate(command, policy)
     decisions = (outcome.temperature, outcome.humidity, outcome.battery, outcome.door, outcome.weight)
-    issues = [
+    decision_records = [
         {
             "metric": decision.table,
             "state": decision.state.value,
@@ -66,8 +75,8 @@ def _local_summary(measurement: Measurement, previous: Measurement | None) -> di
             "reasons": list(decision.reason_codes),
         }
         for decision in decisions
-        if decision.severity.name != "NORMAL"
     ]
+    issues = [item for item in decision_records if item["severity"] != "NORMAL"]
     changes: list[str] = []
     if previous is not None:
         for field, label, unit in (
@@ -94,6 +103,7 @@ def _local_summary(measurement: Measurement, previous: Measurement | None) -> di
     return {
         "policy_version": outcome.policy_version,
         "global_severity": outcome.global_severity.name,
+        "decisions": decision_records,
         "issues": issues,
         "changes": changes,
         "facts": facts,
@@ -140,11 +150,11 @@ def _measurement_context(
     local: dict[str, Any],
 ) -> list[dict[str, Any]]:
     decisions = {
-        "temperature": next((item for item in local["issues"] if item["metric"] == "temperature"), None),
-        "humidity": next((item for item in local["issues"] if item["metric"] == "humidity"), None),
-        "weight": next((item for item in local["issues"] if item["metric"] == "weight"), None),
-        "battery": next((item for item in local["issues"] if item["metric"] == "battery"), None),
-        "door": next((item for item in local["issues"] if item["metric"] == "door"), None),
+        "temperature": next((item for item in local.get("decisions", local["issues"]) if item["metric"] == "temperature"), None),
+        "humidity": next((item for item in local.get("decisions", local["issues"]) if item["metric"] == "humidity"), None),
+        "weight": next((item for item in local.get("decisions", local["issues"]) if item["metric"] == "weight"), None),
+        "battery": next((item for item in local.get("decisions", local["issues"]) if item["metric"] == "battery"), None),
+        "door": next((item for item in local.get("decisions", local["issues"]) if item["metric"] == "door"), None),
     }
     measures: list[dict[str, Any]] = []
     for field, label, unit, rule_key in BIOLOGICAL_MEASURES:
@@ -407,7 +417,13 @@ async def biological_insight(
     period_label, duration = _period_window(period)
     lower_bound = latest.ts - duration
     retained_records = [record for record in reversed(rows) if record.ts >= lower_bound]
-    local = _local_summary(latest, previous)
+    thresholds = await get_thresholds(session, hive_id)
+    version = (
+        f"biological-profile-{hive.threshold_profile_id}"
+        if hive.threshold_profile_id is not None
+        else "biological-default-v1"
+    )
+    local = _local_summary(latest, previous, policy_from_thresholds(thresholds, version=version))
     context = _build_insight_context(hive, latest, previous, retained_records, local, period, period_label)
     assisted, assistant_status = await _groq_summary(context)
     return {

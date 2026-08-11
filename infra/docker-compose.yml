@@ -60,9 +60,9 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: ibee_grafana
+    env_file:
+      - ../.env
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ibee2025
       GF_SERVER_ROOT_URL: http://localhost:3001
       # Allow Grafana to use TimescaleDB plugin
       GF_INSTALL_PLUGINS: grafana-clock-panel
@@ -70,12 +70,31 @@ services:
       - "3001:3000"
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
       # Auto-provision datasource and dashboard on startup
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       db:
         condition: service_healthy
+      prometheus:
+        condition: service_started
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: ibee_prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      backend:
+        condition: service_started
 
   # ── Optional DMN decision engine (local development only) ────────────────
   # The engine evaluates versioned DMN policies. FastAPI remains responsible
@@ -189,6 +208,7 @@ volumes:
   ibee_db:
   chirpstack_db:
   grafana_data:
+  prometheus_data:
   camunda_data:
   camunda_elastic:
 

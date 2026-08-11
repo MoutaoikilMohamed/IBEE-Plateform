@@ -22,6 +22,7 @@ import {
 import useAuthStore from "../../../store/useAuthStore";
 import useOperationalTechnicianData from "../useOperationalTechnicianData";
 import SupervisorCoordinationPage from "../../../features/coordination/SupervisorCoordinationPage";
+import BiologicalProfilesPage from "../BiologicalProfilesPage";
 
 import {
   OperationalDecisionsPage,
@@ -93,6 +94,11 @@ const supervisionNav = [
         id: "simulation",
         label: "Simulation",
         icon: SlidersHorizontal,
+      },
+      {
+        id: "biological-profiles",
+        label: "Profils biologiques",
+        icon: ListChecks,
       },
     ],
   },
@@ -191,6 +197,7 @@ const pages = {
   twins: OperationalTwinsPage,
   twin: OperationalTwinDetailPage,
   simulation: OperationalSimulationPage,
+  "biological-profiles": BiologicalProfilesPage,
   apiculteurs: OperationalBeekeepersPage,
   account: OperationalAccountPage,
 };

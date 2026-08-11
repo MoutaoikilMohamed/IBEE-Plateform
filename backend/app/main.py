@@ -22,6 +22,7 @@ from app.api.routes_notifications      import router as notifications_router
 from app.api.routes_support            import router as support_router
 from app.api.routes_threshold_profiles import router as threshold_profiles_router
 from app.api.routes_webhooks           import router as webhooks_router
+from app.api.routes_observability      import router as observability_router
 from app.api.routes_operational_technician import (
     router as operational_technician_router,
     farmer_router as apiculteur_operational_twin_router,
@@ -98,6 +99,7 @@ uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
 app.include_router(health_router)
+app.include_router(observability_router, tags=["observability"])
 app.include_router(webhooks_router,             prefix="/webhooks",   tags=["webhooks"])
 app.include_router(hives_router,                prefix="/api",        tags=["api"])
 app.include_router(biological_insights_router,  prefix="/api",        tags=["biological-insights"])
@@ -116,7 +118,6 @@ app.include_router(incident_coordination_supervisor_router, prefix="/api/supervi
 app.include_router(incident_coordination_farmer_router, prefix="/api/apiculteur/coordination", tags=["farmer-coordination"])
 app.include_router(coordination_communications_router, prefix="/api/coordination", tags=["coordination-communications"])
 app.include_router(routes_messages.router, prefix="/api") # <-- Vérifiez cette ligne
-
 
 @app.get("/", tags=["root"])
 async def root() -> dict:

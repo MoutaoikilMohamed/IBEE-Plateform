@@ -18,3 +18,12 @@ export const assignProfile = (profileId, hiveIds) =>
 
 export const unassignProfile = (profileId, hiveIds) =>
   client.delete(`/api/threshold-profiles/${profileId}/assign`, { data: { hive_ids: hiveIds } }).then((r) => r.data)
+
+export const updateThresholdProfileGovernance = (profileId, data) =>
+  client.put(`/api/threshold-profiles/${profileId}/governance`, data).then((r) => r.data)
+
+export const activateThresholdProfile = (profileId, hiveIds) =>
+  client.post(`/api/threshold-profiles/${profileId}/activate`, { hive_ids: hiveIds }).then((r) => r.data)
+
+export const deactivateThresholdProfile = (profileId) =>
+  client.post(`/api/threshold-profiles/${profileId}/deactivate`).then((r) => r.data)

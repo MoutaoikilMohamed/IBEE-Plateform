@@ -20,6 +20,7 @@ class TwinConnectivityStatus(StrEnum):
 
 class TwinHealthStatus(StrEnum):
     NORMAL = "normal"
+    WARNING = "warning"
     DEGRADED = "degraded"
     CRITICAL = "critical"
     UNKNOWN = "unknown"

@@ -59,13 +59,13 @@ const LoginForm = ({ onForgot, onRegister, onSupport }) => {
       <div className="flex flex-col items-center gap-3">
         <div className="w-full h-px bg-gray-100" />
         <p className="text-sm text-gray-500">
-          Pas encore de compte ?{' '}
+         {' '}
           <button
             type="button"
             onClick={onRegister}
             className="text-amber-500 font-semibold hover:text-amber-600 transition-colors"
           >
-            Créer un compte de test
+           
           </button>
         </p>
       </div>

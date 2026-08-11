@@ -3,6 +3,7 @@ from __future__ import annotations
 """Application orchestration for the operational TOR-signal pipeline."""
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +27,27 @@ from app.infrastructure.iot.operational_processed_event_repository import (
     PostgresOperationalProcessedEventRepository,
 )
 from app.models.models import OperationalTwin, ProcessedOperationalEvent
+from app.observability.metrics import (
+    observe_decision_duration_seconds,
+    observe_end_to_end_latency_seconds,
+    observe_event_age_seconds,
+    observe_pipeline_processing_duration_seconds,
+    observe_shadow_projection_duration_seconds,
+    observe_transport_wait_seconds,
+    record_adapter_mapping,
+    record_contract_validation,
+    record_decision,
+    record_event_consumed,
+    record_event_freshness,
+    record_event_order,
+    record_future_timestamp,
+    record_persistence,
+    record_rejection,
+    record_signal_admissibility,
+    record_shadow_projection,
+    record_temporal_classification,
+    record_trust_check,
+)
 from app.services.operational_decision_policy import OperationalDecisionPolicyService
 from app.services.operational_device_hive_resolver import OperationalDeviceHiveResolver
 from app.services.operational_idempotency_service import OperationalIdempotencyService
@@ -59,33 +81,66 @@ class OperationalIngestionService:
         envelope: RawIoTEnvelope,
         session: AsyncSession,
     ) -> OperationalIngestionOutcome:
+        record_event_consumed(envelope.source)
+        try:
+            outcome = await self._ingest(envelope, session)
+        except Exception:
+            record_persistence("failure")
+            raise
+        if outcome.status == "projected":
+            record_persistence("success")
+            record_shadow_projection("success")
+        return outcome
+
+    async def _ingest(
+        self,
+        envelope: RawIoTEnvelope,
+        session: AsyncSession,
+    ) -> OperationalIngestionOutcome:
         try:
             decoded_payload = self._decoded_payload(envelope)
             self._payload_validator.validate(decoded_payload)
-            command = self._adapter_for(envelope).to_operational_observation(envelope)
         except AdapterMappingError as exc:
+            record_contract_validation("invalid")
+            record_rejection("contract")
             return OperationalIngestionOutcome(
                 status="technical_quarantine",
                 reason_code=exc.code,
                 source_event_id=envelope.source_event_id,
             )
+        record_contract_validation("valid")
+        try:
+            command = self._adapter_for(envelope).to_operational_observation(envelope)
+        except AdapterMappingError as exc:
+            record_adapter_mapping("invalid")
+            record_rejection("contract")
+            return OperationalIngestionOutcome(
+                status="technical_quarantine",
+                reason_code=exc.code,
+                source_event_id=envelope.source_event_id,
+            )
+        record_adapter_mapping("valid")
 
         async with session.begin():
             idempotency = await OperationalIdempotencyService(
                 PostgresOperationalProcessedEventRepository(session)
             ).evaluate(command)
             if idempotency.status is OperationalIdempotencyStatus.DUPLICATE:
+                record_trust_check(self._trust_result_for_duplicate(idempotency.reason_code))
                 return OperationalIngestionOutcome(
                     status="duplicate",
                     reason_code=idempotency.reason_code,
                     source_event_id=command.source_event_id,
                 )
             if idempotency.status is OperationalIdempotencyStatus.CONFLICT:
+                record_trust_check("conflict")
+                record_rejection("trust")
                 return OperationalIngestionOutcome(
                     status="technical_quarantine",
                     reason_code=idempotency.reason_code,
                     source_event_id=command.source_event_id,
                 )
+            record_trust_check("new")
 
             try:
                 context = await OperationalDeviceHiveResolver(
@@ -93,6 +148,7 @@ class OperationalIngestionService:
                 ).resolve(command)
             except OperationalContextResolutionError as exc:
                 await self._complete_reservation(session, idempotency.processed_event_id, "rejected")
+                record_rejection("context")
                 return OperationalIngestionOutcome(
                     status="context_rejected",
                     reason_code=exc.code,
@@ -114,8 +170,16 @@ class OperationalIngestionService:
                 last_event,
                 OperationalTemporalPolicy(),
             )
+            observe_event_age_seconds((command.received_at - command.observed_at).total_seconds())
+            if command.broker_enqueued_at is not None:
+                observe_transport_wait_seconds(
+                    (command.received_at - command.broker_enqueued_at).total_seconds()
+                )
+            record_temporal_classification(self._temporal_metric_status(temporal))
+            self._record_temporal_quality_metrics(temporal)
             if temporal.decision is OperationalTemporalDecision.TEMPORAL_QUARANTINE:
                 await self._complete_reservation(session, idempotency.processed_event_id, "rejected")
+                record_rejection("temporal")
                 return OperationalIngestionOutcome(
                     status="temporal_quarantine",
                     reason_code=temporal.reason_code,
@@ -132,18 +196,41 @@ class OperationalIngestionService:
                 )
 
             admissibility = OperationalSignalAdmissibilityService().evaluate(command)
+            for result in admissibility.results:
+                record_signal_admissibility(
+                    "admissible" if result.admissible else "unavailable"
+                )
             decision = OperationalDecisionPolicyService().evaluate(
                 admissibility,
                 OperationalDecisionPolicy(version=context.profile.version),
             )
-            projection = await OperationalTwinProjectionService(session).project(
-                command,
-                hive_id=context.hive.id,
-                device_id=context.device.id,
-                operational_profile_id=context.profile.id,
-                admissibility=admissibility,
-                decision=decision,
-            )
+            decided_at = datetime.now(timezone.utc)
+            observe_decision_duration_seconds((decided_at - command.received_at).total_seconds())
+            record_decision(decision.global_severity.name)
+
+            try:
+                projection = await OperationalTwinProjectionService(session).project(
+                    command,
+                    hive_id=context.hive.id,
+                    device_id=context.device.id,
+                    operational_profile_id=context.profile.id,
+                    admissibility=admissibility,
+                    decision=decision,
+                )
+            except Exception:
+                record_shadow_projection("failure")
+                raise
+
+            if projection.projected_at is not None:
+                observe_shadow_projection_duration_seconds(
+                    (projection.projected_at - decided_at).total_seconds()
+                )
+                observe_pipeline_processing_duration_seconds(
+                    (projection.projected_at - command.received_at).total_seconds()
+                )
+                observe_end_to_end_latency_seconds(
+                    (projection.projected_at - command.observed_at).total_seconds()
+                )
             await self._complete_reservation(session, idempotency.processed_event_id, "completed")
             return OperationalIngestionOutcome(
                 status="projected",
@@ -186,3 +273,57 @@ class OperationalIngestionService:
             .where(ProcessedOperationalEvent.id == processed_event_id)
             .values(status=status)
         )
+
+    @staticmethod
+    def _trust_result_for_duplicate(reason_code: str | None) -> str:
+        if reason_code == "CROSS_SOURCE_DUPLICATE":
+            return "duplicate_business"
+        return "duplicate_source"
+
+    @staticmethod
+    def _temporal_metric_status(temporal) -> str:
+        if temporal.decision is OperationalTemporalDecision.TEMPORALLY_ACCEPTED:
+            return "fresh"
+        if temporal.reason_code == "OBSERVATION_IN_FUTURE":
+            return "future"
+        if temporal.reason_code and temporal.reason_code.startswith("OUT_OF_ORDER"):
+            return "out_of_order"
+        return "stale"
+
+    @staticmethod
+    def _record_temporal_quality_metrics(temporal) -> None:
+        """Expose each temporal dimension without changing the admission decision."""
+        reason_code = temporal.reason_code or ""
+
+        if temporal.decision is OperationalTemporalDecision.TEMPORALLY_ACCEPTED:
+            record_event_freshness("fresh")
+            record_event_order("in_order")
+            record_future_timestamp("within_tolerance")
+            return
+
+        if reason_code == "OBSERVATION_TOO_OLD_FOR_PROJECTION":
+            record_event_freshness("stale")
+            record_event_order("in_order")
+            record_future_timestamp("within_tolerance")
+            return
+
+        if reason_code == "OBSERVATION_IN_FUTURE":
+            record_event_freshness("not_evaluated")
+            record_event_order("not_evaluated")
+            record_future_timestamp("future")
+            return
+
+        if reason_code in {
+            "OUT_OF_ORDER_SEQUENCE",
+            "OUT_OF_ORDER_OBSERVED_AT",
+            "SEQUENCE_ALREADY_PROCESSED",
+            "BOOT_CHANGED_WITH_OLD_TIMESTAMP",
+        }:
+            record_event_freshness("not_evaluated")
+            record_event_order("out_of_order")
+            record_future_timestamp("within_tolerance")
+            return
+
+        record_event_freshness("not_evaluated")
+        record_event_order("not_evaluated")
+        record_future_timestamp("not_evaluated")

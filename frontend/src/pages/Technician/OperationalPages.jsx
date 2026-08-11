@@ -138,8 +138,19 @@ const BIOLOGICAL_SCENE_METRICS = [
   { signal_type: "BIO_SOUND", field: "sound_level", label: "Niveau sonore", unit: " dB" },
 ];
 
-function biologicalMetricState(field, value) {
+const BIOLOGICAL_RULE_KEYS = {
+  temperature_c: "temperature",
+  humidity_pct: "humidity",
+  battery_v: "battery",
+  door_open: "door",
+  weight_kg: "weight",
+};
+
+function biologicalMetricState(field, value, insight) {
   if (value === null || value === undefined || value === "") return "degraded";
+  const ruleKey = BIOLOGICAL_RULE_KEYS[field];
+  const decision = (insight?.decisions || insight?.issues || []).find((item) => item.metric === ruleKey);
+  if (decision?.severity) return decision.severity.toLowerCase();
   if (field === "temperature_c") return value < 25 || value > 40 ? "critical" : value < 30 || value > 37 ? "warning" : "normal";
   if (field === "humidity_pct") return value < 30 || value > 85 ? "critical" : value < 40 || value > 75 ? "warning" : "normal";
   if (field === "battery_v") return value < 3.1 ? "critical" : value < 3.5 ? "degraded" : "normal";
@@ -148,10 +159,10 @@ function biologicalMetricState(field, value) {
   return "normal";
 }
 
-function biologicalSceneSensors(measurement) {
+function biologicalSceneSensors(measurement, insight) {
   return BIOLOGICAL_SCENE_METRICS.map((metric) => {
     const value = measurement?.[metric.field] ?? null;
-    const state = biologicalMetricState(metric.field, value);
+    const state = biologicalMetricState(metric.field, value, insight);
     const renderedValue = metric.field === "door_open"
       ? value === null ? "Indisponible" : value ? "Ouverte" : "Fermée"
       : value === null ? "Indisponible" : `${value}${metric.unit}`;
@@ -939,7 +950,7 @@ function generateTwinStateReport({ twin, activeSignal, displayedSeverity, replay
 export function FleetTwinDrilldown({ twin, onActionsReady, annotationSlot = null, onAddAnnotation = null, comparisonTwins = [] }) {
   const [biologicalMeasurement, setBiologicalMeasurement] = useState(null);
   const [biologicalHistory, setBiologicalHistory] = useState([]);
-  const biologicalSignals = biologicalSceneSensors(biologicalMeasurement);
+  const [biologicalInsight, setBiologicalInsight] = useState(null);
   const [selectedSignal, setSelectedSignal] = useState("BIO_TEMPERATURE");
   const [signalsCollapsed, setSignalsCollapsed] = useState(
     () => localStorage.getItem("ibee.twin-signals.collapsed") === "true",
@@ -959,6 +970,10 @@ export function FleetTwinDrilldown({ twin, onActionsReady, annotationSlot = null
     () => buildBiologicalReplayFrames(filterBiologicalMeasurements(biologicalHistory, replayPeriod)),
     [biologicalHistory, replayPeriod],
   );
+  const biologicalSignals = biologicalSceneSensors(
+    biologicalMeasurement,
+    replayOpen ? null : biologicalInsight,
+  );
   const activeSignal = biologicalSignals.find((signal) => signal.signal_type === selectedSignal) || biologicalSignals[0];
   const replayFrame = replayOpen ? replayFrames[replayIndex] : null;
   const sensorStates = Object.fromEntries(biologicalSignals.map((signal) => [signal.signal_type, {
@@ -970,6 +985,7 @@ export function FleetTwinDrilldown({ twin, onActionsReady, annotationSlot = null
     setSelectedSignal("BIO_TEMPERATURE");
     setBiologicalMeasurement(null);
     setBiologicalHistory([]);
+    setBiologicalInsight(null);
     setReplayOpen(false);
     setReplayPlaying(false);
     setReplayIndex(0);
@@ -1118,6 +1134,7 @@ export function FleetTwinDrilldown({ twin, onActionsReady, annotationSlot = null
             twin={twin}
             onBiologicalSnapshot={setBiologicalMeasurement}
             onBiologicalHistory={setBiologicalHistory}
+            onBiologicalInsight={setBiologicalInsight}
             onSelectBiologicalHistory={(measurement, field) => {
               setBiologicalMeasurement(measurement);
               const metric = BIOLOGICAL_SCENE_METRICS.find((item) => item.field === field);

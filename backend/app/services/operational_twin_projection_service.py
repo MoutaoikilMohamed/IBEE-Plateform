@@ -41,6 +41,7 @@ class OperationalTwinProjectionOutcome:
     revision_after: int
     changed_signals: tuple[str, ...]
     global_severity_changed: bool
+    projected_at: datetime | None = None
 
 
 class OperationalTwinProjectionService:
@@ -81,6 +82,7 @@ class OperationalTwinProjectionService:
                 revision_after=twin.revision,
                 changed_signals=(),
                 global_severity_changed=False,
+                projected_at=None,
             )
 
         local_decisions = self._local_decisions_by_signal(decision)
@@ -214,6 +216,7 @@ class OperationalTwinProjectionService:
             revision_after=twin.revision,
             changed_signals=tuple(changed_signals),
             global_severity_changed=global_severity_changed,
+            projected_at=now,
         )
 
     async def _get_or_create_locked_twin(

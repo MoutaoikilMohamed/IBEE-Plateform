@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BatteryCharging,
   DoorOpen,
@@ -9,6 +9,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { getBiologicalInsight, getHiveLatest } from "../../api/hives";
+import { subscribeToBiologicalProfileActivation } from "./profileActivationEvents";
 import "./biologicalObservationPanel.css";
 
 const DEMO_SNAPSHOTS = [
@@ -46,29 +47,55 @@ export default function BiologicalObservationPanel({ hiveId, compact = false }) 
   const [insight, setInsight] = useState(null);
   const [analysisState, setAnalysisState] = useState({ hiveId: null, status: "idle" });
 
-  useEffect(() => {
-    let active = true;
-    getHiveLatest(hiveId)
-      .then((payload) => {
-        if (!active) return;
-        setMeasurementState({
-          hiveId,
-          measurement: payload,
-          source: "Dernière observation biologique",
-          resolved: true,
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setMeasurementState({
-          hiveId,
-          measurement: snapshotFor(hiveId),
-          source: "Démonstration locale",
-          resolved: true,
-        });
+  const refreshBiologicalContext = useCallback(async () => {
+    setMeasurementState((current) => ({
+      hiveId,
+      measurement: current.hiveId === hiveId ? current.measurement : snapshotFor(hiveId),
+      source: "Actualisation de la lecture biologique",
+      resolved: false,
+    }));
+    setAnalysisState({ hiveId, status: "loading" });
+
+    const [measurementResult, insightResult] = await Promise.allSettled([
+      getHiveLatest(hiveId),
+      getBiologicalInsight(hiveId),
+    ]);
+
+    if (measurementResult.status === "fulfilled") {
+      setMeasurementState({
+        hiveId,
+        measurement: measurementResult.value,
+        source: "Derniere observation biologique",
+        resolved: true,
       });
-    return () => { active = false; };
+    } else {
+      setMeasurementState({
+        hiveId,
+        measurement: snapshotFor(hiveId),
+        source: "Demonstration locale",
+        resolved: true,
+      });
+    }
+
+    if (insightResult.status === "fulfilled") {
+      setInsight({ hiveId, data: insightResult.value });
+      setAnalysisState({ hiveId, status: "ready" });
+    } else {
+      setInsight((current) => (current?.hiveId === hiveId ? null : current));
+      setAnalysisState({ hiveId, status: "error" });
+    }
   }, [hiveId]);
+
+  useEffect(() => {
+    void refreshBiologicalContext();
+  }, [refreshBiologicalContext]);
+
+  useEffect(() => subscribeToBiologicalProfileActivation((detail) => {
+    const affectedHives = detail?.hiveIds || [];
+    if (!affectedHives.length || affectedHives.some((id) => Number(id) === Number(hiveId))) {
+      void refreshBiologicalContext();
+    }
+  }), [hiveId, refreshBiologicalContext]);
 
   const isCurrentMeasurement = measurementState.hiveId === hiveId;
   const measurement = isCurrentMeasurement ? measurementState.measurement : snapshotFor(hiveId);
@@ -86,16 +113,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false }) 
     { key: "sound", label: "Niveau sonore", value: display(measurement.sound_level, " dB"), icon: <Volume2 size={17} /> },
   ], [measurement]);
 
-  const requestInsight = async () => {
-    setAnalysisState({ hiveId, status: "loading" });
-    try {
-      const payload = await getBiologicalInsight(hiveId);
-      setInsight({ hiveId, data: payload });
-      setAnalysisState({ hiveId, status: "ready" });
-    } catch {
-      setAnalysisState({ hiveId, status: "error" });
-    }
-  };
+  const requestInsight = () => refreshBiologicalContext();
 
   return <section className={`biological-observation-panel ${compact ? "compact" : ""}`} aria-label="Observations biologiques">
     <header className="biological-observation-head">

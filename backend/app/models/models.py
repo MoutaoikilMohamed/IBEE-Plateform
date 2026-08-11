@@ -910,6 +910,23 @@ class HiveThreshold(SQLModel, table=True):
     sound_level    : Optional[int]   = Field(default=80)
     # Weight drop alert (alert when daily loss EXCEEDS this value in kg) (NEW)
     weight_drop_kg : Optional[float] = Field(default=None)
+    # Explicit biological decision bands.  The legacy fields above remain during
+    # migration so existing alert endpoints can keep their previous contract.
+    temp_normal_max     : Optional[float] = Field(default=None)
+    temp_warning_max    : Optional[float] = Field(default=None)
+    temp_degraded_max   : Optional[float] = Field(default=None)
+    hum_normal_max      : Optional[float] = Field(default=None)
+    hum_warning_max     : Optional[float] = Field(default=None)
+    hum_degraded_max    : Optional[float] = Field(default=None)
+    battery_normal_min  : Optional[float] = Field(default=None)
+    battery_warning_min : Optional[float] = Field(default=None)
+    battery_degraded_min: Optional[float] = Field(default=None)
+    sound_normal_max    : Optional[float] = Field(default=None)
+    sound_warning_max   : Optional[float] = Field(default=None)
+    sound_degraded_max  : Optional[float] = Field(default=None)
+    weight_normal_max   : Optional[float] = Field(default=None)
+    weight_warning_max  : Optional[float] = Field(default=None)
+    weight_degraded_max : Optional[float] = Field(default=None)
     # Metadata
     updated_at: datetime = Field(
         default_factory=_utcnow,
@@ -1001,10 +1018,41 @@ class ThresholdProfile(SQLModel, table=True):
     battery_v      : Optional[float] = Field(default=None)
     sound_level    : Optional[int]   = Field(default=None)
     weight_drop_kg : Optional[float] = Field(default=None)
+    # Three consecutive boundaries make the four produced severities explicit:
+    # NORMAL -> WARNING -> DEGRADED -> CRITICAL.
+    temp_normal_max      : Optional[float] = Field(default=None)
+    temp_warning_max     : Optional[float] = Field(default=None)
+    temp_degraded_max    : Optional[float] = Field(default=None)
+    hum_normal_max       : Optional[float] = Field(default=None)
+    hum_warning_max      : Optional[float] = Field(default=None)
+    hum_degraded_max     : Optional[float] = Field(default=None)
+    battery_normal_min   : Optional[float] = Field(default=None)
+    battery_warning_min  : Optional[float] = Field(default=None)
+    battery_degraded_min : Optional[float] = Field(default=None)
+    sound_normal_max     : Optional[float] = Field(default=None)
+    sound_warning_max    : Optional[float] = Field(default=None)
+    sound_degraded_max   : Optional[float] = Field(default=None)
+    weight_normal_max    : Optional[float] = Field(default=None)
+    weight_warning_max   : Optional[float] = Field(default=None)
+    weight_degraded_max  : Optional[float] = Field(default=None)
     created_at     : datetime        = Field(default_factory=_utcnow)
     updated_at     : datetime        = Field(default_factory=_utcnow)
 
 
+
+
+class ThresholdProfileGovernance(SQLModel, table=True):
+    """Publication state and version metadata for a reusable threshold profile."""
+
+    __tablename__ = "threshold_profile_governance"
+
+    id           : Optional[int] = Field(default=None, primary_key=True)
+    profile_id   : int           = Field(foreign_key="threshold_profile.id", index=True, unique=True)
+    version      : str           = Field(default="1.0.0", max_length=32)
+    description  : Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    is_active    : bool          = Field(default=False, index=True)
+    activated_at : Optional[datetime] = Field(default=None)
+    updated_at   : datetime      = Field(default_factory=_utcnow)
 
 
 class Message(SQLModel, table=True):

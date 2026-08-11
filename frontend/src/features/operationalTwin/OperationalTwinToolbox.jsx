@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BrainCircuit,
   ClipboardCheck,
@@ -7,6 +7,7 @@ import {
   SearchCheck,
 } from "lucide-react";
 import { getBiologicalInsight, getHiveHistory, getHiveLatest } from "../../api/hives";
+import { subscribeToBiologicalProfileActivation } from "../biologicalState/profileActivationEvents";
 import SmartToolWorkspace from "./SmartToolWorkspace";
 import "./operationalTwinToolbox.css";
 
@@ -28,7 +29,7 @@ function timeLabel(value) {
 function useBiologicalContext(hiveId) {
   const [context, setContext] = useState({ hiveId: null, status: "loading", measurement: null, insight: null, history: [] });
 
-  const refresh = () => {
+  const refresh = useCallback(() => {
     setContext((current) => ({ ...current, hiveId, status: "loading" }));
     return Promise.all([getHiveLatest(hiveId), getBiologicalInsight(hiveId), getHiveHistory(hiveId, 96)])
       .then(([measurement, insight, history]) => {
@@ -41,19 +42,17 @@ function useBiologicalContext(hiveId) {
         setContext(next);
         return next;
       });
-  };
+  }, [hiveId]);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([getHiveLatest(hiveId), getBiologicalInsight(hiveId), getHiveHistory(hiveId, 96)])
-      .then(([measurement, insight, history]) => {
-        if (active) setContext({ hiveId, status: "ready", measurement, insight, history: Array.isArray(history) ? history : history?.items || [] });
-      })
-      .catch(() => {
-        if (active) setContext({ hiveId, status: "unavailable", measurement: null, insight: null, history: [] });
-      });
-    return () => { active = false; };
-  }, [hiveId]);
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => subscribeToBiologicalProfileActivation((detail) => {
+    if ((detail?.hiveIds || []).some((id) => Number(id) === Number(hiveId))) {
+      void refresh();
+    }
+  }), [hiveId, refresh]);
 
   return { ...context, refresh };
 }
@@ -84,13 +83,17 @@ function SmartToolsPanel({ biological, onSelect }) {
   </div>;
 }
 
-export default function OperationalTwinToolbox({ twin, onBiologicalSnapshot, onBiologicalHistory, onSelectBiologicalHistory }) {
+export default function OperationalTwinToolbox({ twin, onBiologicalSnapshot, onBiologicalHistory, onBiologicalInsight, onSelectBiologicalHistory }) {
   const [selectedTool, setSelectedTool] = useState(null);
   const biological = useBiologicalContext(twin.hive_id);
 
   useEffect(() => {
     onBiologicalSnapshot?.(biological.measurement);
   }, [biological.measurement, onBiologicalSnapshot]);
+
+  useEffect(() => {
+    onBiologicalInsight?.(biological.insight);
+  }, [biological.insight, onBiologicalInsight]);
 
   useEffect(() => {
     const records = [...(biological.history || []), biological.measurement].filter(Boolean);

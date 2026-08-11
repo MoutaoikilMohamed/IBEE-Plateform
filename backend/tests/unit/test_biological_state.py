@@ -1,9 +1,15 @@
+from dataclasses import replace
 from datetime import datetime, timezone
 
 import pytest
 
 from app.biological_state.payload_validator import BiologicalPayloadValidator
-from app.biological_state.policy import BiologicalDecisionPolicyService, BiologicalSeverity
+from app.biological_state.policy import (
+    BiologicalDecisionPolicyService,
+    BiologicalSeverity,
+    policy_from_thresholds,
+)
+from app.core.thresholds import GLOBAL_DEFAULTS
 from app.infrastructure.iot.adapters.base import AdapterMappingError
 from app.infrastructure.iot.adapters.biological_state import (
     ChirpStackBiologicalAdapter,
@@ -97,6 +103,36 @@ def test_biological_policy_is_isolated_and_reports_a_critical_temperature():
     assert outcome.global_severity is BiologicalSeverity.CRITICAL
     assert "TEMPERATURE_OUTSIDE_CRITICAL_RANGE" in outcome.primary_reasons
     assert outcome.policy_version == "biological-laboratory-policy-v1"
+
+
+def test_active_profile_thresholds_reclassify_a_biological_reading():
+    envelope = RawIoTEnvelope(
+        source="chirpstack",
+        transport="http_webhook",
+        source_event_id="uplink-profile",
+        correlation_id="correlation-profile",
+        payload={
+            "deduplicationId": "uplink-profile",
+            "deviceInfo": {"devEui": "70B3D57ED0064A12"},
+            "time": OBSERVED_AT,
+            "object": _biological_payload(temperature_c=36.0),
+        },
+    )
+    command = ChirpStackBiologicalAdapter().to_biological_observation(envelope)
+    thresholds = replace(
+        GLOBAL_DEFAULTS,
+        temp_normal_max=30.0,
+        temp_warning_max=35.0,
+        temp_degraded_max=40.0,
+    )
+
+    outcome = BiologicalDecisionPolicyService().evaluate(
+        command,
+        policy_from_thresholds(thresholds, version="biological-profile-42"),
+    )
+
+    assert outcome.temperature.severity is BiologicalSeverity.DEGRADED
+    assert outcome.policy_version == "biological-profile-42"
 
 
 def test_biological_schema_rejects_an_unknown_field():

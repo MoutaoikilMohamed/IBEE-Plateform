@@ -1,8 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: IBEE Dashboards
+  - name: I-BEE Observabilite
     orgId: 1
+    folder: I-BEE
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30
