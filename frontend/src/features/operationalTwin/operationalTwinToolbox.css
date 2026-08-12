@@ -52,27 +52,180 @@
 .twin-toolbox-state b.warning, .twin-toolbox-hero-summary dd.warning, .twin-toolbox-explain-state b.warning, .twin-toolbox-comparison-result dd.warning { color: #c77900; }
 .twin-toolbox-state b.critical, .twin-toolbox-hero-summary dd.critical, .twin-toolbox-explain-state b.critical, .twin-toolbox-comparison-result dd.critical { color: #c83e49; }
 
-.twin-toolbox-menu nav { display: grid; gap: 8px; }
-.twin-toolbox-menu nav button {
+.twin-toolbox-menu nav {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 9px;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.twin-toolbox-action {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   width: 100%;
-  min-height: 61px;
-  padding: 9px;
-  border: 1px solid #e2eaf0;
-  border-radius: 14px;
-  background: rgba(255,255,255,.82);
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid #dde7ef;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff, #f8fbfd);
   color: #304761;
   text-align: left;
   cursor: pointer;
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  box-shadow: 0 8px 18px rgba(25, 56, 86, 0.05);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
-.twin-toolbox-menu nav button:hover { transform: translateY(-1px); border-color: #a9c9e6; box-shadow: 0 8px 18px rgba(30,66,101,.09); }
-.twin-toolbox-tool-icon { display: grid; width: 34px; height: 34px; place-items: center; align-self: center; border-radius: 11px; color: #3977b5; background: #eef6ff; }
-.twin-toolbox-menu nav button span:last-child { display: grid; gap: 4px; min-width: 0; }
-.twin-toolbox-menu nav b { font-size: 10px; }
-.twin-toolbox-menu nav small { color: #7d8da0; font-size: 8px; line-height: 1.35; }
+
+.twin-toolbox-action:hover {
+  transform: translateY(-2px);
+  border-color: #bdd3e6;
+  box-shadow: 0 14px 28px rgba(31, 70, 108, 0.10);
+}
+
+.twin-toolbox-action:active {
+  transform: translateY(0);
+}
+
+.twin-toolbox-tool-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  color: #3977b5;
+  background: #eef6ff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+  margin-top: 1px;
+}
+
+.twin-toolbox-tool-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.twin-toolbox-tool-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.twin-toolbox-tool-copy b {
+  display: block;
+  margin: 0;
+  color: #243d58;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.twin-toolbox-tool-copy small {
+  display: block;
+  margin: 0;
+  color: #7d8da0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.twin-toolbox-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,.42) 100%
+  );
+  pointer-events: none;
+}
+
+.twin-toolbox-action:hover {
+  transform: translateY(-2px);
+  border-color: #bdd3e6;
+  box-shadow: 0 14px 28px rgba(31, 70, 108, 0.10);
+}
+
+.twin-toolbox-action:active {
+  transform: translateY(0);
+}
+
+.twin-toolbox-tool-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  align-self: center;
+  border-radius: 13px;
+  color: #3977b5;
+  background: #eef6ff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+}
+
+.twin-toolbox-tool-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.twin-toolbox-tool-copy b {
+  color: #243d58;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.twin-toolbox-tool-copy small {
+  color: #7d8da0;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+/* Variantes décoratives */
+.twin-toolbox-action--summary {
+  border-left: 4px solid #4a8fd8;
+}
+.twin-toolbox-action--playback {
+  border-left: 4px solid #5b9bd5;
+}
+.twin-toolbox-action--messages {
+  border-left: 4px solid #f0a018;
+}
+.twin-toolbox-action--simulation {
+  border-left: 4px solid #eb8f1b;
+}
+.twin-toolbox-action--report {
+  border-left: 4px solid #41a16f;
+}
+
+.twin-toolbox-tool-icon--summary {
+  background: linear-gradient(145deg, #e8f3ff, #dcebff);
+  color: #2f74b7;
+}
+.twin-toolbox-tool-icon--playback {
+  background: linear-gradient(145deg, #eef4ff, #e2ebfb);
+  color: #537ec5;
+}
+.twin-toolbox-tool-icon--messages {
+  background: linear-gradient(145deg, #fff5e7, #ffe8bf);
+  color: #d88909;
+}
+.twin-toolbox-tool-icon--simulation {
+  background: linear-gradient(145deg, #fff3e9, #ffe0bf);
+  color: #d57a00;
+}
+.twin-toolbox-tool-icon--report {
+  background: linear-gradient(145deg, #ebf8ef, #daf1e2);
+  color: #2f8b5d;
+}
 
 .twin-toolbox-detail-head { display: grid; grid-template-columns: auto 34px minmax(0,1fr); align-items: center; gap: 8px; padding: 1px 0 13px; border-bottom: 1px solid #e4ebf0; }
 .twin-toolbox-detail-head > button { display: inline-flex; align-items: center; gap: 4px; padding: 7px 8px; border: 1px solid #dae5ed; border-radius: 9px; background: #fff; color: #42607d; font: inherit; font-size: 8px; font-weight: 800; cursor: pointer; }
@@ -119,3 +272,211 @@
 
 @keyframes twin-toolbox-spin { to { transform: rotate(360deg); } }
 @media (max-width: 760px) { .twin-toolbox-hero-summary dl,.twin-toolbox-history-stats,.twin-toolbox-comparison-result dl { grid-template-columns:1fr; } .twin-toolbox-detail-head { grid-template-columns:auto 32px minmax(0,1fr); } }
+
+/* =========================================================
+   TRANSITION ENTRE LES VUES DU PANNEAU
+   ========================================================= */
+
+.twin-workspace-transition {
+  width: 100%;
+  animation: twinWorkspaceEnter 220ms
+    cubic-bezier(.22, .61, .36, 1);
+}
+
+@keyframes twinWorkspaceEnter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* =========================================================
+   PATCH — ROBUSTESSE BIOLOGIQUE + BOUTONS MIEUX OCCUPÉS
+   ========================================================= */
+
+.twin-toolbox-state.is-demo {
+  border-left-color: #5b9bd5;
+  background: linear-gradient(145deg, #eef6ff, #ffffff);
+}
+
+.twin-toolbox-menu nav {
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.twin-toolbox-action {
+  --tool-accent: #5b90d9;
+  min-height: 84px;
+  align-items: center;
+  padding: 14px 15px;
+  border-radius: 18px;
+  box-shadow: 0 10px 22px rgba(25, 56, 86, 0.07);
+}
+
+.twin-toolbox-action::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--tool-accent);
+  opacity: .95;
+}
+
+.twin-toolbox-action--summary { --tool-accent: #4a8fd8; }
+.twin-toolbox-action--playback { --tool-accent: #5b9bd5; }
+.twin-toolbox-action--messages { --tool-accent: #f0a018; }
+.twin-toolbox-action--simulation { --tool-accent: #eb8f1b; }
+.twin-toolbox-action--report { --tool-accent: #41a16f; }
+
+.twin-toolbox-tool-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 14px;
+}
+
+.twin-toolbox-tool-copy {
+  gap: 5px;
+}
+
+.twin-toolbox-tool-copy b {
+  font-size: 12px;
+  line-height: 1.24;
+}
+
+.twin-toolbox-tool-copy small {
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.twin-toolbox-detail-head > button:hover {
+  border-color: #b5c9db;
+  background: #f6fbff;
+}
+
+
+/* =========================================================
+   FINAL — OUTILS PLUS GRANDS ET PLUS PRÉSENTATIFS
+   ========================================================= */
+
+.twin-toolbox-menu {
+  min-height: 100%;
+}
+
+.twin-toolbox-menu nav {
+  display: grid;
+  gap: 13px;
+  margin-top: 14px;
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 13px;
+  min-height: 94px;
+  padding: 15px 14px;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #ffffff, #f8fbfd);
+  box-shadow:
+    0 10px 24px rgba(27, 54, 79, .075),
+    inset 0 1px 0 rgba(255,255,255,.96);
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px rgba(27, 54, 79, .12);
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action > .twin-toolbox-tool-icon {
+  width: 54px;
+  min-width: 54px;
+  max-width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: 16px;
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action > .twin-toolbox-tool-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action > .twin-toolbox-tool-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 6px;
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action .twin-toolbox-tool-copy b {
+  width: 100%;
+  margin: 0;
+  color: #203951;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.fleet-twin-signals .twin-toolbox-menu nav button.twin-toolbox-action .twin-toolbox-tool-copy small {
+  width: 100%;
+  color: #738497;
+  font-size: 9.5px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.twin-toolbox-tool-arrow {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  border: 1px solid #e0e8ef;
+  border-radius: 10px;
+  background: rgba(255,255,255,.9);
+  color: #7990a7;
+  transition: transform 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.twin-toolbox-action:hover .twin-toolbox-tool-arrow {
+  transform: translateX(2px);
+  color: #326dab;
+  border-color: #bad0e4;
+}
+
+.twin-toolbox-intro {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 11px;
+  padding-bottom: 12px;
+}
+
+.twin-toolbox-intro-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.twin-toolbox-intro h2 {
+  font-size: 15px;
+}
+
+.twin-toolbox-intro p {
+  font-size: 9px;
+}
+
+.twin-toolbox-state {
+  margin: 12px 0 6px;
+  padding: 13px;
+  border-radius: 15px;
+}

@@ -1,0 +1,69 @@
+.unity-operational-twin {
+  position: relative;
+  min-height: 500px;
+  overflow: hidden;
+  background: #f7faef;
+}
+
+.unity-operational-twin-canvas {
+  display: block;
+  width: 100%;
+  height: 500px;
+  background: #f7faef;
+  outline: 0;
+}
+
+.unity-operational-twin-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  background: rgba(247, 250, 239, 0.92);
+  color: #13233b;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.unity-operational-twin-loading b {
+  font-size: 20px;
+}
+
+.unity-operational-twin-loading i {
+  width: min(240px, 62vw);
+  height: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #dce8d7;
+}
+
+.unity-operational-twin-loading em {
+  display: block;
+  height: 100%;
+  background: #0ea45b;
+  transition: width 180ms ease;
+}
+
+.unity-operational-twin-hint {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  border: 1px solid #dbe6d4;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 7px 9px;
+  color: #657489;
+  font-size: 11px;
+}
+
+.unity-hive-messages{position:absolute;z-index:3;left:31%;top:49%;display:inline-flex;align-items:center;gap:5px;border:1px solid #b8dfc4;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 6px 15px rgba(29,69,43,.18);padding:7px 9px;color:#237f49;font-size:10px;font-weight:900;cursor:pointer}.unity-hive-messages:hover{transform:translateY(-1px);background:#effaf2}.unity-hive-messages span{display:grid;min-width:17px;height:17px;place-items:center;border-radius:50%;background:#237f49;color:#fff;font-size:9px}
+
+@media (max-width: 760px) {
+  .unity-operational-twin,
+  .unity-operational-twin-canvas {
+    min-height: 390px;
+    height: 390px;
+  }
+}

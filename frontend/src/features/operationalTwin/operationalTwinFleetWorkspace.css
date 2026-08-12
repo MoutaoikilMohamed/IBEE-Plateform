@@ -1838,3 +1838,403 @@ body.fleet-panel-is-resizing * {
     transition-duration: .01ms !important;
   }
 }
+
+/* =========================================================
+   CHANGEMENTS D'ÉTAT — VUE DE LECTURE DES ÉVÉNEMENTS PERSISTÉS
+   ========================================================= */
+
+.fleet-analytics .fleet-panel-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #cfd8e1 transparent;
+}
+
+.fleet-analytics .fleet-panel-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.fleet-analytics .fleet-panel-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #cfd8e1;
+}
+
+.fleet-state-changes {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #dfe8e3;
+  border-radius: 15px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.96), rgba(247,251,249,.9));
+  box-shadow: 0 8px 20px rgba(30, 54, 43, .055);
+}
+
+.fleet-state-changes > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fleet-state-changes > header > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fleet-state-changes-icon {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 31px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #eef6ff, #e4efff);
+  color: #3e78b7;
+}
+
+.fleet-state-changes > header small {
+  display: block;
+  color: #8190a1;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+
+.fleet-state-changes > header b {
+  display: block;
+  margin-top: 2px;
+  color: #29415a;
+  font-size: 10px;
+}
+
+.fleet-state-changes > header em {
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: #edf6ff;
+  color: #3c6e9e;
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.fleet-state-change-list {
+  display: grid;
+  gap: 7px;
+}
+
+.fleet-state-change-list button {
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid #e5ebee;
+  border-radius: 12px;
+  background: rgba(255,255,255,.86);
+  color: #435871;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.fleet-state-change-list button:hover {
+  transform: translateY(-1px);
+  border-color: #b8cede;
+  background: #fff;
+  box-shadow: 0 8px 16px rgba(28, 50, 70, .07);
+}
+
+.fleet-state-change-list button.is-recent {
+  border-color: #bdd9c7;
+  background: linear-gradient(145deg, #f4fbf6, #fff);
+  box-shadow: inset 3px 0 0 #25a269;
+}
+
+.fleet-state-change-dot {
+  width: 8px;
+  height: 8px;
+  display: block;
+  border-radius: 50%;
+  background: #25a269;
+  box-shadow: 0 0 0 4px rgba(37,162,105,.09);
+}
+
+.fleet-state-change-dot.warning {
+  background: #ed9a18;
+  box-shadow: 0 0 0 4px rgba(237,154,24,.1);
+}
+
+.fleet-state-change-dot.critical {
+  background: #e14b4b;
+  box-shadow: 0 0 0 4px rgba(225,75,75,.1);
+}
+
+.fleet-state-change-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fleet-state-change-copy b {
+  overflow: hidden;
+  color: #263f59;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fleet-state-change-copy strong {
+  color: #4d6278;
+  font-size: 8px;
+}
+
+.fleet-state-change-copy small {
+  overflow: hidden;
+  color: #8a97a5;
+  font-size: 7px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fleet-state-change-time {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  color: #8391a0;
+}
+
+.fleet-state-change-time time {
+  font-size: 7px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.fleet-state-change-time svg {
+  color: #6e86a0;
+}
+
+.fleet-state-change-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 9px;
+  border: 1px dashed #dce5e1;
+  border-radius: 11px;
+  background: #fafcfb;
+}
+
+.fleet-state-change-empty > span {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #9eaaa3;
+}
+
+.fleet-state-change-empty p,
+.fleet-state-changes > footer {
+  margin: 0;
+  color: #8a97a5;
+  font-size: 7px;
+  line-height: 1.4;
+}
+
+.fleet-state-changes > footer {
+  padding-top: 2px;
+  border-top: 1px solid #edf1ef;
+}
+
+/* =========================================================
+   FICHE CONTEXTUELLE 3D AU SURVOL
+   ========================================================= */
+
+.fleet-hive-change-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid rgba(178, 209, 190, .95);
+  border-radius: 999px;
+  background: rgba(255,255,255,.96);
+  color: #23784d;
+  font-size: 9px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 10px 22px rgba(26, 55, 39, .14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.fleet-hive-change-badge > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #24a565;
+  box-shadow: 0 0 0 4px rgba(36,165,101,.12);
+}
+
+.fleet-hive-hover-card {
+  width: 248px;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid rgba(214,225,219,.95);
+  border-radius: 16px;
+  background: rgba(255,255,255,.97);
+  color: #29415a;
+  box-shadow: 0 20px 42px rgba(24, 48, 37, .2);
+  backdrop-filter: blur(16px) saturate(1.08);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+}
+
+.fleet-hive-hover-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #e8eeeb;
+}
+
+.fleet-hive-hover-card > header small {
+  display: block;
+  color: #8996a5;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .09em;
+}
+
+.fleet-hive-hover-card > header strong {
+  display: block;
+  margin-top: 3px;
+  color: #203a54;
+  font-size: 13px;
+}
+
+.fleet-hive-hover-card > header > span {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #e9f8ef;
+  color: #18864d;
+  font-size: 7px;
+  font-weight: 900;
+}
+
+.fleet-hive-hover-card > header > span.warning,
+.fleet-hive-hover-card > header > span.degraded {
+  background: #fff3dc;
+  color: #b86e00;
+}
+
+.fleet-hive-hover-card > header > span.critical {
+  background: #ffeded;
+  color: #c74249;
+}
+
+.fleet-hive-hover-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.fleet-hive-hover-card dl div {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: #f6f9f7;
+}
+
+.fleet-hive-hover-card dt {
+  color: #8593a1;
+  font-size: 7px;
+}
+
+.fleet-hive-hover-card dd {
+  margin: 3px 0 0;
+  color: #2e465f;
+  font-size: 9px;
+  font-weight: 850;
+}
+
+.fleet-hive-hover-change {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #dbe8df;
+  border-left: 4px solid #26a269;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #f2faf5, #fff);
+}
+
+.fleet-hive-hover-change small {
+  color: #7d9084;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .07em;
+}
+
+.fleet-hive-hover-change b {
+  color: #244c35;
+  font-size: 10px;
+}
+
+.fleet-hive-hover-change span,
+.fleet-hive-hover-change time {
+  color: #667d6e;
+  font-size: 8px;
+}
+
+.fleet-hive-hover-stable {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #f7faf8;
+  color: #7a8b80;
+  font-size: 8px;
+}
+
+.fleet-hive-hover-stable > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #26a269;
+}
+
+.fleet-hive-hover-card > footer {
+  margin-top: 9px;
+  color: #8593a1;
+  font-size: 7px;
+  text-align: center;
+}
+
+@media (max-width: 1120px) {
+  .fleet-state-change-copy small {
+    display: none;
+  }
+
+  .fleet-state-change-list button {
+    grid-template-columns: 8px minmax(0, 1fr);
+  }
+
+  .fleet-state-change-time {
+    grid-column: 2;
+    justify-items: start;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+}

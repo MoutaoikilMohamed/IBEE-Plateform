@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useMemo, useState } from "react";
+import { createElement, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -23,6 +23,7 @@ import useAuthStore from "../../../store/useAuthStore";
 import useOperationalTechnicianData from "../useOperationalTechnicianData";
 import SupervisorCoordinationPage from "../../../features/coordination/SupervisorCoordinationPage";
 import BiologicalProfilesPage from "../BiologicalProfilesPage";
+import ThreeDReadinessGate from "../../../features/operationalTwin/ThreeDReadinessGate";
 
 import {
   OperationalDecisionsPage,
@@ -231,6 +232,9 @@ export default function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedHiveId, setSelectedHiveId] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [threeDGateOpen, setThreeDGateOpen] = useState(false);
+  const [twinsLaunchMode, setTwinsLaunchMode] = useState("list");
+  const [twinsLaunchToken, setTwinsLaunchToken] = useState(0);
 
   const technicianData = useOperationalTechnicianData();
 
@@ -275,6 +279,11 @@ export default function AppShell() {
       return;
     }
 
+    if (nextScreen === "twins") {
+      setTwinsLaunchMode("list");
+      setTwinsLaunchToken((current) => current + 1);
+    }
+
     setWorkspace(
       technicalScreens.has(nextScreen)
         ? "diagnostic"
@@ -293,6 +302,18 @@ export default function AppShell() {
         : "pipeline",
     );
   };
+
+  const open3DSupervision = useCallback(() => {
+    setThreeDGateOpen(true);
+  }, []);
+
+  const resolve3DSupervision = useCallback(({ mode }) => {
+    setThreeDGateOpen(false);
+    setTwinsLaunchMode(mode === "3d" ? "3d" : "list");
+    setTwinsLaunchToken((current) => current + 1);
+    setWorkspace("supervision");
+    setScreen("twins");
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -529,9 +550,18 @@ export default function AppShell() {
             selectedEventId={selectedEventId}
             openTwin={openTwin}
             openEvent={openEvent}
+            open3DSupervision={open3DSupervision}
+            initialPresentationMode={twinsLaunchMode}
+            presentationLaunchToken={twinsLaunchToken}
           />
         </div>
       </main>
+
+      <ThreeDReadinessGate
+        open={threeDGateOpen}
+        onClose={() => setThreeDGateOpen(false)}
+        onResolved={resolve3DSupervision}
+      />
     </div>
   );
 }

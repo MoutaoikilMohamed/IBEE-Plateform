@@ -1,0 +1,863 @@
+.projected-twins-explorer {
+  position: relative;
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid #dde5e2;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 0 0, rgba(235, 246, 239, 0.92), transparent 32%),
+    #ffffff;
+  box-shadow: 0 18px 45px rgba(24, 43, 66, 0.07);
+}
+
+.projected-twins-explorer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ef9300 0%, #22a763 48%, #3979c9 100%);
+}
+
+.projected-twins-heading {
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid #e7ecea;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.projected-twins-heading-main,
+.projected-twins-heading-actions,
+.projected-twins-summary,
+.projected-twins-toolbar,
+.projected-twin-card-meta,
+.projected-twin-card footer,
+.projected-twin-health-title,
+.projected-twins-active-filters,
+.projected-twins-active-filters > div {
+  display: flex;
+  align-items: center;
+}
+
+.projected-twins-heading-main {
+  min-width: 0;
+  gap: 13px;
+}
+
+.projected-twins-heading-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  border: 1px solid #dbe7df;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #edf8f1, #ffffff);
+  color: #168a4e;
+  box-shadow: 0 7px 17px rgba(21, 139, 78, 0.09);
+}
+
+.projected-twins-kicker {
+  color: #8390a1;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.15px;
+}
+
+.projected-twins-heading h2 {
+  margin: 3px 0 4px;
+  color: #172d49;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.projected-twins-heading p {
+  margin: 0;
+  color: #7a8798;
+  font-size: 11px;
+}
+
+.projected-twins-heading-actions {
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.projected-twins-summary {
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #e0e7e5;
+  border-radius: 999px;
+  background: #f6f9f7;
+}
+
+.projected-twins-summary span {
+  min-width: 34px;
+  height: 27px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 999px;
+  color: #627186;
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.projected-twins-summary i,
+.projected-twin-status i {
+  width: 7px;
+  height: 7px;
+  display: block;
+  border-radius: 50%;
+}
+
+.projected-twins-summary .is-normal i,
+.projected-twin-status.is-normal i {
+  background: #22a763;
+}
+
+.projected-twins-summary .is-warning i,
+.projected-twin-status.is-warning i {
+  background: #ed9814;
+}
+
+.projected-twins-summary .is-critical i,
+.projected-twin-status.is-critical i {
+  background: #e84e55;
+}
+
+.projected-twins-count {
+  min-width: 62px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border: 1px solid #e0e6eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #253b57;
+  box-shadow: 0 4px 12px rgba(29, 48, 72, 0.04);
+}
+
+.projected-twins-count b {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.projected-twins-count small {
+  margin-top: 3px;
+  color: #94a0ad;
+  font-size: 7px;
+}
+
+.projected-twins-collapse {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dbe3e9;
+  border-radius: 11px;
+  background: #fff;
+  color: #5f7187;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.projected-twins-collapse:hover {
+  transform: translateY(-1px);
+  border-color: #a8bfd9;
+  background: #f4f8fd;
+}
+
+.projected-twins-toolbar {
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #ebefed;
+  background: #fbfcfc;
+}
+
+.projected-twins-search,
+.projected-twins-select {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border: 1px solid #dce4e8;
+  border-radius: 11px;
+  background: #fff;
+  color: #718095;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.projected-twins-search:focus-within,
+.projected-twins-select:focus-within {
+  border-color: #79a4d7;
+  box-shadow: 0 0 0 4px rgba(57, 121, 201, 0.1);
+}
+
+.projected-twins-search {
+  min-width: 240px;
+  flex: 1;
+  padding: 0 11px;
+}
+
+.projected-twins-search input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #344a65;
+  font: inherit;
+  font-size: 10px;
+}
+
+.projected-twins-search input::placeholder {
+  color: #9ca7b3;
+}
+
+.projected-twins-search button {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f7;
+  color: #728196;
+  cursor: pointer;
+}
+
+.projected-twins-select {
+  position: relative;
+  width: 190px;
+  padding: 0 10px;
+}
+
+.projected-twins-select select {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: transparent;
+  color: #4a5d74;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.projected-twins-select > svg:last-child {
+  pointer-events: none;
+}
+
+.projected-twins-view-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dfe5ea;
+  border-radius: 12px;
+  background: #f1f4f7;
+}
+
+.projected-twins-view-switch button {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #758398;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.projected-twins-view-switch button.active {
+  background: #fff;
+  color: #18324f;
+  box-shadow: 0 3px 9px rgba(29, 48, 72, 0.09);
+}
+
+.projected-twins-active-filters {
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 18px;
+  border-bottom: 1px solid #e9eeeb;
+  background: #f5faf7;
+}
+
+.projected-twins-active-filters > span {
+  color: #6d7e8f;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.projected-twins-active-filters > div {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.projected-twins-active-filters button {
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid #d5e7dc;
+  border-radius: 999px;
+  background: #fff;
+  color: #3e6c55;
+  font-size: 8px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.projected-twins-active-filters button.clear-all {
+  border-color: transparent;
+  background: transparent;
+  color: #6e7e91;
+  text-decoration: underline;
+}
+
+.projected-twins-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+  gap: 13px;
+  padding: 17px;
+  background: #f7f9fa;
+}
+
+.projected-twin-card {
+  position: relative;
+  min-width: 0;
+  min-height: 238px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 17px;
+  overflow: hidden;
+  border: 1px solid #dfe6e5;
+  border-radius: 16px;
+  background: #fff;
+  color: #344a63;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 7px 19px rgba(27, 47, 70, 0.045);
+  transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+}
+
+.projected-twin-card:hover {
+  transform: translateY(-3px);
+  border-color: #b9cbda;
+  box-shadow: 0 16px 32px rgba(27, 47, 70, 0.11);
+}
+
+.projected-twin-card:focus-visible {
+  outline: 0;
+  border-color: #75a3d4;
+  box-shadow: 0 0 0 4px rgba(57, 121, 201, 0.13), 0 16px 32px rgba(27, 47, 70, 0.11);
+}
+
+.projected-twin-card-accent {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  left: 16px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: #22a763;
+}
+
+.projected-twin-card.is-warning .projected-twin-card-accent {
+  background: #ed9814;
+}
+
+.projected-twin-card.is-critical .projected-twin-card-accent {
+  background: #e84e55;
+}
+
+.projected-twin-card header {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.projected-twin-card-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #f0f5f2;
+  color: #23415f;
+}
+
+.projected-twin-card.is-warning .projected-twin-card-icon {
+  background: #fff7e8;
+  color: #ad6a00;
+}
+
+.projected-twin-card.is-critical .projected-twin-card-icon {
+  background: #fff0f1;
+  color: #c83f47;
+}
+
+.projected-twin-card-identity {
+  min-width: 0;
+}
+
+.projected-twin-card-identity small {
+  display: block;
+  color: #8c98a7;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.85px;
+}
+
+.projected-twin-card-identity strong {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #172e4b;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projected-twin-status {
+  min-height: 25px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaf7ef;
+  color: #18834c;
+  font-size: 7px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.projected-twin-status.is-warning {
+  background: #fff4df;
+  color: #b66d00;
+}
+
+.projected-twin-status.is-critical {
+  background: #ffedef;
+  color: #cc4148;
+}
+
+.projected-twin-card-meta {
+  gap: 15px;
+  margin-top: 15px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e9edeb;
+}
+
+.projected-twin-card-meta span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: #7a8899;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projected-twin-card-meta svg {
+  flex: 0 0 auto;
+  color: #6d8198;
+}
+
+.projected-twin-health {
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 13px;
+  padding: 11px 12px;
+  box-sizing: border-box;
+  border: 1px solid #e2e9e5;
+  border-radius: 12px;
+  background: #f8fbf9;
+}
+
+.projected-twin-health.is-normal {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  color: #1d9255;
+}
+
+.projected-twin-health.is-normal > span {
+  display: grid;
+  gap: 3px;
+}
+
+.projected-twin-health.is-normal b {
+  color: #35614a;
+  font-size: 9px;
+}
+
+.projected-twin-health.is-normal small {
+  color: #8a9890;
+  font-size: 7px;
+}
+
+.projected-twin-health.is-attention {
+  background: #fffdf9;
+}
+
+.projected-twin-health-title {
+  gap: 7px;
+  color: #815e25;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.projected-twin-issues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.projected-twin-issues span {
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: #fff1db;
+  color: #a96300;
+  font-size: 7px;
+  font-weight: 800;
+}
+
+.projected-twin-issues span.is-critical {
+  background: #ffebed;
+  color: #c83d45;
+}
+
+.projected-twin-issues span.is-more {
+  background: #eef2f5;
+  color: #66778b;
+}
+
+.projected-twin-card footer {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 13px;
+  color: #8793a2;
+  font-size: 8px;
+}
+
+.projected-twin-card footer b {
+  color: #4b5f77;
+}
+
+.projected-twin-open-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #315f92;
+  font-weight: 850;
+}
+
+.projected-twin-card:hover .projected-twin-open-action svg {
+  transform: translateX(2px);
+}
+
+.projected-twin-open-action svg,
+.projected-twin-list-arrow {
+  transition: transform 150ms ease;
+}
+
+.projected-twin-list {
+  padding: 15px 17px 18px;
+  background: #f7f9fa;
+}
+
+.projected-twin-list-head,
+.projected-twin-list-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.3fr) 110px minmax(230px, 1.5fr) 100px 70px 26px;
+  align-items: center;
+  gap: 12px;
+}
+
+.projected-twin-list-head {
+  padding: 0 14px 8px;
+  color: #8b98a7;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.35px;
+}
+
+.projected-twin-list-body {
+  display: grid;
+  gap: 7px;
+}
+
+.projected-twin-list-row {
+  position: relative;
+  min-height: 68px;
+  padding: 8px 13px;
+  border: 1px solid #e0e6e5;
+  border-radius: 13px;
+  background: #fff;
+  color: #40546c;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(27, 47, 70, 0.035);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.projected-twin-list-row::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: #22a763;
+}
+
+.projected-twin-list-row.is-warning::before {
+  background: #ed9814;
+}
+
+.projected-twin-list-row.is-critical::before {
+  background: #e84e55;
+}
+
+.projected-twin-list-row:hover {
+  transform: translateX(2px);
+  border-color: #b9cad8;
+  box-shadow: 0 10px 24px rgba(27, 47, 70, 0.08);
+}
+
+.projected-twin-list-row:hover .projected-twin-list-arrow {
+  transform: translateX(2px);
+}
+
+.projected-twin-list-identity,
+.projected-twin-list-situation {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.projected-twin-list-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  background: #f0f5f2;
+  color: #24415f;
+}
+
+.projected-twin-list-identity > span,
+.projected-twin-list-situation > span {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.projected-twin-list-identity b,
+.projected-twin-list-situation b {
+  overflow: hidden;
+  color: #2d425c;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projected-twin-list-identity small,
+.projected-twin-list-situation small {
+  overflow: hidden;
+  color: #909cab;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projected-twin-list-situation > svg {
+  flex: 0 0 auto;
+  color: #d68b16;
+}
+
+.projected-twin-list-row.is-normal .projected-twin-list-situation > svg {
+  color: #21a661;
+}
+
+.projected-twin-list-row time,
+.projected-twin-list-revision {
+  color: #66778d;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.projected-twin-list-arrow {
+  color: #4e647d;
+}
+
+.projected-twins-empty {
+  min-height: 230px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 30px;
+  background: #f7f9fa;
+  text-align: center;
+}
+
+.projected-twins-empty > span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #eef3f6;
+  color: #66809a;
+}
+
+.projected-twins-empty h3 {
+  margin: 12px 0 4px;
+  color: #293f59;
+  font-size: 14px;
+}
+
+.projected-twins-empty p {
+  margin: 0;
+  color: #8995a3;
+  font-size: 9px;
+}
+
+.projected-twins-empty button {
+  margin-top: 14px;
+  padding: 8px 11px;
+  border: 1px solid #bfd0dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #315f91;
+  font-size: 8px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.projected-twins-explorer.is-collapsed .projected-twins-heading {
+  min-height: 76px;
+  border-bottom: 0;
+}
+
+@media (max-width: 1120px) {
+  .projected-twins-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .projected-twins-search {
+    flex-basis: 100%;
+  }
+
+  .projected-twins-select {
+    flex: 1;
+  }
+
+  .projected-twin-list-head {
+    display: none;
+  }
+
+  .projected-twin-list-row {
+    grid-template-columns: minmax(190px, 1fr) 100px minmax(210px, 1.2fr) 90px 25px;
+  }
+
+  .projected-twin-list-revision {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .projected-twins-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .projected-twins-heading-actions {
+    width: 100%;
+  }
+
+  .projected-twins-summary {
+    margin-right: auto;
+  }
+
+  .projected-twins-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .projected-twins-search,
+  .projected-twins-select,
+  .projected-twins-view-switch {
+    width: 100%;
+  }
+
+  .projected-twins-active-filters {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .projected-twins-active-filters > div {
+    justify-content: flex-start;
+  }
+
+  .projected-twins-card-grid {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .projected-twin-list-row {
+    grid-template-columns: minmax(0, 1fr) auto 24px;
+    gap: 9px;
+  }
+
+  .projected-twin-list-situation {
+    grid-column: 1 / 3;
+  }
+
+  .projected-twin-list-row time,
+  .projected-twin-list-revision {
+    display: none;
+  }
+
+  .projected-twin-list-arrow {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}

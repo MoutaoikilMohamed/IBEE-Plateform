@@ -273,7 +273,24 @@ class OperationalTwinAnnotation(SQLModel, table=True):
     status     : str           = Field(default="OUVERTE", index=True)
     created_at : datetime      = Field(default_factory=_utcnow, index=True)
 
+class HiveContextMessage(SQLModel, table=True):
+    """Human exchange attached to one hive, with immutable context snapshots."""
 
+    __tablename__ = "hive_context_message"
+
+    id         : Optional[int] = Field(default=None, primary_key=True)
+    hive_id    : int           = Field(foreign_key="hive.id", index=True)
+    author_id  : int           = Field(foreign_key="user.id", index=True)
+    body       : str           = Field(
+        default="",
+        sa_column=Column(Text, nullable=False),
+    )
+    contexts   : list[dict]    = Field(
+        default_factory=list,
+        sa_column=Column(JSON, nullable=False),
+    )
+    created_at : datetime      = Field(default_factory=_utcnow, index=True)
+    
 class TechnicianIntervention(SQLModel, table=True):
     """A field intervention assigned to one technician for one operational hive."""
 

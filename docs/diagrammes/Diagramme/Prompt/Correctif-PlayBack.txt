@@ -353,3 +353,6 @@ pour éviter toute confusion avec l'état courant réel.
 5. explique comment la 3D est synchronisée avec l'instant sélectionné ;
 6. précise si la synthèse Groq est active ou uniquement préparée ;
 7. vérifie que quitter le Playback restitue immédiatement l'état courant réel.
+
+
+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

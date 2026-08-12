@@ -294,6 +294,17 @@ async def operational_dashboard(
         .order_by(OperationalTwinEvent.projected_at.desc())
         .limit(event_limit)
     )).scalars().all()
+
+    trend_since = _utcnow() - timedelta(hours=6)
+    trend_transitions = (await session.execute(
+        select(OperationalTwinEvent)
+        .where(
+            OperationalTwinEvent.event_type == "GLOBAL_SEVERITY_CHANGED",
+            OperationalTwinEvent.projected_at >= trend_since,
+        )
+        .order_by(OperationalTwinEvent.projected_at.asc())
+    )).scalars().all()
+
     decisions = (await session.execute(
         select(OperationalDecisionTrace)
         .order_by(OperationalDecisionTrace.evaluated_at.desc())
@@ -340,6 +351,7 @@ async def operational_dashboard(
         "policies": _policy_catalog(),
         "twins": twins,
         "events": [_event_payload(event, event_hive_names.get(event.twin_id)) for event in events],
+        "trend_transitions": [_event_payload(event) for event in trend_transitions],
         "incidents": [_event_payload(event, event_hive_names.get(event.twin_id)) for event in incident_events],
         "decisions": [_decision_payload(trace, hive_names.get(trace.hive_id)) for trace in decisions],
     }

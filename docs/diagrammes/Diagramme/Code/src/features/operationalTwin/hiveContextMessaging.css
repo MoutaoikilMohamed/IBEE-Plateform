@@ -1,0 +1,726 @@
+/* =========================================================
+   I-BEE — ÉCHANGES CONTEXTUALISÉS
+   ========================================================= */
+
+.hive-context-messaging {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  min-height: 560px;
+
+  gap: 12px;
+
+  animation:
+    hiveChatEnter 220ms
+    cubic-bezier(.22, .61, .36, 1);
+}
+
+
+@keyframes hiveChatEnter {
+
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+}
+
+
+/* =========================================
+   HEADER
+   ========================================= */
+
+.hive-chat-header {
+  display: grid;
+
+  grid-template-columns:
+    34px minmax(0, 1fr) 34px;
+
+  align-items: center;
+
+  gap: 9px;
+
+  padding-bottom: 12px;
+
+  border-bottom:
+    1px solid #e1e8e4;
+}
+
+
+.hive-chat-back,
+.hive-chat-refresh {
+  display: grid;
+
+  width: 32px;
+  height: 32px;
+
+  place-items: center;
+
+  padding: 0;
+
+  border:
+    1px solid #dce6e1;
+
+  border-radius: 9px;
+
+  background: #fff;
+
+  color: #536b7d;
+
+  cursor: pointer;
+
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+
+.hive-chat-back:hover,
+.hive-chat-refresh:hover {
+  background: #f2f7f4;
+
+  color: #1f8758;
+
+  transform: translateY(-1px);
+}
+
+
+.hive-chat-heading {
+  min-width: 0;
+}
+
+
+.hive-chat-heading h3 {
+  margin: 3px 0 5px;
+
+  color: #1e354d;
+
+  font-size: 13px;
+  font-weight: 850;
+}
+
+
+.hive-chat-participants {
+  display: flex;
+  align-items: center;
+
+  gap: 5px;
+
+  color: #7c8d9b;
+
+  font-size: 7.5px;
+}
+
+
+.hive-chat-participants i {
+  width: 15px;
+  height: 1px;
+
+  margin-inline: 2px;
+
+  background: #d6e1da;
+}
+
+
+.participant-avatar {
+  display: grid;
+
+  width: 19px;
+  height: 19px;
+
+  place-items: center;
+
+  border-radius: 50%;
+
+  font-size: 7px;
+  font-weight: 900;
+}
+
+
+.participant-avatar.supervisor {
+  background: #eaf2ff;
+  color: #366ba8;
+}
+
+
+.participant-avatar.beekeeper {
+  background: #e7f7ee;
+  color: #218654;
+}
+
+/* =========================================================
+   EN-TÊTE
+   ========================================================= */
+
+.hive-context-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hive-context-head > div {
+  min-width: 0;
+}
+
+.hive-context-head .section-kicker {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: #e78b0a;
+
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.hive-context-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  margin: 0;
+
+  color: #18314c;
+
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.hive-context-head p {
+  margin: 5px 0 0;
+
+  color: #778697;
+
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.hive-context-head > button {
+  display: grid;
+  place-items: center;
+
+  width: 30px;
+  height: 30px;
+
+  flex: 0 0 auto;
+
+  border: 1px solid #dce6e0;
+  border-radius: 9px;
+
+  background: #ffffff;
+  color: #6d7d8e;
+
+  cursor: pointer;
+}
+
+.hive-context-head > button:hover {
+  background: #f6f9f7;
+  color: #20364e;
+}
+
+
+/* =========================================================
+   ÉLÉMENTS DISPONIBLES À PARTAGER
+   ========================================================= */
+
+.hive-context-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  padding: 9px;
+
+  border: 1px solid #e0e9e4;
+  border-radius: 12px;
+
+  background: #f8faf9;
+}
+
+.hive-context-sources > small {
+  color: #8b98a5;
+
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.11em;
+}
+
+.hive-context-source-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+
+  margin: 0;
+
+  color: #8794a0;
+
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+
+/* =========================================================
+   CARTE CONTEXTUELLE
+   ========================================================= */
+
+.hive-context-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  width: 100%;
+
+  padding: 8px;
+
+  border: 1px solid #dfe8e3;
+  border-radius: 10px;
+
+  background: #ffffff;
+}
+
+.hive-context-card.is-source {
+  cursor: grab;
+
+  border-style: dashed;
+  border-color: #cbdcd2;
+
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.hive-context-card.is-source:hover {
+  border-color: #26a365;
+  background: #f8fcfa;
+  transform: translateY(-1px);
+}
+
+.hive-context-card.is-source:active {
+  cursor: grabbing;
+}
+
+.hive-context-card-icon {
+  display: grid;
+  place-items: center;
+
+  width: 25px;
+  height: 25px;
+
+  flex: 0 0 auto;
+
+  border-radius: 8px;
+
+  background: #edf8f1;
+  color: #25945d;
+}
+
+.hive-context-card-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+
+  gap: 2px;
+}
+
+.hive-context-card-copy small {
+  color: #8997a5;
+
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+}
+
+.hive-context-card-copy b {
+  overflow: hidden;
+
+  color: #213850;
+
+  font-size: 10px;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hive-context-card-copy span {
+  color: #65788b;
+
+  font-size: 9px;
+}
+
+.hive-context-card-copy time {
+  color: #9aa5ae;
+
+  font-size: 8px;
+}
+
+.hive-context-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.hive-context-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 25px;
+
+  padding: 4px 7px;
+
+  border: 1px solid #dce7e1;
+  border-radius: 7px;
+
+  background: #ffffff;
+  color: #36745a;
+
+  font-size: 8px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.hive-context-card-actions button:hover {
+  border-color: #a9cfba;
+  background: #f3faf6;
+}
+
+.hive-context-card-actions button.remove {
+  color: #b75057;
+}
+
+
+/* =========================================================
+   FIL DES MESSAGES
+   ========================================================= */
+
+.hive-context-thread {
+  display: flex;
+  flex: 1;
+
+  min-height: 260px;
+  max-height: 360px;
+
+  flex-direction: column;
+
+  gap: 9px;
+
+  padding:
+    5px 3px 8px 1px;
+
+  overflow-y: auto;
+
+  scroll-behavior: smooth;
+}
+
+.hive-context-thread::-webkit-scrollbar {
+  width: 5px;
+}
+
+.hive-context-thread::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+
+  background: #d5dfda;
+}
+
+.hive-context-empty {
+  margin: 0;
+  padding: 13px 10px;
+
+  border: 1px dashed #dce6e1;
+  border-radius: 10px;
+
+  background: #fafcfb;
+  color: #8593a0;
+
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+
+/* =========================================================
+   MESSAGE
+   ========================================================= */
+
+.hive-context-message {
+  align-self: flex-start;
+
+  width: 94%;
+
+  padding: 9px;
+
+  border: 1px solid #e1e9e5;
+  border-radius: 12px 12px 12px 4px;
+
+  background: #ffffff;
+}
+
+.hive-context-message.mine {
+  align-self: flex-end;
+
+  border-color: #cfe7d9;
+  border-radius: 12px 12px 4px 12px;
+
+  background: #f4fbf7;
+}
+
+.hive-context-message > header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+
+  margin-bottom: 6px;
+}
+
+.hive-context-message > header b {
+  color: #20384f;
+
+  font-size: 9px;
+}
+
+.hive-context-message > header span {
+  grid-column: 1;
+
+  color: #80909e;
+
+  font-size: 8px;
+}
+
+.hive-context-message > header time {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+
+  align-self: center;
+
+  color: #9ba6af;
+
+  font-size: 7px;
+}
+
+.hive-context-message > p {
+  margin: 7px 1px 0;
+
+  color: #43586b;
+
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.hive-context-message .hive-context-card {
+  margin-top: 6px;
+
+  background: #fbfdfc;
+}
+
+
+/* =========================================================
+   COMPOSER
+   ========================================================= */
+
+.hive-context-composer {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin-top: auto;
+
+  padding: 10px;
+
+  border:
+    1px solid #dce6e1;
+
+  border-radius: 14px;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 -4px 18px
+    rgba(31, 55, 42, .035);
+}
+
+.hive-context-composer.is-dragging {
+  border-color: #28a365;
+
+  background: #f2fbf6;
+}
+
+
+/* =========================================================
+   DROP ZONE
+   ========================================================= */
+
+.hive-context-dropzone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  min-height: 42px;
+
+  padding: 8px;
+
+  border: 1px dashed #d5e1da;
+  border-radius: 9px;
+
+  background: #fafcfb;
+}
+
+.hive-context-composer.is-dragging
+.hive-context-dropzone {
+  border-color: #28a365;
+
+  background: #effaf4;
+}
+
+.hive-context-dropzone > small {
+  color: #8593a0;
+
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.hive-context-dropzone > span {
+  color: #9aa5af;
+
+  font-size: 8px;
+}
+
+
+/* =========================================================
+   CHAMP TEXTE
+   ========================================================= */
+
+.hive-context-composer textarea {
+  width: 100%;
+
+  resize: vertical;
+
+  min-height: 64px;
+  max-height: 130px;
+
+  padding: 9px 10px;
+
+  border: 1px solid #dde6e1;
+  border-radius: 9px;
+
+  outline: none;
+
+  background: #fbfcfc;
+  color: #2b4055;
+
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.hive-context-composer textarea:focus {
+  border-color: #55aa7c;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 0 0 2px rgba(38, 163, 101, 0.08);
+}
+
+.hive-context-composer textarea::placeholder {
+  color: #a2adb6;
+}
+
+
+/* =========================================================
+   FOOTER DU COMPOSER
+   ========================================================= */
+
+.hive-context-composer footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hive-context-composer footer > span {
+  color: #929fab;
+
+  font-size: 8px;
+}
+
+.hive-context-composer footer > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 7px 10px;
+
+  border: 0;
+  border-radius: 8px;
+
+  background: #20975d;
+  color: #ffffff;
+
+  font-size: 9px;
+  font-weight: 800;
+
+  cursor: pointer;
+}
+
+.hive-context-composer footer > button:hover:not(:disabled) {
+  background: #187d4d;
+}
+
+.hive-context-composer footer > button:disabled {
+  cursor: default;
+
+  opacity: 0.45;
+}
+
+
+/* =========================================================
+   ERREUR
+   ========================================================= */
+
+.hive-context-error {
+  margin: 0;
+
+  padding: 8px 9px;
+
+  border: 1px solid #f0cdcf;
+  border-radius: 8px;
+
+  background: #fff5f5;
+  color: #b3444b;
+
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+
+/* =========================================================
+   PETITS ÉCRANS / PANNEAU ÉTROIT
+   ========================================================= */
+
+@media (max-width: 1100px) {
+  .hive-context-message {
+    width: 100%;
+  }
+
+  .hive-context-card {
+    gap: 6px;
+  }
+
+  .hive-context-card-actions button {
+    padding-inline: 5px;
+  }
+}

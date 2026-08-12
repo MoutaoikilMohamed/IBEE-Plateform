@@ -37,7 +37,9 @@ from app.api.routes_coordination_communications import router as coordination_co
 from app.core.settings                 import settings
 from app.db.engine                     import AsyncSessionLocal, create_db_and_tables
 from app.ai.predict                    import warm_up
-
+from app.api.routes_hive_context_messages import (
+    router as hive_context_messages_router,
+)
 logger = logging.getLogger(__name__)
 
 # psycopg's async driver requires a selector-based loop on Windows.
@@ -118,7 +120,11 @@ app.include_router(incident_coordination_supervisor_router, prefix="/api/supervi
 app.include_router(incident_coordination_farmer_router, prefix="/api/apiculteur/coordination", tags=["farmer-coordination"])
 app.include_router(coordination_communications_router, prefix="/api/coordination", tags=["coordination-communications"])
 app.include_router(routes_messages.router, prefix="/api") # <-- Vérifiez cette ligne
-
+app.include_router(
+    hive_context_messages_router,
+    prefix="/api",
+    tags=["hive-context-messages"],
+)
 @app.get("/", tags=["root"])
 async def root() -> dict:
     return {"name": app.title, "version": app.version, "env": settings.env}

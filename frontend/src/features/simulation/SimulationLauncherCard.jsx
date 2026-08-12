@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Clipboard, Clock3,
   Download, FileText, FlaskConical, History, LoaderCircle, Play, Radio,
@@ -174,10 +175,18 @@ function SimulationResultDialog({ result, payload, scenario, state, hiveName, on
   return <section className="simulation-result-dialog" role="dialog" aria-modal="true" aria-label="Résultat de la simulation"><button type="button" className="simulation-dialog-close" onClick={onClose} aria-label="Fermer"><X size={19} /></button><span className="simulation-success-icon"><CheckCircle2 size={34} /></span><p>SIMULATION ACCEPTÉE</p><h2>Événement évalué</h2><div className="simulation-result-facts"><span><small>ID</small><b>{result?.simulationId || "—"}</b></span><span><small>Corrélation</small><b>{result?.correlationId || "—"}</b></span><span><small>Statut</small><b>{result?.status || "ACCEPTED"}</b></span><span><small>Ruche</small><b>{hiveName || state.target.hiveId || "—"}</b></span></div>{decision && <div className="simulation-result-decision"><span>Décision calculée</span><strong>{decision.globalSeverity}</strong><p>{(decision.primaryReasons || []).join(" · ") || "Aucune anomalie prioritaire."}</p>{localDecisions.length > 0 && <div className="simulation-local-decisions">{localDecisions.map((item) => <span key={item.table}><b>{item.table}</b><small>{item.state} · {item.severity}</small></span>)}</div>}</div>}<div className="simulation-result-actions"><button type="button" className="simulation-secondary-button" onClick={() => onDownloadReport({ result, payload, scenario, state, hiveName })}><FileText size={16} /> Télécharger le PDF</button><button type="button" className="simulation-primary-button" onClick={onClose}>Terminer</button></div></section>;
 }
 
-export function SimulationLauncherCard({ twins = [] }) {
+export function SimulationLauncherCard({
+  twins = [],
+  hideLauncher = false,
+  openOnMount = false,
+  initialTwin = null,
+  onClosed = null,
+  onHistoryChange = null,
+}) {
   const safeTwins = Array.isArray(twins) ? twins.filter(Boolean) : [];
   const [state, dispatch] = useReducer(simulationReducer, initialSimulationState);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [hasAutoOpened, setHasAutoOpened] = useState(false);
   const [history, setHistory] = useState(() => {
     if (typeof window === "undefined") return [];
     const parsed = safeJsonParse(window.localStorage.getItem(HISTORY_STORAGE_KEY), []);
@@ -204,8 +213,14 @@ export function SimulationLauncherCard({ twins = [] }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, state.step]);
 
+  useEffect(() => {
+    if (!openOnMount || hasAutoOpened) return;
+    setHasAutoOpened(true);
+    open();
+  }, [openOnMount, hasAutoOpened]);
+
   const open = () => {
-    const twin = safeTwins[0];
+    const twin = initialTwin || safeTwins[0];
     dispatch({ type: "OPEN", payload: { domain: "BIOLOGICAL", scenarioId: biologicalScenarios[0].id, target: { hiveId: twin ? String(twin.hive_id) : "", deviceId: twin ? String(twin.device_id) : "" }, values: { observedAt: new Date().toISOString(), observedAtLocal: new Date().toISOString().slice(0, 16), sequenceId: Date.now(), correlationId: globalThis.crypto?.randomUUID?.() || `sim-${Date.now()}` }, states: defaultOperationalState } });
   };
 
@@ -229,7 +244,7 @@ export function SimulationLauncherCard({ twins = [] }) {
 
   const closeRequest = () => {
     if (state.dirty) setCancelOpen(true);
-    else dispatch({ type: "CLOSE" });
+    else closeWizard();
   };
 
   const persistHistory = (result) => {
@@ -238,6 +253,8 @@ export function SimulationLauncherCard({ twins = [] }) {
       simulationId: result?.simulationId || null,
       correlationId: result?.correlationId || state.values.correlationId || null,
       createdAt: new Date().toISOString(),
+      hiveId: state.target.hiveId || null,
+      deviceId: state.target.deviceId || null,
       hiveName: selectedHive?.hive_name || state.target.hiveId || "Ruche simulée",
       domain: state.domain,
       mode: state.mode,
@@ -247,7 +264,11 @@ export function SimulationLauncherCard({ twins = [] }) {
       payload,
       result,
     };
-    setHistory((current) => [entry, ...(Array.isArray(current) ? current.filter(Boolean) : [])].slice(0, 8));
+    setHistory((current) => {
+      const nextHistory = [entry, ...(Array.isArray(current) ? current.filter(Boolean) : [])].slice(0, 8);
+      onHistoryChange?.(nextHistory);
+      return nextHistory;
+    });
   };
 
   const submit = async () => {
@@ -285,19 +306,25 @@ export function SimulationLauncherCard({ twins = [] }) {
     });
   };
 
+  const closeWizard = () => {
+    dispatch({ type: "CLOSE" });
+    onClosed?.();
+  };
+
   const title = "Simulation biologique";
   const fieldGroups = biologicalFieldGroups;
+  const portalTarget = typeof document !== "undefined" ? document.body : null;
 
-  return <section className="simulation-launcher-shell"><section className="simulation-launcher panel simulation-launcher-rich"><div className="simulation-launcher-copy"><span className="section-kicker">LABORATOIRE BIOLOGIQUE ISOLÉ</span><h2>Évaluer des mesures sans toucher à la production</h2><p>Le contrat biologique est réellement validé et évalué par I-BEE. Le Twin opérationnel, les incidents et les historiques de production restent inchangés.</p><ul><li><ShieldCheck size={16} /> Contrat biologique v1.0.0</li><li><Radio size={16} /> Source auditée : SIMULATOR</li><li><FlaskConical size={16} /> Décisions locales versionnées</li></ul></div><div className="simulation-launcher-action"><span>Mode isolé</span><button type="button" className="simulation-primary-button" onClick={open} disabled={!safeTwins.length}><FlaskConical size={18} /> Lancer une simulation</button>{!safeTwins.length && <small>Une ruche opérationnelle doit être disponible pour lancer la simulation.</small>}</div></section><section className="simulation-launcher-lower"><div className="simulation-launcher-mini-stats panel"><article><b>{normalizedHistory.length}</b><small>simulations auditées</small></article><article><b>{safeTwins.length}</b><small>ruches simulables</small></article></div><SimulationHistoryPanel history={normalizedHistory} onDownload={downloadHistoryReport} /></section>
-    {isOpen && state.step !== SimulationStep.SUCCESS && <div className="simulation-dialog-backdrop" role="presentation"><section className="simulation-wizard" role="dialog" aria-modal="true" aria-label="Laboratoire de simulation"><header className="simulation-wizard-head"><div><span className="section-kicker">LABORATOIRE ISOLÉ</span><h2>{title}</h2><p>Étape {Math.max(1, WIZARD_STEPS.findIndex((item) => item.step === state.step) + 1)} sur 4</p></div><button type="button" className="simulation-dialog-close" onClick={closeRequest} aria-label="Fermer"><X size={20} /></button></header><WizardStepLine currentStep={state.step} onJump={jumpTo} /><div className="simulation-wizard-body">
+  return <section className="simulation-launcher-shell">{!hideLauncher && <><section className="simulation-launcher panel simulation-launcher-rich"><div className="simulation-launcher-copy"><span className="section-kicker">LABORATOIRE BIOLOGIQUE ISOLÉ</span><h2>Évaluer des mesures sans toucher à la production</h2><p>Le contrat biologique est réellement validé et évalué par I-BEE. Le Twin opérationnel, les incidents et les historiques de production restent inchangés.</p><ul><li><ShieldCheck size={16} /> Contrat biologique v1.0.0</li><li><Radio size={16} /> Source auditée : SIMULATOR</li><li><FlaskConical size={16} /> Décisions locales versionnées</li></ul></div><div className="simulation-launcher-action"><span>Mode isolé</span><button type="button" className="simulation-primary-button" onClick={open} disabled={!safeTwins.length}><FlaskConical size={18} /> Lancer une simulation</button>{!safeTwins.length && <small>Une ruche opérationnelle doit être disponible pour lancer la simulation.</small>}</div></section><section className="simulation-launcher-lower"><div className="simulation-launcher-mini-stats panel"><article><b>{normalizedHistory.length}</b><small>simulations auditées</small></article><article><b>{safeTwins.length}</b><small>ruches simulables</small></article></div><SimulationHistoryPanel history={normalizedHistory} onDownload={downloadHistoryReport} /></section></>}
+    {portalTarget && isOpen && state.step !== SimulationStep.SUCCESS ? createPortal(<div className="simulation-dialog-backdrop" role="presentation"><section className="simulation-wizard" role="dialog" aria-modal="true" aria-label="Laboratoire de simulation"><header className="simulation-wizard-head"><div><span className="section-kicker">LABORATOIRE ISOLÉ</span><h2>{title}</h2><p>Étape {Math.max(1, WIZARD_STEPS.findIndex((item) => item.step === state.step) + 1)} sur 4</p></div><button type="button" className="simulation-dialog-close" onClick={closeRequest} aria-label="Fermer"><X size={20} /></button></header><WizardStepLine currentStep={state.step} onJump={jumpTo} /><div className="simulation-wizard-body">
       {state.step === SimulationStep.DOMAIN_SELECTION && <section className="simulation-step"><h3>Laboratoire sélectionné</h3><p>Cette exécution utilise exclusivement le contrat biologique. Les cinq signaux TOR et le Twin opérationnel ne font pas partie de cette simulation.</p><div className="simulation-choice-grid"><DomainCard option={{ id: "BIOLOGICAL", title: "État biologique", description: "Mesures historiques évaluées dans un contexte isolé et audité.", icon: Radio }} selected onSelect={() => {}} /></div><div className="simulation-step-hint-card"><Sparkles size={18} /><div><b>Séparation garantie</b><p>Le résultat peut être consulté dans le diagnostic biologique, sans créer d’incident ni modifier la projection opérationnelle.</p></div></div></section>}
       {state.step === SimulationStep.MODE_SELECTION && <section className="simulation-step"><h3>Comment composer l'événement ?</h3><p>Choisissez un scénario documenté ou une configuration libre pour injecter votre propre cas.</p><div className="simulation-choice-grid">{MODE_OPTIONS.map((option) => <DomainCard key={option.id} option={option} selected={state.mode === option.id} onSelect={(mode) => dispatch({ type: "MODE", mode })} />)}</div></section>}
       {state.step === SimulationStep.CONFIGURATION && <section className="simulation-config-layout"><div className="simulation-config-form"><div className="simulation-config-banner"><div><span className="section-kicker">CONFIGURATION ACTIVE</span><h3>{selectedHive?.hive_name || "Choisissez une ruche"}</h3><p>{state.mode === "MANUAL" ? "Éditez chaque valeur et chaque signal pour composer le test." : "Sélectionnez une panne documentée puis ajustez les paramètres si nécessaire."}</p></div><div className="simulation-banner-badges"><span>{state.domain === "BIOLOGICAL" ? "Laboratoire biologique" : "Laboratoire opérationnel"}</span><span>{state.mode === "MANUAL" ? "Mode manuel" : "Scénario guidé"}</span></div></div><HiveSelector twins={safeTwins} target={state.target} onChange={(target) => dispatch({ type: "TARGET", target })} />{state.mode === "PREDEFINED_SCENARIO" && <><div className="scenario-catalog">{scenarios.map((item) => <ScenarioCard key={item.id} scenario={item} selected={state.scenarioId === item.id} onSelect={updateScenario} />)}</div><aside className="simulation-scenario-details"><span>{scenario.category}</span><h3>{scenario.name}</h3><p>{scenario.description}</p><b>Impact attendu : {scenario.severityHint}</b></aside></>}{state.mode === "MANUAL" && <>{fieldGroups.map((group) => <section className="simulation-field-group" key={group.id}><h3>{group.title}</h3><div className="simulation-slider-grid">{group.fields.map(([id, label, unit, min, max, fallback]) => <MeasurementSliderField key={id} label={label} unit={unit} min={min} max={max} value={state.values[id] ?? fallback} onChange={(value) => dispatch({ type: "VALUES", values: { [id]: value } })} />)}</div></section>)}{state.domain === "BIOLOGICAL" && <section className="simulation-field-group"><h3>Contact historique</h3><article className="simulation-binary"><div><b>Porte ouverte</b><small>door_open</small></div><label className="simulation-switch"><input type="checkbox" checked={state.values.doorOpen === true} onChange={(event) => dispatch({ type: "VALUES", values: { doorOpen: event.target.checked } })} /><i /><span>{state.values.doorOpen ? "Ouverte" : "Fermée"}</span></label></article></section>}{state.domain === "OPERATIONAL" && <section className="simulation-field-group"><h3>Signaux TOR opérationnels</h3>{Object.entries(OPERATIONAL_SIGNAL_LABELS).map(([signalType]) => <BinarySensorField key={signalType} signalType={signalType} value={state.states[signalType] ?? true} status={signalType === "LID_CLOSED" && state.states.doorSensorOnline === false ? "DISCONNECTED" : "OK"} onChange={({ value, status }) => dispatch({ type: "STATES", states: value === undefined ? { doorSensorOnline: status === "OK" } : { [signalType]: value } })} />)}</section>}<EventFields values={state.values} includeLidDuration={state.domain === "OPERATIONAL"} onChange={(values) => dispatch({ type: "VALUES", values })} /></>}</div><JsonPayloadPreview payload={contractPreview} label={state.domain === "BIOLOGICAL" ? "CONTRAT BIOLOGIQUE" : "CONTRAT OPÉRATIONNEL"} validation={validation} /></section>}
       {state.step === SimulationStep.REVIEW && <section className="simulation-review"><div><span className="section-kicker">REVUE AVANT EXÉCUTION</span><h3>{scenario.name}</h3><p>{state.domain === "BIOLOGICAL" ? "La politique biologique est évaluée dans un contexte isolé, sans projection vers le Twin opérationnel." : "L'API recevra cet événement avec la source SIMULATOR et l'évaluera sans persister de projection."}</p><dl><div><dt>Ruche</dt><dd>{selectedHive?.hive_name || state.target.hiveId}</dd></div><div><dt>Équipement</dt><dd>{state.target.deviceId}</dd></div><div><dt>Scénario</dt><dd>{state.mode === "MANUAL" ? "Manuel" : scenario.id}</dd></div><div><dt>Contrat</dt><dd>{state.domain === "BIOLOGICAL" ? "biological-measurement v1.0.0" : "operational-sensor v1.0.0"}</dd></div></dl><div className="simulation-review-insight"><Sparkles size={16} /><span>L'événement source complet sera transmis au laboratoire, validé sur son objet biologique puis conservé avec sa décision.</span></div></div><JsonPayloadPreview payload={contractPreview} label={state.domain === "BIOLOGICAL" ? "CONTRAT BIOLOGIQUE" : "CONTRAT OPÉRATIONNEL"} validation={validation} /></section>}
       {state.step === SimulationStep.ERROR && <section className="simulation-error"><AlertTriangle size={28} /><h3>La simulation nécessite une correction</h3><p>{state.error}</p><button type="button" className="simulation-primary-button" onClick={() => dispatch({ type: "RETRY" })}><RefreshCw size={16} /> Revenir à la revue</button></section>}
       {state.step === SimulationStep.SUBMITTING && <SimulationSubmissionOverlay />}
-    </div><footer className="simulation-wizard-footer">{[SimulationStep.MODE_SELECTION, SimulationStep.CONFIGURATION, SimulationStep.REVIEW].includes(state.step) && <button type="button" className="simulation-secondary-button" onClick={back}><ChevronLeft size={17} /> Retour</button>}<span />{state.step !== SimulationStep.SUBMITTING && state.step !== SimulationStep.ERROR && <button type="button" className="simulation-secondary-button" onClick={closeRequest}>Annuler</button>}{state.step !== SimulationStep.SUBMITTING && state.step !== SimulationStep.ERROR && <button type="button" className="simulation-primary-button" onClick={proceed}>{state.step === SimulationStep.REVIEW ? "Lancer la simulation" : "Continuer"}<ChevronRight size={17} /></button>}</footer></section></div>}
-    {state.step === SimulationStep.SUCCESS && <div className="simulation-dialog-backdrop"><SimulationResultDialog result={state.result} payload={payload} scenario={scenario} state={state} hiveName={selectedHive?.hive_name} onDownloadReport={downloadReport} onClose={() => dispatch({ type: "CLOSE" })} /></div>}
-    {cancelOpen && <div className="simulation-dialog-backdrop"><section className="simulation-confirm-dialog" role="dialog" aria-modal="true" aria-label="Annuler la simulation"><AlertTriangle size={27} /><h2>Abandonner la configuration ?</h2><p>Les paramètres saisis dans ce laboratoire seront perdus.</p><footer><button type="button" className="simulation-secondary-button" onClick={() => setCancelOpen(false)}>Continuer l'édition</button><button type="button" className="simulation-danger-button" onClick={() => { setCancelOpen(false); dispatch({ type: "CLOSE" }); }}>Abandonner</button></footer></section></div>}
+    </div><footer className="simulation-wizard-footer">{[SimulationStep.MODE_SELECTION, SimulationStep.CONFIGURATION, SimulationStep.REVIEW].includes(state.step) && <button type="button" className="simulation-secondary-button" onClick={back}><ChevronLeft size={17} /> Retour</button>}<span />{state.step !== SimulationStep.SUBMITTING && state.step !== SimulationStep.ERROR && <button type="button" className="simulation-secondary-button" onClick={closeRequest}>Annuler</button>}{state.step !== SimulationStep.SUBMITTING && state.step !== SimulationStep.ERROR && <button type="button" className="simulation-primary-button" onClick={proceed}>{state.step === SimulationStep.REVIEW ? "Lancer la simulation" : "Continuer"}<ChevronRight size={17} /></button>}</footer></section></div>, portalTarget) : null}
+    {portalTarget && state.step === SimulationStep.SUCCESS ? createPortal(<div className="simulation-dialog-backdrop"><SimulationResultDialog result={state.result} payload={payload} scenario={scenario} state={state} hiveName={selectedHive?.hive_name} onDownloadReport={downloadReport} onClose={closeWizard} /></div>, portalTarget) : null}
+    {portalTarget && cancelOpen ? createPortal(<div className="simulation-dialog-backdrop"><section className="simulation-confirm-dialog" role="dialog" aria-modal="true" aria-label="Annuler la simulation"><AlertTriangle size={27} /><h2>Abandonner la configuration ?</h2><p>Les paramètres saisis dans ce laboratoire seront perdus.</p><footer><button type="button" className="simulation-secondary-button" onClick={() => setCancelOpen(false)}>Continuer l'édition</button><button type="button" className="simulation-danger-button" onClick={() => { setCancelOpen(false); closeWizard(); }}>Abandonner</button></footer></section></div>, portalTarget) : null}
   </section>;
 }

@@ -1,13 +1,11 @@
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
+import { ContactShadows, Html, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useMemo, useState } from "react";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
 const FLOOR_Y = -0.78;
 
-// Palette très légère : le fond reste sobre, tandis que la zone verte
-// matérialise clairement l'emplacement physique du rucher.
 const SCENE_BACKGROUND = "#edf3e9";
 const SCENE_FOG = "#dfe9da";
 const GROUND_OUTER = "#d9e7d2";
@@ -20,6 +18,46 @@ function stateColor(severity) {
   if (severity === "WARNING") return "#ed9a18";
   if (severity === "DEGRADED") return "#4e82d7";
   return "#18a35c";
+}
+
+function stateLabel(severity) {
+  const value = String(severity || "NORMAL").toUpperCase();
+  if (value === "CRITICAL") return "Critique";
+  if (value === "WARNING" || value === "DEGRADED") return "À suivre";
+  return "Normal";
+}
+
+function formatClock(value) {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+}
+
+function reasonLabel(reasonCodes = []) {
+  const reason = Array.isArray(reasonCodes) ? reasonCodes[0] : reasonCodes;
+  if (!reason) return "Aucune cause prioritaire";
+
+  const labels = {
+    NO_POWER: "Alimentation indisponible",
+    BACKUP_POWER: "Fonctionnement sur secours",
+    MAIN_WITHOUT_BACKUP: "Secours indisponible",
+    ENERGY_SIGNAL_UNKNOWN: "Signal alimentation indisponible",
+    MOVED_INSIDE_AREA: "Déplacement dans la zone",
+    OUTSIDE_ALLOWED_AREA: "Hors zone autorisée",
+    POSITION_INCONSISTENT: "Position incohérente",
+    POSITION_SIGNAL_UNKNOWN: "Signal position indisponible",
+    OPEN_DURATION_UNKNOWN: "Couvercle ouvert · durée inconnue",
+    OPEN_RECENTLY: "Couvercle récemment ouvert",
+    OPEN_PROLONGED: "Ouverture prolongée",
+    OPEN_CRITICAL: "Ouverture critique",
+    LID_SIGNAL_UNKNOWN: "Signal couvercle indisponible",
+  };
+
+  return labels[String(reason)] || String(reason).replaceAll("_", " ").toLowerCase();
 }
 
 function fleetPosition(index, total) {
@@ -41,69 +79,30 @@ function ApiaryGround({ total }) {
 
   return (
     <group>
-      {/* Transition extérieure douce entre le rucher et l'arrière-plan. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, FLOOR_Y - 0.07, 0]}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.07, 0]}>
         <circleGeometry args={[radius * 1.1, 96]} />
-        <meshBasicMaterial
-          color={GROUND_OUTER}
-          transparent
-          opacity={0.9}
-          toneMapped={false}
-        />
+        <meshBasicMaterial color={GROUND_OUTER} transparent opacity={0.9} toneMapped={false} />
       </mesh>
 
-      {/* Sol vert sauge : meshBasicMaterial garde le vert visible. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, FLOOR_Y - 0.05, 0]}
-        receiveShadow
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.05, 0]} receiveShadow>
         <circleGeometry args={[radius, 96]} />
-        <meshStandardMaterial
-          color={GROUND_MAIN}
-          roughness={1}
-          metalness={0}
-          toneMapped={false}
-        />
+        <meshStandardMaterial color={GROUND_MAIN} roughness={1} metalness={0} toneMapped={false} />
       </mesh>
 
-      {/* Variation centrale très discrète, sans blanchir la parcelle. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, FLOOR_Y - 0.041, 0]}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.041, 0]}>
         <circleGeometry args={[radius * 0.7, 96]} />
-        <meshBasicMaterial
-          color={GROUND_CENTER}
-          transparent
-          opacity={0.16}
-          depthWrite={false}
-          toneMapped={false}
-        />
+        <meshBasicMaterial color={GROUND_CENTER} transparent opacity={0.16} depthWrite={false} toneMapped={false} />
       </mesh>
 
-      {/* Limite discrète de la zone opérationnelle. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, FLOOR_Y - 0.028, 0]}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.028, 0]}>
         <ringGeometry args={[radius * 0.84, radius * 0.855, 96]} />
-        <meshBasicMaterial
-          color={GROUND_BOUNDARY}
-          transparent
-          opacity={0.42}
-          depthWrite={false}
-          toneMapped={false}
-        />
+        <meshBasicMaterial color={GROUND_BOUNDARY} transparent opacity={0.42} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );
 }
 
-function FleetHive({ twin, index, total, onSelect }) {
+function FleetHive({ twin, index, total, onSelect, recentChange }) {
   const [hovered, setHovered] = useState(false);
   const { scene } = useGLTF(MODEL_URL);
 
@@ -132,6 +131,8 @@ function FleetHive({ twin, index, total, onSelect }) {
   }, [scene]);
 
   const color = stateColor(twin.global_severity);
+  const previousState = recentChange?.previous_value;
+  const nextState = recentChange?.new_value || twin.global_severity;
 
   return (
     <group
@@ -140,28 +141,97 @@ function FleetHive({ twin, index, total, onSelect }) {
         event.stopPropagation();
         onSelect(twin.hive_id);
       }}
-      onPointerOver={() => setHovered(true)}
-      onPointerOut={() => setHovered(false)}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = "auto";
+      }}
     >
       <mesh rotation={[-Math.PI / 2, 0, 0]} scale={hovered ? 1.09 : 1}>
         <torusGeometry args={[0.77, 0.035, 12, 48]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={0.72}
-        />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={hovered ? 1 : 0.72} />
       </mesh>
 
       <primitive object={model} />
 
       <mesh position={[0, 1.18, 0]}>
         <sphereGeometry args={[hovered ? 0.095 : 0.065, 16, 16]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={1.2}
-        />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.2} />
       </mesh>
+
+      {!hovered && recentChange ? (
+        <Html
+          position={[0, 1.55, 0]}
+          center
+          distanceFactor={8.5}
+          zIndexRange={[40, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          <div className="fleet-hive-change-badge">
+            <span />
+            État changé
+          </div>
+        </Html>
+      ) : null}
+
+      {hovered ? (
+        <Html
+          position={[0, 1.65, 0]}
+          center
+          distanceFactor={7.7}
+          zIndexRange={[60, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          <article className="fleet-hive-hover-card">
+            <header>
+              <div>
+                <small>FICHE DE LA RUCHE</small>
+                <strong>{twin.hive_name}</strong>
+              </div>
+              <span className={String(twin.global_severity || "NORMAL").toLowerCase()}>
+                {stateLabel(twin.global_severity)}
+              </span>
+            </header>
+
+            <dl>
+              <div>
+                <dt>Dernière projection</dt>
+                <dd>{formatClock(twin.last_projected_at)}</dd>
+              </div>
+
+              <div>
+                <dt>Signaux exploitables</dt>
+                <dd>
+                  {(twin.signals || []).filter((signal) => signal.acquisition_status === "OK").length}
+                  /{(twin.signals || []).length}
+                </dd>
+              </div>
+            </dl>
+
+            {recentChange ? (
+              <section className="fleet-hive-hover-change">
+                <small>DERNIER CHANGEMENT</small>
+                <b>
+                  {stateLabel(previousState)} → {stateLabel(nextState)}
+                </b>
+                <span>{reasonLabel(recentChange.reason_codes)}</span>
+                <time>{formatClock(recentChange.projected_at || recentChange.observed_at)}</time>
+              </section>
+            ) : (
+              <section className="fleet-hive-hover-stable">
+                <span />
+                Aucun changement récent
+              </section>
+            )}
+
+            <footer>Cliquer pour ouvrir le Twin détaillé</footer>
+          </article>
+        </Html>
+      ) : null}
     </group>
   );
 }
@@ -169,6 +239,7 @@ function FleetHive({ twin, index, total, onSelect }) {
 export default function OperationalFleetScene({
   twins,
   onSelect,
+  recentChangeByHive = {},
   className = "",
 }) {
   const rows = Math.max(1, Math.ceil(twins.length / 3));
@@ -224,6 +295,7 @@ export default function OperationalFleetScene({
               index={index}
               total={twins.length}
               onSelect={onSelect}
+              recentChange={recentChangeByHive[String(twin.hive_id)] || null}
             />
           ))}
         </Suspense>
@@ -249,7 +321,7 @@ export default function OperationalFleetScene({
       </Canvas>
 
       <span className="operational-fleet-hint">
-        Cliquer une ruche pour ouvrir son Twin · Glisser pour tourner
+        Survoler une ruche pour afficher sa fiche · Cliquer pour ouvrir son Twin · Glisser pour tourner
       </span>
     </div>
   );

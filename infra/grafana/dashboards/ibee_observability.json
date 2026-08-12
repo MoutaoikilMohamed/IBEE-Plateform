@@ -1,6 +1,8 @@
 {
-  "annotations": {"list": []},
-  "description": "Pilotage I-BEE du pipeline IoT : contrats, admissibilite, decisions et projection du Shadow.",
+  "annotations": {
+    "list": []
+  },
+  "description": "Observabilite architecturale du pipeline I-BEE : reception, contrat, confiance, coherence temporelle, decisions, projection Digital Shadow et deux mesures de performance internes.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -8,146 +10,893 @@
   "links": [],
   "panels": [
     {
-      "type": "text", "title": "I-BEE | Centre d'observabilite", "transparent": true,
-      "options": {"mode": "markdown", "content": "# I-BEE - Centre d'observabilite\nSuivez la fiabilite du flux IoT, de la reception d'un evenement a la projection de l'etat operationnel."},
-      "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0}
-    },
-    {"type": "row", "title": "Sante du pipeline", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 4}, "collapsed": false},
-    {
-      "type": "stat", "title": "Evenements consommes", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(ibee_events_consumed_total)"}],
-      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "unit": "short"}, "overrides": []},
-      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "auto", "textMode": "auto", "colorMode": "background_gradient"},
-      "gridPos": {"h": 7, "w": 6, "x": 0, "y": 5}
-    },
-    {
-      "type": "stat", "title": "Taux de rejet", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "100 * (sum(ibee_events_rejected_total) or vector(0)) / clamp_min(sum(ibee_events_consumed_total), 1)"}],
-      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 5}]}, "unit": "percent"}, "overrides": []},
-      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "auto", "textMode": "auto", "colorMode": "background_gradient"},
-      "gridPos": {"h": 7, "w": 6, "x": 6, "y": 5}
+      "type": "text",
+      "title": "I-BEE | Centre d'observabilite",
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "# I-BEE — Centre d'observabilité\nLecture technique du pipeline, de la réception d'un événement jusqu'à la projection de l'état opérationnel."
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
     },
     {
-      "type": "stat", "title": "Doublons detectes", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(ibee_trust_check_total{result=~\"duplicate_source|duplicate_business\"}) or vector(0)"}],
-      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "orange"}, "unit": "short"}, "overrides": []},
-      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "auto", "textMode": "auto", "colorMode": "background_gradient"},
-      "gridPos": {"h": 7, "w": 6, "x": 12, "y": 5}
+      "type": "row",
+      "title": "Vue d'ensemble du pipeline",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      }
     },
     {
-      "type": "stat", "title": "Succes projection Shadow", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "100 * sum(ibee_shadow_projection_total{result=\"success\"}) / clamp_min(sum(ibee_shadow_projection_total), 1)"}],
-      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 95}, {"color": "green", "value": 99}]}, "unit": "percent"}, "overrides": []},
-      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "auto", "textMode": "auto", "colorMode": "background_gradient"},
-      "gridPos": {"h": 7, "w": 6, "x": 18, "y": 5}
-    },
-    {"type": "row", "title": "Contrats, confiance et decisions", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 12}, "collapsed": false},
-    {
-      "type": "barchart", "title": "Contrat et adaptation", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (__name__, result) ({__name__=~\"ibee_contract_validation_total|ibee_adapter_mapping_total\"})", "legendFormat": "{{__name__}} · {{result}}"}],
-      "options": {"orientation": "horizontal", "showValue": "always", "legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 13}
-    },
-   {
-  "type": "bargauge",
-  "title": "Contrôle de confiance",
-  "datasource": {
-    "type": "prometheus",
-    "uid": "ibee_prometheus"
-  },
-  "targets": [
-    {
-      "refId": "A",
-      "expr": "sum by (result) (increase(ibee_trust_check_total[$__range]))",
-      "legendFormat": "{{result}}",
-      "instant": true
-    }
-  ],
-  "fieldConfig": {
-    "defaults": {
-      "unit": "short",
-      "decimals": 0,
-      "min": 0
-    },
-    "overrides": []
-  },
-  "options": {
-    "displayMode": "gradient",
-    "orientation": "horizontal",
-    "showUnfilled": true
-  },
-  "gridPos": {
-    "h": 8,
-    "w": 8,
-    "x": 8,
-    "y": 13
-  }
-},
-    {
-      "type": "piechart", "title": "Etats de decision produits", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (state) (ibee_decisions_total)", "legendFormat": "{{state}}"}],
-      "options": {"legend": {"displayMode": "table", "placement": "right", "values": ["value", "percent"]}, "tooltip": {"mode": "single"}},
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 13}
-    },
-    {"type": "row", "title": "Qualite temporelle et admissibilite", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 21}, "collapsed": false},
-    {
-      "type": "barchart", "title": "Fraicheur des observations", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (status) (ibee_event_freshness_total)", "legendFormat": "{{status}}"}],
-      "options": {"orientation": "horizontal", "showValue": "always", "legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 22}
-    },
-    {
-      "type": "barchart", "title": "Ordre des evenements", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (status) (ibee_event_order_total)", "legendFormat": "{{status}}"}],
-      "options": {"orientation": "horizontal", "showValue": "always", "legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 22}
-    },
-    {
-      "type": "barchart", "title": "Horodatages futurs", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (status) (ibee_future_timestamp_total)", "legendFormat": "{{status}}"}],
-      "options": {"orientation": "horizontal", "showValue": "always", "legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 22}
-    },
-    {"type": "row", "title": "Performances de traitement", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 30}, "collapsed": false},
-    {
-      "type": "timeseries", "title": "Debit d'evenements", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
+      "type": "stat",
+      "title": "Evenements consommes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
       "targets": [
-        {"refId": "A", "expr": "sum by (source) (rate(ibee_events_consumed_total[$__rate_interval]))", "legendFormat": "{{source}}"}
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_events_consumed_total[$__range]))) or vector(0)",
+          "instant": true
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
-      "gridPos": {"h": 9, "w": 8, "x": 0, "y": 31}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background_gradient"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 4
+      }
     },
     {
-      "type": "timeseries", "title": "Latence bout-en-bout p50 / p95", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
+      "type": "stat",
+      "title": "Conformite du contrat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
       "targets": [
-        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le) (rate(ibee_end_to_end_latency_seconds_bucket[$__rate_interval])))", "legendFormat": "p50"},
-        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_end_to_end_latency_seconds_bucket[$__rate_interval])))", "legendFormat": "p95"}
+        {
+          "refId": "A",
+          "expr": "100 * (sum(increase(ibee_contract_validation_total{result=\"valid\"}[$__range])) or vector(0)) / clamp_min((sum(increase(ibee_contract_validation_total[$__range])) or vector(0)), 1)",
+          "instant": true
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
-      "gridPos": {"h": 9, "w": 8, "x": 8, "y": 31}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "green",
+                "value": 98
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background_gradient"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 4
+      }
     },
     {
-      "type": "timeseries", "title": "Latences par etape p95", "datasource": {"type": "prometheus", "uid": "ibee_prometheus"},
+      "type": "stat",
+      "title": "Doublons detectes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
       "targets": [
-        {"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_event_age_seconds_bucket[$__rate_interval])))", "legendFormat": "ingestion"},
-        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_transport_wait_seconds_bucket[$__rate_interval])))", "legendFormat": "Kafka vers backend"},
-        {"refId": "C", "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_decision_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "evaluation"},
-        {"refId": "D", "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_shadow_projection_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "projection"}
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_trust_check_total{result=~\"duplicate_source|duplicate_business\"}[$__range]))) or vector(0)",
+          "instant": true
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
-      "gridPos": {"h": 9, "w": 8, "x": 16, "y": 31}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background_gradient"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Succes projection Shadow",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (sum(increase(ibee_shadow_projection_total{result=\"success\"}[$__range])) or vector(0)) / clamp_min((sum(increase(ibee_shadow_projection_total[$__range])) or vector(0)), 1)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background_gradient"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 4
+      }
+    },
+    {
+      "type": "row",
+      "title": "Contrat, confiance et decisions",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Validation du contrat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_contract_validation_total{result=\"valid\"}[$__range]))) or vector(0)",
+          "legendFormat": "Conforme",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "round(sum(increase(ibee_contract_validation_total{result=\"invalid\"}[$__range]))) or vector(0)",
+          "legendFormat": "Non conforme",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Conforme"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Non conforme"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 11
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Controle de confiance",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_trust_check_total{result=\"new\"}[$__range]))) or vector(0)",
+          "legendFormat": "Nouveaux",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "round(sum(increase(ibee_trust_check_total{result=\"duplicate_source\"}[$__range]))) or vector(0)",
+          "legendFormat": "Doublons source",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "round(sum(increase(ibee_trust_check_total{result=\"duplicate_business\"}[$__range]))) or vector(0)",
+          "legendFormat": "Doublons metier",
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "expr": "round(sum(increase(ibee_trust_check_total{result=\"conflict\"}[$__range]))) or vector(0)",
+          "legendFormat": "Conflits",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Nouveaux"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Doublons.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Conflits"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 11
+      }
+    },
+    {
+      "type": "piechart",
+      "title": "Decisions produites",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_decisions_total{state=\"NORMAL\"}[$__range]))) or vector(0)",
+          "legendFormat": "NORMAL",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "round(sum(increase(ibee_decisions_total{state=\"WARNING\"}[$__range]))) or vector(0)",
+          "legendFormat": "A SURVEILLER",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "round(sum(increase(ibee_decisions_total{state=\"CRITICAL\"}[$__range]))) or vector(0)",
+          "legendFormat": "CRITIQUE",
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "expr": "round(sum(increase(ibee_decisions_total{state=\"DEGRADED\"}[$__range]))) or vector(0)",
+          "legendFormat": "DEGRADE",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NORMAL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "A SURVEILLER"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CRITIQUE"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DEGRADE"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 11
+      }
+    },
+    {
+      "type": "row",
+      "title": "Coherence temporelle",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Fraicheur",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_event_freshness_total{status=\"fresh\"}[$__range]))) or vector(0)",
+          "legendFormat": "Frais",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "round(sum(increase(ibee_event_freshness_total{status=\"stale\"}[$__range]))) or vector(0)",
+          "legendFormat": "Anciens",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frais"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Anciens"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 20
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Ordre des evenements",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_event_order_total{status=\"in_order\"}[$__range]))) or vector(0)",
+          "legendFormat": "Dans l'ordre",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "round(sum(increase(ibee_event_order_total{status=\"out_of_order\"}[$__range]))) or vector(0)",
+          "legendFormat": "Desordonnes",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dans l'ordre"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Desordonnes"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 20
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Horodatages futurs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(ibee_future_timestamp_total{status=\"within_tolerance\"}[$__range]))) or vector(0)",
+          "legendFormat": "Coherents",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "round(sum(increase(ibee_future_timestamp_total{status=\"future\"}[$__range]))) or vector(0)",
+          "legendFormat": "Futurs",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coherents"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Futurs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 20
+      }
+    },
+    {
+      "type": "row",
+      "title": "Performance du pipeline",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Traitement interne I-BEE — p95",
+      "description": "Temps entre la prise en charge backend (received_at) et la projection persistée du Digital Shadow (projected_at).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_pipeline_processing_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p95",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background_gradient",
+        "graphMode": "none"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Projection Digital Shadow — p95",
+      "description": "Temps entre la décision évaluée (evaluated_at) et la projection persistée de l’état opérationnel (projected_at). N’inclut pas le rendu Unity.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ibee_prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_shadow_projection_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p95",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background_gradient",
+        "graphMode": "none"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      }
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["I-BEE", "IoT", "Pipeline", "Observabilite"],
-  "templating": {"list": []},
-  "time": {"from": "now-24h", "to": "now"},
+  "tags": [
+    "I-BEE",
+    "IoT",
+    "Pipeline",
+    "Observabilite"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "timezone": "browser",
   "title": "I-BEE | Observabilite du pipeline",
   "uid": "ibee-observability",
-  "version": 1
+  "version": 3
 }

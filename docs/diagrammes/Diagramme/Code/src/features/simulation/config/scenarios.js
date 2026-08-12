@@ -1,0 +1,118 @@
+export const OPERATIONAL_SIGNAL_LABELS = {
+  HIVE_AT_REFERENCE: "Référence magnétique",
+  LID_CLOSED: "Couvercle",
+  MAIN_POWER_PRESENT: "Alimentation principale",
+  BACKUP_POWER_AVAILABLE: "Alimentation de secours",
+  INSIDE_GEOFENCE: "Zone autorisée",
+};
+
+export const defaultOperationalState = {
+  HIVE_AT_REFERENCE: true,
+  LID_CLOSED: true,
+  MAIN_POWER_PRESENT: true,
+  BACKUP_POWER_AVAILABLE: true,
+  INSIDE_GEOFENCE: true,
+  deviceOnline: true,
+  doorSensorOnline: true,
+};
+
+export const defaultBiologicalMeasurements = {
+  temperatureCelsius: 34.2,
+  relativeHumidity: 62,
+  weightKg: 41.8,
+  batteryVoltage: 3.9,
+  doorOpen: false,
+  soundLevelDb: 45,
+};
+
+export const operationalScenarios = [
+  {
+    id: "BATTERY_CRITICAL",
+    name: "Alimentation principale perdue",
+    description: "La ruche bascule sans alimentation principale ni secours disponible.",
+    category: "Énergie",
+    severityHint: "CRITICAL",
+    duration: "Immédiat",
+    states: { MAIN_POWER_PRESENT: false, BACKUP_POWER_AVAILABLE: false },
+    metadata: { lidOpenDurationMinutes: 0 },
+  },
+  {
+    id: "DOOR_OPEN_TOO_LONG",
+    name: "Couvercle ouvert trop longtemps",
+    description: "Le contact du couvercle reste ouvert au-delà de la durée critique.",
+    category: "Accès",
+    severityHint: "CRITICAL",
+    duration: "> 10 min",
+    states: { LID_CLOSED: false },
+    metadata: { lidOpenDurationMinutes: 15 },
+  },
+  {
+    id: "DOOR_SENSOR_UNAVAILABLE",
+    name: "Capteur de couvercle indisponible",
+    description: "Le contact est présent mais son acquisition est déclarée indisponible.",
+    category: "Capteur",
+    severityHint: "WARNING",
+    duration: "En cours",
+    states: { doorSensorOnline: false },
+  },
+  {
+    id: "CONFLICTING_MEASUREMENT",
+    name: "Position incohérente",
+    description: "La référence est détectée alors que la ruche est hors de sa zone autorisée.",
+    category: "Position",
+    severityHint: "WARNING",
+    duration: "Ponctuel",
+    states: { HIVE_AT_REFERENCE: true, INSIDE_GEOFENCE: false },
+  },
+];
+
+export const biologicalScenarios = [
+  {
+    id: "BIOLOGICAL_SUMMER_HEAT",
+    name: "Chaleur estivale modérée",
+    description: "Mesures historiques évaluées par la politique biologique isolée.",
+    category: "Environnement",
+    severityHint: "WARNING",
+    duration: "30 min",
+    measurements: { temperatureCelsius: 38.5, relativeHumidity: 58, weightKg: 41.8, batteryVoltage: 3.9, doorOpen: false, soundLevelDb: 45 },
+  },
+  {
+    id: "BIOLOGICAL_LOW_WEIGHT",
+    name: "Observation de poids",
+    description: "Le poids est enregistré sans déduire seul un état biologique de la colonie.",
+    category: "Observation",
+    severityHint: "NORMAL",
+    duration: "Ponctuel",
+    measurements: { temperatureCelsius: 34, relativeHumidity: 62, weightKg: 26.4, batteryVoltage: 3.9, doorOpen: false, soundLevelDb: 45 },
+  },
+  {
+    id: "BIOLOGICAL_LOW_BATTERY",
+    name: "Batterie faible",
+    description: "La tension historique est basse ; le scénario reste isolé du Twin opérationnel.",
+    category: "Énergie",
+    severityHint: "CRITICAL",
+    duration: "En cours",
+    measurements: { temperatureCelsius: 34, relativeHumidity: 62, weightKg: 41.8, batteryVoltage: 2.9, doorOpen: false, soundLevelDb: 45 },
+  },
+];
+
+// Les controles operationnels exposes par le laboratoire sont les cinq signaux TOR.
+export const operationalFieldGroups = [];
+
+export const biologicalFieldGroups = [
+  {
+    id: "biological-environment",
+    title: "Mesures environnementales",
+    fields: [
+      ["temperatureCelsius", "Température", "°C", -10, 60, 34.2],
+      ["relativeHumidity", "Humidité relative", "%", 0, 100, 62],
+      ["weightKg", "Poids", "kg", 0, 100, 41.8],
+      ["soundLevelDb", "Niveau sonore", "dB", 0, 120, 45],
+    ],
+  },
+  {
+    id: "biological-energy",
+    title: "Énergie historique",
+    fields: [["batteryVoltage", "Tension batterie", "V", 2.5, 5.5, 3.9]],
+  },
+];

@@ -1,0 +1,21 @@
+[project]
+name = "ibee-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlmodel>=0.0.22",
+  "psycopg[binary]>=3.2",
+  "pydantic>=2.7",
+  "prometheus-client>=0.21",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "aiosqlite>=0.22",
+]
+
+[tool.uvicorn]
+factory = false

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Maximize2,
   Radio,
   RotateCcw,
@@ -17,6 +19,11 @@ const ATTENTION_STATES = new Set([
   "WARNING",
   "CRITICAL",
 ]);
+
+// Paramètre d'affichage uniquement : les événements restent persistés
+// indépendamment de cette fenêtre de mise en avant visuelle.
+const RECENT_CHANGE_WINDOW_MINUTES = 30;
+const RECENT_CHANGE_WINDOW_MS = RECENT_CHANGE_WINDOW_MINUTES * 60 * 1000;
 
 const DIRECTORY_DEFAULT_WIDTH = 320;
 const DIRECTORY_MIN_WIDTH = 280;
@@ -63,6 +70,57 @@ function displayTime(value) {
   }).format(parsed);
 }
 
+function stateLabel(value) {
+  const state = String(value || "NORMAL").toUpperCase();
+  if (state === "CRITICAL") return "Critique";
+  if (state === "WARNING" || state === "DEGRADED") return "À suivre";
+  return "Normal";
+}
+
+function eventTimestamp(event) {
+  const value = event?.projected_at || event?.observed_at;
+  const parsed = value ? new Date(value).getTime() : NaN;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function relativeTime(value, now = Date.now()) {
+  const time = value ? new Date(value).getTime() : NaN;
+  if (!Number.isFinite(time)) return "instant inconnu";
+
+  const deltaMinutes = Math.max(0, Math.floor((now - time) / 60000));
+  if (deltaMinutes < 1) return "à l'instant";
+  if (deltaMinutes < 60) return `il y a ${deltaMinutes} min`;
+
+  const hours = Math.floor(deltaMinutes / 60);
+  if (hours < 24) return `il y a ${hours} h`;
+
+  const days = Math.floor(hours / 24);
+  return `il y a ${days} j`;
+}
+
+function reasonLabel(reasonCodes = []) {
+  const reason = Array.isArray(reasonCodes) ? reasonCodes[0] : reasonCodes;
+  if (!reason) return "Aucune cause prioritaire";
+
+  const labels = {
+    NO_POWER: "Alimentation indisponible",
+    BACKUP_POWER: "Fonctionnement sur secours",
+    MAIN_WITHOUT_BACKUP: "Secours indisponible",
+    ENERGY_SIGNAL_UNKNOWN: "Signal alimentation indisponible",
+    MOVED_INSIDE_AREA: "Déplacement dans la zone",
+    OUTSIDE_ALLOWED_AREA: "Hors zone autorisée",
+    POSITION_INCONSISTENT: "Position incohérente",
+    POSITION_SIGNAL_UNKNOWN: "Signal position indisponible",
+    OPEN_DURATION_UNKNOWN: "Couvercle ouvert · durée inconnue",
+    OPEN_RECENTLY: "Couvercle récemment ouvert",
+    OPEN_PROLONGED: "Ouverture prolongée",
+    OPEN_CRITICAL: "Ouverture critique",
+    LID_SIGNAL_UNKNOWN: "Signal couvercle indisponible",
+  };
+
+  return labels[String(reason)] || String(reason).replaceAll("_", " ").toLowerCase();
+}
+
 export default function OperationalTwinFleetWorkspace({
   twins = [],
   beekeeper,
@@ -84,6 +142,8 @@ export default function OperationalTwinFleetWorkspace({
   const [isAnalyticsCollapsed, setIsAnalyticsCollapsed] =
     useState(false);
 
+  const [clockNow, setClockNow] = useState(() => Date.now());
+
   const [directoryWidth, setDirectoryWidth] = useState(
     DIRECTORY_DEFAULT_WIDTH,
   );
@@ -96,6 +156,14 @@ export default function OperationalTwinFleetWorkspace({
   const workspaceRef = useRef(null);
   const stageRef = useRef(null);
   const resizeAbortRef = useRef(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setClockNow(Date.now());
+    }, 30000);
+
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const workspace = workspaceRef.current;
@@ -240,6 +308,42 @@ export default function OperationalTwinFleetWorkspace({
     .filter(Boolean)
     .sort()
     .at(-1);
+
+
+  const stateChanges = useMemo(
+    () => visibleTwins
+      .flatMap((twin) => (twin.events || [])
+        .filter((event) => event.event_type === "GLOBAL_SEVERITY_CHANGED")
+        .map((event) => ({
+          ...event,
+          hive_id: twin.hive_id,
+          hive_name: twin.hive_name,
+        })))
+      .sort((left, right) => eventTimestamp(right) - eventTimestamp(left)),
+    [visibleTwins],
+  );
+
+  const recentStateChanges = useMemo(
+    () => stateChanges.filter((change) => {
+      const eventTime = eventTimestamp(change);
+      return eventTime > 0 && clockNow - eventTime <= RECENT_CHANGE_WINDOW_MS;
+    }),
+    [clockNow, stateChanges],
+  );
+
+  const recentChangeByHive = useMemo(() => {
+    const byHive = {};
+    recentStateChanges.forEach((change) => {
+      const key = String(change.hive_id);
+      if (!byHive[key]) byHive[key] = change;
+    });
+    return byHive;
+  }, [recentStateChanges]);
+
+  const displayedStateChanges = useMemo(
+    () => (recentStateChanges.length ? recentStateChanges : stateChanges).slice(0, 5),
+    [recentStateChanges, stateChanges],
+  );
 
   const workspaceClassName = [
     "operational-twin-workspace",
@@ -656,6 +760,7 @@ export default function OperationalTwinFleetWorkspace({
         <OperationalFleetScene
           twins={visibleTwins}
           onSelect={onSelectHive}
+          recentChangeByHive={recentChangeByHive}
           className={
             fullscreen ? "fleet-scene-expanded" : ""
           }
@@ -768,6 +873,59 @@ export default function OperationalTwinFleetWorkspace({
                     <span>Critiques</span>
                   </article>
                 </div>
+
+                <section className="fleet-state-changes" aria-label="Changements d'état récents">
+                  <header>
+                    <div>
+                      <span className="fleet-state-changes-icon">
+                        <Clock3 size={15} />
+                      </span>
+                      <div>
+                        <small>CHANGEMENTS D'ÉTAT</small>
+                        <b>Évolutions récentes</b>
+                      </div>
+                    </div>
+                    <em>{recentStateChanges.length} récent{recentStateChanges.length > 1 ? "s" : ""}</em>
+                  </header>
+
+                  {displayedStateChanges.length ? (
+                    <div className="fleet-state-change-list">
+                      {displayedStateChanges.map((change) => {
+                        const isRecent = Boolean(recentChangeByHive[String(change.hive_id)]?.id === change.id);
+                        return (
+                          <button
+                            type="button"
+                            key={`${change.hive_id}-${change.id}`}
+                            className={isRecent ? "is-recent" : ""}
+                            onClick={() => onSelectHive(change.hive_id)}
+                          >
+                            <span className={`fleet-state-change-dot ${severityClass(change.new_value || change.severity)}`} />
+                            <span className="fleet-state-change-copy">
+                              <b>{change.hive_name}</b>
+                              <strong>
+                                {stateLabel(change.previous_value)} → {stateLabel(change.new_value || change.severity)}
+                              </strong>
+                              <small>{reasonLabel(change.reason_codes)}</small>
+                            </span>
+                            <span className="fleet-state-change-time">
+                              <time>{relativeTime(change.projected_at || change.observed_at, clockNow)}</time>
+                              <ArrowRight size={13} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="fleet-state-change-empty">
+                      <span />
+                      <p>Aucun changement d'état n'est disponible dans l'historique chargé.</p>
+                    </div>
+                  )}
+
+                  <footer>
+                    Badge 3D actif pendant {RECENT_CHANGE_WINDOW_MINUTES} min après une transition.
+                  </footer>
+                </section>
 
                 <section className="fleet-health-meter">
                   <header>

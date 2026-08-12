@@ -29,3 +29,80 @@
 .biological-observation-panel.compact .biological-assistant { align-items: flex-start; flex-direction: column; }
 .biological-observation-panel.compact .biological-assistant button { width: 100%; justify-content: center; }
 @media (max-width: 720px) { .biological-observation-grid { grid-template-columns: 1fr; } .biological-assistant { align-items: flex-start; flex-direction: column; } }
+
+/* =========================================================
+   PATCH — PANNEAU DROIT PLUS LISIBLE
+   ========================================================= */
+
+.biological-observation-panel {
+  gap: 16px;
+}
+
+.biological-observation-head {
+  align-items: center;
+}
+
+.biological-observation-head h2 {
+  font-size: 20px;
+}
+
+.biological-observation-head b {
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+}
+
+.biological-observation-grid {
+  gap: 10px;
+}
+
+.biological-observation-grid article {
+  min-height: 66px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  box-shadow: 0 8px 18px rgba(25, 56, 46, 0.05);
+}
+
+.biological-observation-grid strong {
+  font-size: 15px;
+}
+
+.biological-observation-grid em {
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #fff4df;
+}
+
+.biological-observation-grid article.critical em {
+  background: #ffebed;
+  color: #c13b44;
+}
+
+.biological-observation-panel.compact {
+  gap: 18px;
+}
+
+.biological-observation-panel.compact .biological-observation-head {
+  align-items: flex-start;
+}
+
+.biological-observation-panel.compact .biological-observation-head span {
+  letter-spacing: .06em;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.biological-observation-panel.compact .biological-observation-head h2 {
+  margin-top: 6px;
+  font-size: 18px;
+}
+
+.biological-observation-panel.compact .biological-observation-grid article {
+  min-height: 72px;
+}
+
+.biological-observation-panel.compact .biological-observation-grid strong {
+  font-size: 16px;
+}

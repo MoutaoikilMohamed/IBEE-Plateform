@@ -1377,3 +1377,357 @@ body.fleet-panel-is-resizing .twin-incident-panel {
   .single-hive-decision-cards { grid-template-columns: 1fr; gap: 10px; }
   .single-hive-decision-card { min-height: 94px; }
 }
+.fleet-left-view-transition {
+  width: 100%;
+
+  animation:
+    fleetLeftViewEnter 230ms
+    cubic-bezier(.22, .61, .36, 1);
+}
+
+@keyframes fleetLeftViewEnter {
+
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+}
+/* ============================================================
+   CORRECTION PRIORITAIRE
+   Empêche les règles génériques de operationalTwinDrilldown.css
+   de casser les boutons du panneau intelligent.
+   ============================================================ */
+
+.fleet-twin-signals
+.twin-toolbox-menu
+nav
+button.twin-toolbox-action {
+  display: flex;
+  align-items: center;
+
+  grid-template-columns: none;
+
+  gap: 12px;
+
+  width: 100%;
+  min-height: 66px;
+
+  padding: 10px 13px;
+
+  box-sizing: border-box;
+
+  border-radius: 15px;
+
+  text-align: left;
+}
+
+
+/* ------------------------------------------------------------
+   ICÔNE
+   ------------------------------------------------------------ */
+
+.fleet-twin-signals
+.twin-toolbox-menu
+nav
+button.twin-toolbox-action
+> .twin-toolbox-tool-icon {
+  display: flex;
+
+  flex: 0 0 38px;
+
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+
+  height: 38px;
+
+  align-items: center;
+  justify-content: center;
+
+  margin: 0;
+
+  border-radius: 11px;
+
+  box-sizing: border-box;
+}
+
+
+.fleet-twin-signals
+.twin-toolbox-menu
+nav
+button.twin-toolbox-action
+> .twin-toolbox-tool-icon
+svg {
+  display: block;
+
+  width: 18px;
+  height: 18px;
+
+  flex: 0 0 18px;
+
+  margin: 0;
+}
+
+
+/* ------------------------------------------------------------
+   TEXTE
+   ------------------------------------------------------------ */
+
+.fleet-twin-signals
+.twin-toolbox-menu
+nav
+button.twin-toolbox-action
+> .twin-toolbox-tool-copy {
+  display: flex;
+
+  flex: 1 1 auto;
+
+  min-width: 0;
+
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+
+  gap: 3px;
+}
+
+
+.fleet-twin-signals
+.twin-toolbox-menu
+nav
+button.twin-toolbox-action
+.twin-toolbox-tool-copy
+b {
+  display: block;
+
+  width: 100%;
+
+  margin: 0;
+
+  overflow: visible;
+
+  color: #243d58;
+
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+
+  text-overflow: clip;
+  white-space: normal;
+}
+
+
+.fleet-twin-signals
+.twin-toolbox-menu
+nav
+button.twin-toolbox-action
+.twin-toolbox-tool-copy
+small {
+  display: block;
+
+  width: 100%;
+
+  margin: 0;
+
+  overflow: visible;
+
+  color: #8391a0;
+
+  font-size: 8px;
+  line-height: 1.35;
+
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* =========================================================
+   PANNEAU GAUCHE — SCROLL LIBRE ET LISIBLE
+   ========================================================= */
+
+.fleet-twin-signals-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  padding: 17px 16px 24px;
+}
+
+.fleet-left-view-transition {
+  display: block;
+  width: 100%;
+  min-height: max-content;
+  overflow: visible;
+}
+
+.fleet-twin-signals-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.fleet-twin-signals-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fleet-twin-signals-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #b9c9d6;
+  background-clip: padding-box;
+}
+
+.fleet-twin-signals-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9eafbd;
+  background-clip: padding-box;
+}
+
+/* =========================================================
+   PATCH — ACTIONS PLEINE LARGEUR + PANNEAU DROIT POLI
+   ========================================================= */
+
+.fleet-fullscreen.drilldown .fleet-fullscreen-actions {
+  width: min(760px, 100%);
+  justify-content: stretch;
+}
+
+.fleet-fullscreen.drilldown .fleet-header-action {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 14px;
+}
+
+.fleet-fullscreen.drilldown .fleet-header-action span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fleet-twin-biological-panel {
+  padding: 18px 18px 16px;
+}
+
+.fleet-twin-biological-panel.playback-mode {
+  background: linear-gradient(155deg, rgba(255,255,255,.96), rgba(248, 251, 255, .88));
+}
+
+.fleet-twin-biological-note {
+  margin-top: 6px;
+  padding: 12px 14px 0;
+  border-top: 1px solid #e4ece6;
+  background: linear-gradient(180deg, rgba(248,252,249,.9), rgba(255,255,255,0));
+  border-radius: 12px;
+}
+
+@media (max-width: 1260px) {
+  .fleet-fullscreen.drilldown .fleet-fullscreen-actions {
+    width: 100%;
+  }
+
+  .fleet-fullscreen.drilldown .fleet-header-action {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+
+@media (max-width: 760px) {
+  .fleet-fullscreen.drilldown .fleet-header-action {
+    flex-basis: 100%;
+  }
+}
+
+
+/* =========================================================
+   FINAL — HEADER MINIMAL + PANNEAUX LATÉRAUX LIBRES
+   ========================================================= */
+
+.fleet-fullscreen.drilldown > header {
+  min-height: 56px !important;
+  max-height: 56px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 16px !important;
+}
+
+.fleet-fullscreen.drilldown > header > .fleet-drilldown-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+
+.fleet-fullscreen.drilldown .fleet-drilldown-title .section-kicker {
+  margin: 0;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.fleet-fullscreen.drilldown .fleet-drilldown-title h2 {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 1px solid #dfe6e2;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.fleet-fullscreen.drilldown .fleet-fullscreen-actions.is-drilldown-minimal {
+  width: auto;
+  max-width: none;
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: 13px;
+}
+
+.fleet-fullscreen.drilldown .fleet-fullscreen-actions.is-drilldown-minimal .fleet-header-action {
+  flex: 0 0 auto;
+  min-width: 152px;
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.fleet-fullscreen.drilldown > .fleet-twin-drilldown {
+  min-height: 0 !important;
+  padding: 12px 14px 14px;
+  gap: 14px;
+}
+
+.fleet-fullscreen.drilldown .fleet-twin-signals-head {
+  min-height: 64px;
+  padding: 10px 12px;
+}
+
+.fleet-fullscreen.drilldown .fleet-twin-signals-scroll {
+  padding: 14px;
+}
+
+.fleet-fullscreen.drilldown .fleet-twin-biological-panel {
+  padding: 15px;
+}
+
+.fleet-fullscreen.drilldown .fleet-twin-biological-panel::before {
+  margin: -15px 4px 13px;
+}
+
+@media (max-width: 900px) {
+  .fleet-fullscreen.drilldown > header {
+    min-height: 52px !important;
+    max-height: 52px;
+    padding: 6px 10px !important;
+  }
+
+  .fleet-fullscreen.drilldown .fleet-drilldown-title .section-kicker {
+    display: none;
+  }
+
+  .fleet-fullscreen.drilldown .fleet-drilldown-title h2 {
+    padding-left: 0;
+    border-left: 0;
+    font-size: 15px;
+  }
+}
