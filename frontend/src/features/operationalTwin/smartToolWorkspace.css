@@ -132,7 +132,45 @@
 .smart-assisted-summary { padding: 21px; border: 1px solid #d8e5f3; border-radius: 8px; background: #f7fbff; }
 .smart-assisted-heading { align-items: flex-start; color: #2773a7; }.smart-assisted-heading > svg { margin-top: 3px; }.smart-assisted-heading > div { flex: 1; }.smart-assisted-heading h3 { margin: 4px 0 0; color: #173955; font-size: 18px; }.smart-assisted-heading > span { border-radius: 999px; padding: 6px 10px; color: #246fa4; background: #e6f1fb; font-size: 11px; font-weight: 800; }
 .smart-assisted-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin-top: 16px; }.smart-assisted-grid article { min-height: 112px; padding: 15px; border: 1px solid #e0eaf4; border-radius: 7px; background: #fff; }.smart-assisted-grid small { color: #527a9c; font-size: 11px; font-weight: 800; }.smart-assisted-grid p, .smart-assisted-grid ul { margin: 8px 0 0; color: #536e86; font-size: 13px; line-height: 1.5; }.smart-assisted-grid ul { padding-left: 18px; }.smart-assisted-grid li + li { margin-top: 4px; }
-.smart-summary-trends { margin-top: 18px; padding: 20px; border: 1px solid #dce8e2; border-radius: 8px; background: #fff; }.smart-summary-trends h3 { margin: 4px 0 0; color: #183a56; font-size: 18px; }.smart-summary-trends > div:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 15px; }.smart-summary-trends article { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 13px; border-left: 3px solid #329469; background: #f8fcf9; }.smart-summary-trends article b { color: #26455e; font-size: 13px; }.smart-summary-trends article span { color: #738399; font-size: 12px; }.smart-summary-trends article em { grid-row: span 2; align-self: center; color: #158254; font-size: 13px; font-style: normal; font-weight: 800; }.smart-summary-trends article em.down { color: #bc4e5a; }.smart-summary-trends article em.steady { color: #708196; }
+.smart-summary-trends { margin-top: 18px; padding: 20px; border: 1px solid #dce8e2; border-radius: 8px; background: #fff; }
+.smart-summary-trends h3 { margin: 4px 0 0; color: #183a56; font-size: 18px; }
+.smart-summary-trends > div:first-child p { margin: 5px 0 0; color: #718297; font-size: 12px; }
+.smart-summary-trend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.smart-summary-trend-grid article { display: grid; grid-template-columns: minmax(0, 1fr) 126px; align-items: center; gap: 8px 12px; padding: 14px; border: 1px solid #dce8e2; border-left: 3px solid #329469; border-radius: 7px; background: #f8fcf9; transition: border-color .18s ease, background .18s ease; }
+.smart-summary-trend-grid article.is-expanded { border-color: #168854; background: #f2fbf5; }
+.smart-summary-trend-grid article b { display: block; color: #26455e; font-size: 13px; }
+.smart-summary-trend-grid article span { display: block; margin-top: 4px; color: #173a56; font-size: 14px; font-weight: 800; }
+.smart-summary-trend-grid article small { display: block; margin-top: 4px; color: #738399; font-size: 11px; }
+.smart-trend-sparkline { width: 100%; height: 54px; overflow: visible; }
+.smart-trend-baseline { stroke: #d6e9de; stroke-width: 1; }
+.smart-trend-line { fill: none; stroke: #168854; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
+.smart-trend-point { fill: #fff; stroke: #168854; stroke-width: 2.4; }
+.smart-trend-no-chart { align-self: center; color: #78899b; font-size: 11px; text-align: center; }
+.smart-summary-trend-grid button { grid-column: 1 / -1; justify-self: start; padding: 0; border: 0; color: #176d50; background: transparent; font-size: 12px; font-weight: 800; cursor: pointer; }
+.smart-summary-trend-grid button:hover { color: #0d5139; text-decoration: underline; }
+.smart-trend-detail { margin-top: 14px; padding: 16px; border: 1px solid #cfe4d8; border-radius: 7px; background: #fbfefc; }
+.smart-trend-detail > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.smart-trend-detail h4 { margin: 4px 0 0; color: #173a56; font-size: 16px; }
+.smart-trend-detail > header > span { color: #1b8357; font-size: 13px; font-weight: 800; }
+.smart-trend-detail-chart { width: 100%; height: 184px; margin-top: 10px; overflow: visible; }
+.smart-trend-grid-line { stroke: #e1ede6; stroke-width: 1; }
+.smart-trend-detail .smart-trend-line { stroke-width: 3; }
+.smart-trend-detail svg text { fill: #718297; font-family: inherit; font-size: 11px; }
+.smart-trend-detail dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+.smart-trend-detail dl div { padding: 9px 10px; border-radius: 6px; background: #f1f8f4; }
+.smart-trend-detail dt { color: #75869a; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.smart-trend-detail dd { margin: 4px 0 0; color: #173a56; font-size: 13px; font-weight: 800; }
+.smart-trend-detail-empty { margin: 12px 0 0; color: #718297; font-size: 13px; }
+.smart-door-summary { display: grid; grid-template-columns: minmax(170px, .7fr) minmax(0, 1.3fr); gap: 16px; align-items: center; margin-top: 14px; padding: 14px; border: 1px solid #dce8e2; border-radius: 7px; background: #fbfdfc; }
+.smart-door-summary p { margin: 4px 0 0; color: #738399; font-size: 12px; line-height: 1.45; }
+.smart-door-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 8px; }
+.smart-door-timeline > div { position: relative; min-width: 0; padding: 9px; border: 1px solid #dbe7df; border-radius: 6px; background: #fff; }
+.smart-door-timeline > div.open { border-color: #f3c476; background: #fffaf0; }
+.smart-door-timeline > div.closed { border-color: #bfe3cd; background: #f5fcf7; }
+.smart-door-timeline time, .smart-door-timeline b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smart-door-timeline time { color: #7a8b9d; font-size: 10px; }
+.smart-door-timeline b { margin-top: 4px; color: #234661; font-size: 12px; }
+.smart-door-timeline-empty { color: #718297; font-size: 12px; }
 .smart-summary-transparency { margin-top: 16px; padding: 13px 15px; border: 1px dashed #cbdcd2; border-radius: 7px; color: #61788e; background: #fbfdfc; font-size: 12px; }.smart-summary-transparency b { color: #1e4d3e; }.smart-summary-transparency span:nth-last-child(1) { margin-left: auto; }
 
 .smart-explain-layout { display: grid; gap: 18px; }
@@ -226,10 +264,10 @@
 .spin { animation: smart-spin 0.9s linear infinite; } @keyframes smart-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 840px) {
-  .smart-workspace-overlay { padding: 12px; }.smart-workspace-shell { max-height: calc(100vh - 24px); }.smart-workspace-header, .smart-workspace-footer { padding: 16px; }.smart-workspace-title p, .smart-workspace-footer span { display: none; }.smart-workspace-actions button:first-child { padding: 0 10px; font-size: 0; }.smart-workspace-actions button:first-child svg { width: 18px; height: 18px; }.smart-workspace-actions .smart-workspace-return { font-size: 0; padding: 0 10px; }.smart-workspace-actions .smart-workspace-return svg { width: 18px; height: 18px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-insight-metric-grid { grid-template-columns: repeat(2, 1fr); }.smart-summary-hero, .smart-history-header, .smart-comparison-head, .smart-narrative-card, .smart-explain-conclusion, .smart-explain-controls, .smart-chart-headline, .smart-summary-topbar, .smart-summary-situation, .smart-summary-transparency { align-items: flex-start; flex-direction: column; }.smart-comparison-selectors { width: 100%; }.smart-comparison-selectors label { flex: 1; }.smart-comparison-selectors select { width: 100%; max-width: none; }.smart-assistant-content, .smart-assisted-grid, .smart-summary-trends > div:last-child { grid-template-columns: 1fr; }.smart-technical-details > div { grid-template-columns: 1fr; }
+  .smart-workspace-overlay { padding: 12px; }.smart-workspace-shell { max-height: calc(100vh - 24px); }.smart-workspace-header, .smart-workspace-footer { padding: 16px; }.smart-workspace-title p, .smart-workspace-footer span { display: none; }.smart-workspace-actions button:first-child { padding: 0 10px; font-size: 0; }.smart-workspace-actions button:first-child svg { width: 18px; height: 18px; }.smart-workspace-actions .smart-workspace-return { font-size: 0; padding: 0 10px; }.smart-workspace-actions .smart-workspace-return svg { width: 18px; height: 18px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-insight-metric-grid { grid-template-columns: repeat(2, 1fr); }.smart-summary-hero, .smart-history-header, .smart-comparison-head, .smart-narrative-card, .smart-explain-conclusion, .smart-explain-controls, .smart-chart-headline, .smart-summary-topbar, .smart-summary-situation, .smart-summary-transparency { align-items: flex-start; flex-direction: column; }.smart-comparison-selectors { width: 100%; }.smart-comparison-selectors label { flex: 1; }.smart-comparison-selectors select { width: 100%; max-width: none; }.smart-assistant-content, .smart-assisted-grid, .smart-summary-trend-grid { grid-template-columns: 1fr; }.smart-summary-trend-grid article { grid-template-columns: minmax(0, 1fr) 150px; }.smart-door-summary { grid-template-columns: 1fr; }.smart-technical-details > div { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 520px) { .smart-workspace-body { padding: 16px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-chart-markers, .smart-insight-metric-grid { grid-template-columns: 1fr; }.smart-workspace-title h2 { font-size: 17px; }.smart-summary-hero h3 { font-size: 19px; }.smart-summary-actions { align-items: flex-start; flex-direction: column; }.smart-explain-chart, .smart-reason-section, .smart-assistant-section, .smart-explain-timeline { padding: 15px; } }
+@media (max-width: 520px) { .smart-workspace-body { padding: 16px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-chart-markers, .smart-insight-metric-grid, .smart-trend-detail dl { grid-template-columns: 1fr; }.smart-workspace-title h2 { font-size: 17px; }.smart-summary-hero h3 { font-size: 19px; }.smart-summary-actions { align-items: flex-start; flex-direction: column; }.smart-explain-chart, .smart-reason-section, .smart-assistant-section, .smart-explain-timeline { padding: 15px; }.smart-summary-trend-grid article { grid-template-columns: 1fr; }.smart-trend-detail { padding: 14px; }.smart-trend-detail > header { align-items: flex-start; flex-direction: column; }.smart-trend-detail-chart { height: 164px; }.smart-door-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Biological history is a read-only exploration surface. */
 .smart-workspace-history-shell {

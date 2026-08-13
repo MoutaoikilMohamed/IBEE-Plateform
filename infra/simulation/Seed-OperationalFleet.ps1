@@ -146,4 +146,4 @@ for ($index = 1; $index -le $HiveCount; $index++) {
 
 Write-Host ""
 Write-Host "Operational fleet ready."
-Write-Host "Refresh the Technician > Operational Twins page."
+Write-Host "Refresh the Supervisor > Operational Twins page."

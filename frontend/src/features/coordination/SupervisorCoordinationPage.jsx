@@ -30,7 +30,7 @@ export default function SupervisorCoordinationPage() {
           <div className="coord-header-chips" aria-label="Repères de coordination">
             <span>Qualification humaine</span>
             <span>Suivi contextuel</span>
-            <span>Vérification locale</span>
+            <span>Décision supervisée</span>
             <span>Résolution pilotée</span>
           </div>
         </div>

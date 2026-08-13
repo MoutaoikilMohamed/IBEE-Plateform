@@ -10,7 +10,6 @@ import {
   Hexagon,
   Box,
   MessagesSquare,
-  ClipboardCheck,
 } from 'lucide-react';
 
 export function getMenuItems(role, scopedApiculteur) {
@@ -51,7 +50,6 @@ export function getMenuItems(role, scopedApiculteur) {
 
     { type: 'section', label: 'Suivi terrain' },
     { key: 'alerts', label: 'Alertes', path: `${base}/statistique-alertes`, icon: BellRing, end: true },
-    { key: 'verifications', label: 'Vérifications locales', path: `${base}/verifications-locales`, icon: ClipboardCheck, end: true },
 
     { type: 'section', label: 'Compte' },
     { key: 'compte', label: 'Paramètres de compte', path: `${base}/parametres/profile`, icon: Settings, end: false },

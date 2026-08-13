@@ -76,11 +76,11 @@ const PasswordRow = ({ label, value, onChange, placeholder, show, onToggleShow, 
 )
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const ROLE_LABEL = { superuser: 'Super admin', admin: 'Admin', technician: 'Technicien', user: 'Utilisateur' }
+const ROLE_LABEL = { superuser: 'Super admin', admin: 'Admin', supervisor: 'Superviseur', user: 'Utilisateur' }
 const ROLE_BADGE = {
   superuser: 'bg-purple-100 text-purple-600',
   admin    : 'bg-amber-100  text-amber-600',
-  technician: 'bg-emerald-100 text-emerald-600',
+  supervisor: 'bg-indigo-100 text-indigo-600',
   user     : 'bg-blue-100   text-blue-600',
 }
 

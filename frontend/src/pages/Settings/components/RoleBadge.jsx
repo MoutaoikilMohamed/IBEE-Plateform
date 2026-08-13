@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, ShieldCheck, User, Wrench } from 'lucide-react';
+import { Shield, ShieldCheck, User } from 'lucide-react';
 
 const ROLE_CONFIG = {
   superuser: {
@@ -14,11 +14,11 @@ const ROLE_CONFIG = {
     Icon : Shield,
     label: 'Admin',
   },
-  technician: {
-    bg   : 'bg-emerald-50 border-emerald-200',
-    text : 'text-emerald-700',
-    Icon : Wrench,
-    label: 'Technicien',
+  supervisor: {
+    bg   : 'bg-indigo-50 border-indigo-200',
+    text : 'text-indigo-700',
+    Icon : Shield,
+    label: 'Superviseur',
   },
   user: {
     bg   : 'bg-gray-50 border-gray-200',

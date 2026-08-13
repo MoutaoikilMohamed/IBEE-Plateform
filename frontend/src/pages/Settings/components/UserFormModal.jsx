@@ -8,7 +8,6 @@ import UserSuccessDialog from './UserSuccessDialog';
 
 const ROLE_LABELS = {
   user      : 'Utilisateur',
-  technician: 'Technicien',
   supervisor: 'Superviseur',
   admin     : 'Admin',
   superuser : 'Super Admin',

@@ -1,5 +1,5 @@
 -- Execute once on an existing PostgreSQL database before creating Supervisor users.
--- Role migration is intentionally separate: a future technician must never be
+-- Role migration is intentionally separate so that existing accounts are never
 -- promoted accidentally when this migration is replayed in another environment.
 ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'SUPERVISOR';
 

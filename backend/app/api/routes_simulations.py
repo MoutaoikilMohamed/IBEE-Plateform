@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.technician_access import require_supervisor_access
+from app.api.supervisor_access import require_supervisor_access
 from app.biological_state.command import BiologicalMeasurements, BiologicalObservationCommand
 from app.biological_state.payload_validator import BiologicalPayloadValidator
 from app.biological_state.policy import BiologicalDecisionPolicyService

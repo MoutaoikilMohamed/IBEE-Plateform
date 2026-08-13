@@ -163,12 +163,87 @@ function freshnessLabel(seconds) {
   return `${Math.round(seconds / 86400)} j`;
 }
 
+function finiteMetricValue(record, key) {
+  const value = record?.[key];
+  if (value === null || value === undefined || value === "") return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+function buildSummaryTrend(observations, metric) {
+  const series = observations
+    .map((observation) => ({ observation, value: finiteMetricValue(observation, metric.key) }))
+    .filter((item) => item.value !== null);
+  if (!series.length) return { metric, series, first: null, last: null, min: null, max: null, delta: null };
+  const values = series.map((item) => item.value);
+  return {
+    metric,
+    series,
+    first: values[0],
+    last: values.at(-1),
+    min: Math.min(...values),
+    max: Math.max(...values),
+    delta: Number((values.at(-1) - values[0]).toFixed(2)),
+  };
+}
+
+function SummarySparkline({ trend }) {
+  if (trend.series.length < 2) return <span className="smart-trend-no-chart">Historique insuffisant</span>;
+  const values = trend.series.map((item) => item.value);
+  const min = Math.min(...values);
+  const span = Math.max(Math.max(...values) - min, 0.01);
+  const points = values.map((value, index) => {
+    const x = 6 + (index * 188) / Math.max(values.length - 1, 1);
+    const y = 43 - ((value - min) * 33) / span;
+    return `${x},${y}`;
+  }).join(" ");
+  return <svg className="smart-trend-sparkline" viewBox="0 0 200 50" aria-label={`Tendance ${trend.metric.label}`}>
+    <path d="M6 44H194" className="smart-trend-baseline" />
+    <polyline points={points} className="smart-trend-line" />
+    <circle cx={points.split(" ").at(-1).split(",")[0]} cy={points.split(" ").at(-1).split(",")[1]} r="3.8" className="smart-trend-point" />
+  </svg>;
+}
+
+function SummaryTrendDetail({ trend }) {
+  if (trend.series.length < 2) {
+    return <div className="smart-trend-insufficient">Historique insuffisant pour afficher l'évolution. Dernière observation disponible : {formatMetricValue(trend.last, trend.metric)}.</div>;
+  }
+  const values = trend.series.map((item) => item.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(max - min, 0.01);
+  const coordinates = trend.series.map((point, index) => {
+    const x = 42 + (index * 656) / Math.max(trend.series.length - 1, 1);
+    const y = 144 - ((point.value - min) * 102) / span;
+    return { ...point, x, y };
+  });
+  return <div className="smart-trend-detail">
+    <div className="smart-trend-detail-heading"><div><span className="smart-kicker">{trend.metric.label.toUpperCase()} · PERIODE SELECTIONNEE</span><h4>Evolution mesuree</h4></div><b>{formatMetricValue(trend.last, trend.metric)}</b></div>
+    <svg viewBox="0 0 740 170" role="img" aria-label={`Courbe detaillee de ${trend.metric.label}`}>
+      {[42, 76, 110, 144].map((y) => <line key={y} x1="42" x2="698" y1={y} y2={y} className="smart-trend-detail-grid" />)}
+      <text x="3" y="45">{max.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</text>
+      <text x="3" y="147">{min.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</text>
+      <polyline points={coordinates.map(({ x, y }) => `${x},${y}`).join(" ")} className="smart-trend-detail-line" />
+      {coordinates.map(({ x, y, observation }, index) => <circle key={`${stamp(observation)}-${index}`} cx={x} cy={y} r={index === coordinates.length - 1 ? 5 : 3.5} className="smart-trend-detail-point" />)}
+    </svg>
+    <div className="smart-trend-axis"><span>{dateLabel(stamp(trend.series[0].observation), false)}</span><span>{dateLabel(stamp(trend.series.at(-1).observation), false)}</span></div>
+    <div className="smart-trend-stat-grid"><span><small>INITIALE</small>{formatMetricValue(trend.first, trend.metric)}</span><span><small>FINALE</small>{formatMetricValue(trend.last, trend.metric)}</span><span><small>MINIMUM</small>{formatMetricValue(trend.min, trend.metric)}</span><span><small>MAXIMUM</small>{formatMetricValue(trend.max, trend.metric)}</span></div>
+  </div>;
+}
+
+function DoorStateTimeline({ observations }) {
+  const series = observations.filter((item) => typeof item?.door_open === "boolean");
+  if (series.length < 2) return <div className="smart-door-insufficient">Historique insuffisant pour représenter les changements de porte.</div>;
+  return <div className="smart-door-timeline">{series.slice(-5).map((item, index) => <div key={`${stamp(item)}-${index}`} className={item.door_open ? "open" : "closed"}><i /><b>{item.door_open ? "Ouverte" : "Fermee"}</b><span>{dateLabel(stamp(item), false)}</span></div>)}</div>;
+}
+
 function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
   const [copied, setCopied] = useState(false);
   const [period, setPeriod] = useState("24H");
   const [insight, setInsight] = useState(biological.insight);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [expandedMetric, setExpandedMetric] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -189,6 +264,24 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
   const assisted = insight?.assisted_summary || insight?.summary;
   const assistedSummary = assisted && typeof assisted === "object" ? assisted : null;
   const current = insight?.current_reading;
+  const chronologicalReadings = useMemo(
+    () => orderedObservations(biological.measurement, biological.history),
+    [biological.measurement, biological.history],
+  );
+  const latestReading = chronologicalReadings.at(-1) || biological.measurement;
+  const latestTime = new Date(stamp(latestReading)).getTime();
+  const periodMs = period === "7J" ? HISTORY_PERIOD_RANGES["7J"] : HISTORY_PERIOD_RANGES["24H"];
+  const periodReadings = useMemo(() => {
+    if (!Number.isFinite(latestTime)) return chronologicalReadings;
+    const retained = chronologicalReadings.filter((item) => {
+      const time = new Date(stamp(item)).getTime();
+      return Number.isFinite(time) && time >= latestTime - periodMs;
+    });
+    return retained.length ? retained : chronologicalReadings;
+  }, [chronologicalReadings, latestTime, periodMs]);
+  const trendMetrics = METRICS.filter((metric) => ["temperature_c", "humidity_pct", "battery_v", "weight_kg"].includes(metric.key));
+  const trends = useMemo(() => trendMetrics.map((metric) => buildSummaryTrend(periodReadings, metric)), [periodReadings]);
+  const expandedTrend = trends.find((trend) => trend.metric.key === expandedMetric);
   const assistantStatus = insight?.assistant_status;
   const assistantMessage = assistantStatus === "missing_api_key"
     ? "Groq n'est pas configuré dans le backend. Les mesures restent disponibles et la synthèse locale est conservée."
@@ -199,7 +292,7 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
         : "La synthèse assistée est momentanément indisponible. Les mesures et données calculées restent consultables.";
   const text = [
     `Synthèse biologique / ${insight?.hive?.name || twin.hive_name} / ${insight?.period_summary?.label || "Dernières 24 h"}`,
-    `Lecture: ${dateLabel(current?.timestamp || stamp(biological.measurement))}`,
+    `Lecture: ${dateLabel(current?.timestamp || stamp(latestReading))}`,
     ...measures.map((measure) => `${measure.label}: ${insightValue(measure)}${measure.delta === null || measure.delta === undefined ? "" : ` (${insightDelta(measure)})`}`),
     assistedSummary?.situation_actuelle || "",
     assistedSummary?.evolution_recente || "",
@@ -221,18 +314,23 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
       <div className="smart-summary-actions"><span><Sparkles size={15} />Synthèse assistée</span><div className="smart-period-switch" aria-label="Période de synthèse"><button type="button" className={period === "24H" ? "active" : ""} onClick={() => setPeriod("24H")}>24 h</button><button type="button" className={period === "7J" ? "active" : ""} onClick={() => setPeriod("7J")}>7 j</button></div></div>
     </section>
     <section className="smart-summary-situation">
-      <div><span className="smart-kicker">SITUATION DE LA LECTURE</span><h3>{insight?.global_severity || "NON DISPONIBLE"}</h3><p>Dernière lecture {dateLabel(current?.timestamp || stamp(biological.measurement))} · Fraîcheur {freshnessLabel(current?.freshness_seconds)} · {measures.filter((item) => item.value !== null && item.value !== undefined).length} mesure(s) disponible(s)</p></div>
+      <div><span className="smart-kicker">SITUATION DE LA LECTURE</span><h3>{insight?.global_severity || "NON DISPONIBLE"}</h3><p>Dernière lecture {dateLabel(current?.timestamp || stamp(latestReading))} · Fraîcheur {freshnessLabel(current?.freshness_seconds)} · {measures.filter((item) => item.value !== null && item.value !== undefined).length} mesure(s) disponible(s)</p></div>
       <div className="smart-inline-actions"><button type="button" onClick={reload} disabled={loading}><RefreshCw size={16} className={loading ? "spin" : ""} />Actualiser</button><button type="button" onClick={handleCopy}><Copy size={16} />{copied ? "Copiée" : "Copier"}</button></div>
     </section>
-    {unavailable ? <div className="smart-assistant-fallback"><b>Assistant biologique : {assistantStatus === "missing_api_key" ? "configuration requise" : "mode local"}</b><span>{assistantMessage}</span></div> : null}
-    <section className="smart-insight-metric-grid">
-      {measures.map((measure) => <article key={measure.type} className={severityTone(measure.rule_result?.severity)}><small>{measure.label}</small><b>{insightValue(measure)}</b><span>{insightDelta(measure)}</span><em>{measure.rule_result?.state || "Non disponible"}</em></article>)}
+    <section className="smart-summary-facts"><span className="smart-kicker">ELEMENTS A RETENIR</span><div>{findings.length ? findings.slice(0, 3).map((finding, index) => <article key={`${finding.metric || finding.reason || index}`}><b>{finding.label || finding.metric || "Lecture retenue"}</b><span>{finding.message || finding.reason || finding.state || "Valeur disponible dans la dernière lecture."}</span></article>) : <article><b>Lecture structurée disponible</b><span>Aucun écart de règle non normal n'est retenu sur cette période.</span></article>}</div></section>
+    <section className="smart-summary-trends">
+      <div><span className="smart-kicker">EVOLUTION MESUREE</span><h3>Repères déterministes sur la période</h3><p>Les courbes sont construites uniquement à partir de l'historique biologique enregistré.</p></div>
+      <div className="smart-summary-trend-grid">{trends.map((trend) => <article key={trend.metric.key} className={expandedMetric === trend.metric.key ? "is-expanded" : ""}><div><b>{trend.metric.label}</b><span>{formatMetricValue(trend.first, trend.metric)} → {formatMetricValue(trend.last, trend.metric)}</span><small>Min {formatMetricValue(trend.min, trend.metric)} · Max {formatMetricValue(trend.max, trend.metric)}</small></div><SummarySparkline trend={trend} /><button type="button" onClick={() => setExpandedMetric(expandedMetric === trend.metric.key ? null : trend.metric.key)}>{expandedMetric === trend.metric.key ? "Réduire" : "Voir l'évolution"}</button></article>)}</div>
+      {expandedTrend ? <SummaryTrendDetail trend={expandedTrend} /> : null}
+      <div className="smart-door-summary"><div><span className="smart-kicker">PORTE · ETAT DISCRET</span><b>Historique des changements d'état</b></div><DoorStateTimeline observations={periodReadings} /></div>
     </section>
-    {assistedSummary ? <section className="smart-assisted-summary">
-      <div className="smart-assisted-heading"><Lightbulb size={20} /><div><span className="smart-kicker">INTERPRETATION LINGUISTIQUE</span><h3>Faits reformulés par l'assistant</h3></div><span>Groq</span></div>
-      <div className="smart-assisted-grid"><article><small>SITUATION ACTUELLE</small><p>{assistedSummary.situation_actuelle}</p></article><article><small>EVOLUTION RECENTE</small><p>{assistedSummary.evolution_recente}</p></article><article><small>POINTS A RETENIR</small><ul>{(assistedSummary.points_a_retenir || []).map((item) => <li key={item}>{item}</li>)}</ul></article><article><small>ELEMENTS NON DISPONIBLES / LIMITES</small><p>{assistedSummary.limites}</p></article></div>
-    </section> : null}
-    <section className="smart-summary-trends"><div><span className="smart-kicker">EVOLUTION MESUREE</span><h3>Repères calculés sur la période</h3></div><div>{(insight?.period_summary?.trends || []).slice(0, 4).map((trend) => <article key={trend.type}><b>{trend.label}</b><span>{Number(trend.first_value).toLocaleString("fr-FR")} → {Number(trend.last_value).toLocaleString("fr-FR")} {trend.unit}</span><em className={Number(trend.delta) > 0 ? "up" : Number(trend.delta) < 0 ? "down" : "steady"}>{Number(trend.delta) >= 0 ? "+" : ""}{Number(trend.delta).toLocaleString("fr-FR")} {trend.unit}</em></article>)}</div></section>
+    <section className="smart-assistant-section">
+      {unavailable ? <div className="smart-assistant-fallback"><b>Assistant biologique : {assistantStatus === "missing_api_key" ? "configuration requise" : "mode local"}</b><span>{assistantMessage}</span></div> : null}
+      {assistedSummary ? <section className="smart-assisted-summary">
+        <div className="smart-assisted-heading"><Lightbulb size={20} /><div><span className="smart-kicker">SYNTHESE ASSISTEE FACULTATIVE</span><h3>Faits reformulés par l'assistant</h3></div><span>Groq</span></div>
+        <div className="smart-assisted-grid"><article><small>SITUATION ACTUELLE</small><p>{assistedSummary.situation_actuelle}</p></article><article><small>EVOLUTION RECENTE</small><p>{assistedSummary.evolution_recente}</p></article><article><small>POINTS A RETENIR</small><ul>{(assistedSummary.points_a_retenir || []).map((item) => <li key={item}>{item}</li>)}</ul></article><article><small>ELEMENTS NON DISPONIBLES / LIMITES</small><p>{assistedSummary.limites}</p></article></div>
+      </section> : null}
+    </section>
     <section className="smart-summary-transparency"><b>Données utilisées</b><span>{measures.filter((item) => item.value !== null && item.value !== undefined).length} mesures · {insight?.period_summary?.number_of_readings || 0} lectures historiques · période {insight?.period_summary?.label || "Dernières 24 h"}</span>{findings.length ? <span>{findings.length} résultat(s) de règle retenu(s).</span> : <span>Aucun résultat de règle non normal retenu.</span>}</section>
     <p className="smart-disclaimer">Synthèse assistée générée à partir des mesures et historiques fournis par I-BEE. Elle ne constitue pas un diagnostic apicole.</p>
   </div>;

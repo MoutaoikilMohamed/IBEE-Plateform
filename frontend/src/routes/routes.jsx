@@ -27,17 +27,12 @@ import RoleManagementPage    from '../pages/RoleManagement/RoleManagementPage';
 import SupportPage           from '../pages/Support/SupportPage';
 import SupportDashboardPage  from '../pages/Support/SupportDashboardPage';
 import SupportRequestsPage   from '../pages/Support/SupportRequestsPage';
-import TechnicianLoginPage   from '../pages/Technician/TechnicianLoginPage';
-import TechnicianApp         from '../pages/Technician/PrototypeApp';
-import SupervisorApp         from '../pages/Technician/SupervisorApp';
-import FarmerVerificationPage from '../features/coordination/FarmerVerificationPage';
+import SupervisorApp         from '../pages/Supervisor/SupervisorApp';
 
 const RootRedirect = () => {
   const user = useAuthStore((s) => s.user);
   if (!user)               return <Navigate to="/login"             replace />;
   if (user.is_pending)     return <Navigate to="/pending-approval"  replace />;
-  if (user.role === 'technician')
-                           return <Navigate to="/technician"        replace />;
   if (user.role === 'supervisor')
                            return <Navigate to="/supervisor"        replace />;
   if (user.role === 'superuser')
@@ -59,16 +54,6 @@ export const router = createBrowserRouter([
 
   // Stand-alone page — token exists but account is pending, no layout needed
   { path: '/pending-approval', element: <PendingApprovalPage /> },
-  { path: '/technician-login',  element: <TechnicianLoginPage /> },
-
-  // ── Technician field workspace ───────────────────────────────────────────
-  {
-    element : <ProtectedRoute allowedRoles={['technician']} />,
-    children: [
-      { path: '/technician', element: <TechnicianApp /> },
-    ],
-  },
-
   // ── Operational supervision ──────────────────────────────────────────────
   {
     element : <ProtectedRoute allowedRoles={['supervisor', 'admin', 'superuser']} />,
@@ -112,7 +97,6 @@ export const router = createBrowserRouter([
         { path: 'gestion/:hiveId/tor-demo',        element: <OperationalTorDemoPage /> },
         { path: 'gestion/:hiveId/details/:metric', element: <MetricDetailPage /> },
         { path: 'statistique-alertes',             element: <AlertStatsPage /> },
-        { path: 'verifications-locales',           element: <FarmerVerificationPage /> },
         { path: 'parametres/profile',              element: <ProfilePage /> },
         { path: 'parametres/compte',               element: <AccountManagementPage /> },
         { path: 'parametres',                      element: <Navigate to="parametres/profile" replace /> },

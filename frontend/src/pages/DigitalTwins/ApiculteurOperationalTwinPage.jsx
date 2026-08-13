@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3, Expand, FileText, ShieldCheck } from "lucide-react";
 
-import { getApiculteurOperationalTwins } from "../../api/operationalTechnician";
+import { getApiculteurOperationalTwins } from "../../api/operationalSupervision";
 import OperationalTwinFleetWorkspace from "../../features/operationalTwin/OperationalTwinFleetWorkspace";
-import { FleetTwinDrilldown } from "../Technician/OperationalPages";
+import { FleetTwinDrilldown } from "../Supervisor/OperationalPages";
 import "../../features/operationalTwin/operationalTwinDrilldown.css";
 import "../../features/operationalTwin/operationalTwinImmersive.css";
 import "../../features/operationalTwin/operationalTwinLayout.css";
-import "../Technician/operationalShell.css";
+import "../Supervisor/operationalShell.css";
 import "./ApiculteurOperationalTwinPage.css";
 
 function formatTime(value) {

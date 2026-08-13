@@ -12,7 +12,6 @@ const ROLE_LABEL = {
   superuser: 'Super admin',
   admin    : 'Admin',
   supervisor: 'Superviseur',
-  technician: 'Technicien',
   user     : 'Utilisateur',
 };
 
@@ -21,7 +20,6 @@ const RoleBadge = ({ role }) => {
     superuser: 'text-purple-600 font-bold',
     admin    : 'text-amber-600 font-bold',
     supervisor: 'text-indigo-600 font-bold',
-    technician: 'text-emerald-600 font-bold',
     user     : 'text-gray-700 font-semibold',
   };
   return (
@@ -144,7 +142,6 @@ const RoleManagementPage = () => {
               <option value="superuser">Super admin</option>
               <option value="admin">Admin</option>
               <option value="supervisor">Superviseur</option>
-              <option value="technician">Technicien</option>
               <option value="user">Utilisateur</option>
             </select>
           </div>
@@ -287,7 +284,7 @@ const RoleManagementPage = () => {
           onDelete     = {openDelete}
           isSubmitting = {modal === 'add' ? createMutation.isPending : updateMutation.isPending}
           error        = {modal === 'add' ? createMutation.error    : updateMutation.error}
-          allowedRoles = {['user', 'technician', 'supervisor', 'admin', 'superuser']}
+          allowedRoles = {['user', 'supervisor', 'admin', 'superuser']}
           apiculteurs  = {apiculteurs}
         />
       )}

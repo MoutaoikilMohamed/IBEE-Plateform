@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useParams, Outlet, useLocation } from 'react-router';
-import { ChevronLeft, LayoutDashboard, BarChart2, Settings, Menu, ClipboardCheck } from 'lucide-react';
+import { ChevronLeft, LayoutDashboard, BarChart2, Settings, Menu } from 'lucide-react';
 import { useApiculteur } from '../hooks/useApiculteurs';
 import useAuthStore from '../store/useAuthStore';
 
@@ -34,7 +34,6 @@ const ApiculteurDashboardLayout = () => {
       ),
     },
     { path: `${base}/statistique-alertes`, label: 'Statistiques alertes', Icon: BarChart2 },
-    { path: `${base}/verifications-locales`, label: 'Vérifications locales', Icon: ClipboardCheck },
     ...(!isSuperuser ? [{ path: `${base}/parametres`, label: 'Paramètres', Icon: Settings }] : []),
   ];
 

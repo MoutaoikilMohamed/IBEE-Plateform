@@ -3,7 +3,7 @@ import UserConfirmDialog from './UserConfirmDialog';
 
 const ROLE_LABELS = {
   user: 'Utilisateur',
-  technician: 'Technicien',
+  supervisor: 'Superviseur',
   admin: 'Admin',
   superuser: 'Super Admin',
 };

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ClipboardCheck, GripVertical, History, MessageSquareMore, Send, Siren, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardCheck, GripVertical, History, MessageSquareMore, Siren, X } from "lucide-react";
 import {
   createAnomalyFromTwinSignal,
   createIncident,
-  getSupervisorLocalVerifications,
   qualifyAnomaly,
 } from "../../api/incidentCoordination";
 import { getCoordinationConversations } from "../../api/coordinationCommunication";
@@ -25,15 +24,13 @@ function normalizeError(error) {
     || "L'action n'a pas pu être enregistrée.";
 }
 
-export default function TwinIncidentPanel({ twin, signal, signals = [], onSelectSignal, annotationSlot, onOpenCoordination, onStartLocalVerification, onMessageSummaryChange }) {
+export default function TwinIncidentPanel({ twin, signal, signals = [], onSelectSignal, annotationSlot, onOpenCoordination, onMessageSummaryChange }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ibee.twin-coordination.collapsed") === "true");
   const [width, setWidth] = useState(() => Number(localStorage.getItem("ibee.twin-coordination.width")) || 380);
   const [tab, setTab] = useState("summary");
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
-  const [verifications, setVerifications] = useState([]);
-  const [loadingVerifications, setLoadingVerifications] = useState(false);
   const [description, setDescription] = useState("");
   const [incidentTitle, setIncidentTitle] = useState("");
   const [incident, setIncident] = useState(null);
@@ -59,7 +56,7 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
     setIncident(null);
     setComposerOpen(false);
     setError("");
-  }, [signal?.signal_type, twin?.hive_id]);
+  }, [label, signal, twin?.hive_id, twin?.hive_name]);
 
   useEffect(() => {
     localStorage.setItem("ibee.twin-coordination.collapsed", String(collapsed));
@@ -91,17 +88,6 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
       messageCount,
     });
   }, [conversations, onMessageSummaryChange]);
-
-  useEffect(() => {
-    if (tab !== "verification") return;
-    let active = true;
-    setLoadingVerifications(true);
-    getSupervisorLocalVerifications({ hive_id: twin.hive_id })
-      .then((payload) => active && setVerifications(payload.items || []))
-      .catch(() => active && setVerifications([]))
-      .finally(() => active && setLoadingVerifications(false));
-    return () => { active = false; };
-  }, [tab, twin?.hive_id, incident?.reference]);
 
   useEffect(() => {
     const onMove = (event) => {
@@ -154,22 +140,6 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
     }
   };
 
-  const requestVerification = () => {
-    if (!incident) return;
-    onStartLocalVerification?.({
-      incident,
-      twin,
-      signal,
-      anomaly: { code: incident.anomaly_code },
-      description,
-      onCreated: (verification) => {
-        setIncident((current) => current ? { ...current, verificationRequested: true } : current);
-        setVerifications((current) => [verification, ...current.filter((item) => item.reference !== verification.reference)]);
-        setTab("verification");
-      },
-    });
-  };
-
   return <aside
     className={`twin-incident-panel ${collapsed ? "collapsed" : ""}`}
     style={{ "--twin-incident-width": `${width}px` }}
@@ -218,18 +188,12 @@ export default function TwinIncidentPanel({ twin, signal, signals = [], onSelect
         <div className="twin-incident-signal"><span>Signal sélectionné</span><b>{label}</b><small>{String(signal?.current_state ?? "—")} · {signal?.acquisition_status || "—"}</small></div>
         <nav className="twin-incident-signals" aria-label="Signaux opérationnels">{signals.map((item) => <button type="button" key={item.signal_type} className={item.signal_type === signal?.signal_type ? "active" : ""} onClick={() => onSelectSignal?.(item.signal_type)}><span>{LABELS[item.signal_type] || item.signal_type}</span><em className={String(item.local_severity || "NORMAL").toLowerCase()}>{item.local_severity || "NORMAL"}</em></button>)}</nav>
         {isNormal ? <div className="twin-incident-normal"><b>Aucun incident à ouvrir</b><p>Le signal sélectionné est conforme. Le Twin n’ouvre un dossier que pour une anomalie projetée ou un défaut d’acquisition.</p></div> : <>
-          {!incident && !composerOpen && <section className="twin-incident-action-card"><span className="section-kicker">ACTION RECOMMANDÉE</span><b>Ouvrir un dossier de suivi</b><p>La ruche conserve son état projeté. Le dossier reliera le signal, l’incident, les échanges et la vérification locale éventuelle.</p><button type="button" className="twin-incident-primary" onClick={() => setComposerOpen(true)}><Siren size={16}/> Préparer l’incident</button></section>}
+          {!incident && !composerOpen && <section className="twin-incident-action-card"><span className="section-kicker">ACTION RECOMMANDÉE</span><b>Ouvrir un dossier de suivi</b><p>La ruche conserve son état projeté. Le dossier relie le signal, l’incident et son historique de résolution.</p><button type="button" className="twin-incident-primary" onClick={() => setComposerOpen(true)}><Siren size={16}/> Préparer l’incident</button></section>}
           {!incident && composerOpen && <section className="twin-incident-composer"><header><div><span className="section-kicker">PRÉPARER L’INCIDENT</span><b>{label}</b></div><button type="button" onClick={() => setComposerOpen(false)} aria-label="Fermer la préparation"><X size={15}/></button></header><label>Contexte et consignes<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Décrire le problème et les vérifications attendues…"/></label><label>Intitulé de l'incident<input value={incidentTitle} onChange={(event) => setIncidentTitle(event.target.value)} maxLength={180}/></label><button type="button" className="twin-incident-primary" disabled={creating || !incidentTitle.trim()} onClick={create}><Siren size={16}/>{creating ? "Création en cours…" : "Créer l'incident"}</button></section>}
-          {incident && <section className="twin-incident-created"><b>Incident {incident.reference}</b><span>{incident.title || incidentTitle}</span>{incident.verificationRequested ? <em>Demande envoyée à l’apiculteur</em> : <button type="button" onClick={requestVerification}><Send size={15}/> Demander une vérification locale</button>}</section>}
+          {incident && <section className="twin-incident-created"><b>Incident {incident.reference}</b><span>{incident.title || incidentTitle}</span><em>Suivi par le superviseur</em></section>}
         </>}
         {error && <div className="twin-incident-error"><X size={14}/>{error}</div>}
       </>}
-
-      {tab === "verification" && <section className="twin-incident-verification">
-        <span className="section-kicker">VÉRIFICATION LOCALE</span>
-        {loadingVerifications ? <p>Chargement des vérifications…</p> : verifications.length ? <div className="verification-list">{verifications.map((item) => <article key={item.reference}><div><b>{item.reference}</b><span>{item.reason}</span></div><em className={item.status.toLowerCase()}>{item.status}</em><small>{item.declared_at ? `Déclarée le ${new Date(item.declared_at).toLocaleDateString("fr-FR")}` : item.due_at ? `Échéance ${new Date(item.due_at).toLocaleDateString("fr-FR")}` : "Sans échéance"}</small></article>)}</div> : null}
-        {incident ? <><b>{incident.reference}</b><p>Le dossier est prêt. Ouvrez l’assistant pour choisir l’apiculteur, les éléments à contrôler et le message initial.</p><button type="button" className="twin-incident-primary" onClick={requestVerification}><Send size={16}/> Préparer la demande</button></> : !verifications.length && <><b>Incident requis</b><p>Qualifiez d’abord le signal dans l’onglet « À traiter ». Une demande est toujours rattachée à un incident et à une ruche.</p></>}
-      </section>}
 
       {tab === "conversations" && <section className="twin-incident-conversations">
         <span className="section-kicker">ÉCHANGES CONTEXTUALISÉS</span>

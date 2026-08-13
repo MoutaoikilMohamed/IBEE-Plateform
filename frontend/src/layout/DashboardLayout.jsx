@@ -16,6 +16,7 @@ const DashboardLayout = () => {
   const { data: apiculteurs } = useApiculteurList();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   useEffect(() => {
@@ -68,8 +69,9 @@ const DashboardLayout = () => {
         className={`
           fixed inset-y-0 left-0 z-30 h-full
           transform transition-transform duration-300 ease-in-out
-          lg:static lg:translate-x-0 lg:z-auto
+          lg:static lg:translate-x-0 lg:z-auto lg:overflow-hidden lg:transition-[width]
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+          ${sidebarCollapsed ? 'lg:w-[88px]' : 'lg:w-[266px]'}
         `}
       >
         <Sidebar
@@ -77,6 +79,8 @@ const DashboardLayout = () => {
           scopedApiculteur={resolvedScope}
           onNavigate={() => setSidebarOpen(false)}
           onLogoutRequest={handleLogoutRequest}
+          collapsed={sidebarCollapsed}
+          onCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
         />
       </div>
 

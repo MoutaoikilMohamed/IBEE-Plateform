@@ -1,16 +1,15 @@
 // src/routes/ProtectedRoute.jsx
 import React from 'react';
-import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Outlet, useParams } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore';
 
 const ProtectedRoute = ({ allowedRoles }) => {
   const user            = useAuthStore((s) => s.user);
   const { apiculteurId } = useParams();
-  const location        = useLocation();
 
   // Not authenticated → login
   if (!user) {
-    return <Navigate to={location.pathname.startsWith('/technician') ? '/technician-login' : '/login'} replace />;
+    return <Navigate to="/login" replace />;
   }
 
   // Account created but not yet approved by superuser → holding page

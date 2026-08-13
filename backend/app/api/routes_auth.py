@@ -29,7 +29,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 CREATABLE_ROLES: dict[str, set[str]] = {
-    "superuser": {"superuser", "admin", "user", "technician", "supervisor"},
+    "superuser": {"superuser", "admin", "user", "supervisor"},
     "admin":     {"user"},
 }
 

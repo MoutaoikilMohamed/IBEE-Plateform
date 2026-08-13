@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.technician_access import require_supervisor_access
 from app.core.dependencies import get_current_user
 from app.core.security import decode_token
 from app.db.engine import AsyncSessionLocal, get_session
@@ -81,7 +80,6 @@ async def _conversation_payload(session: AsyncSession, row: CoordinationConversa
         "hive_id": row.hive_id,
         "hive_name": hive.name if hive else f"Ruche #{row.hive_id}",
         "incident_reference": incident.reference if incident else None,
-        "verification_request_id": row.verification_request_id,
         "signal_type": row.signal_type,
         "title": row.title,
         "status": row.status,
@@ -222,7 +220,6 @@ async def send_conversation_message(
         body=f"Un nouveau message concerne {conversation.title}.",
         conversation=conversation,
         incident_id=conversation.incident_id,
-        verification_id=conversation.verification_request_id,
     )
     await session.commit()
     await session.refresh(message)
@@ -247,7 +244,7 @@ async def list_notifications(
     return {"items": [{
         "id": row.id, "kind": row.kind, "title": row.title, "body": row.body,
         "conversation_id": row.conversation_id, "incident_id": row.incident_id,
-        "verification_id": row.verification_id, "read_at": row.read_at.isoformat() if row.read_at else None,
+        "read_at": row.read_at.isoformat() if row.read_at else None,
         "created_at": row.created_at.isoformat(),
     } for row in rows]}
 

@@ -1,4 +1,4 @@
-"""Business transitions for anomaly, incident and local-verification coordination."""
+"""Business transitions for supervisor-owned operational incidents."""
 
 from __future__ import annotations
 
@@ -7,10 +7,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
-from app.models.models import LocalVerificationRequest, OperationalAnomaly, OperationalIncident
-
-
-ACTIVE_INTERVENTION_STATUSES = {"ASSIGNED", "ACCEPTED", "IN_PROGRESS", "BLOCKED", "PENDING_VALIDATION"}
+from app.models.models import OperationalAnomaly, OperationalIncident
 
 
 def utcnow() -> datetime:
@@ -60,55 +57,16 @@ class IncidentCoordinationService:
         incident.updated_at = utcnow()
         return IncidentChange("INCIDENT_CONFIGURED", {"priority": priority})
 
-    def acknowledge_local_verification(self, request: LocalVerificationRequest) -> IncidentChange:
-        if request.status != "REQUESTED":
-            raise HTTPException(status_code=409, detail="Seule une demande nouvelle peut être prise en compte")
-        request.status = "ACKNOWLEDGED"
-        request.acknowledged_at = utcnow()
-        request.updated_at = utcnow()
-        return IncidentChange("LOCAL_VERIFICATION_ACKNOWLEDGED", {})
-
-    def declare_local_verification(self, request: LocalVerificationRequest) -> IncidentChange:
-        if request.status != "ACKNOWLEDGED":
-            raise HTTPException(status_code=409, detail="La demande doit être prise en compte avant la déclaration")
-        request.status = "DECLARED"
-        request.declared_at = utcnow()
-        request.updated_at = utcnow()
-        return IncidentChange("LOCAL_VERIFICATION_DECLARED", {"operational_return": "PENDING"})
-
-    def review_local_verification(self, request: LocalVerificationRequest, confirmed: bool) -> IncidentChange:
-        if request.status != "DECLARED":
-            raise HTTPException(status_code=409, detail="Seule une déclaration finale peut être revue")
-        request.status = "VERIFIED" if confirmed else "ISSUE_PERSISTS"
-        request.operational_return = "CONFIRMED" if confirmed else "NOT_CONFIRMED"
-        request.reviewed_at = utcnow()
-        request.updated_at = utcnow()
-        return IncidentChange("OPERATIONAL_RETURN_CONFIRMED" if confirmed else "OPERATIONAL_ISSUE_PERSISTS", {
-            "operational_return": request.operational_return,
-        })
-
-    def validate_resolution(self, incident: OperationalIncident, request: LocalVerificationRequest | None) -> IncidentChange:
-        if request is None or request.operational_return != "CONFIRMED":
-            raise HTTPException(status_code=409, detail="Retour opérationnel non confirmé")
-        incident.cause_treated = True
-        incident.operational_return = "CONFIRMED"
-        incident.status = "RESOLUTION_VALIDATED"
-        incident.version += 1
-        incident.updated_at = utcnow()
-        return IncidentChange("INCIDENT_RESOLUTION_VALIDATED", {"verification": request.reference})
-
-    def close_incident(self, incident: OperationalIncident, active_interventions: int, expected_version: int) -> IncidentChange:
+    def close_incident(self, incident: OperationalIncident, expected_version: int) -> IncidentChange:
         blockers: list[str] = []
         if expected_version != incident.version:
             blockers.append("L'incident a été modifié par un autre utilisateur")
-        if not incident.cause_treated:
-            blockers.append("La cause n'a pas été marquée comme traitée")
-        if incident.operational_return != "CONFIRMED":
-            blockers.append("Retour opérationnel non confirmé")
-        if active_interventions:
-            blockers.append("Une intervention est encore en cours")
+        if incident.status == "CLOSED":
+            blockers.append("L'incident est déjà clôturé")
         if blockers:
             raise HTTPException(status_code=409, detail={"message": "Clôture impossible", "blockers": blockers})
+        incident.cause_treated = True
+        incident.operational_return = "SUPERVISOR_CONFIRMED"
         incident.status = "CLOSED"
         incident.closed_at = utcnow()
         incident.version += 1
