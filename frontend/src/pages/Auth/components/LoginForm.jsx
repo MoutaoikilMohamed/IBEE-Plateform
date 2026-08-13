@@ -32,7 +32,7 @@ const LoginForm = ({ onForgot, onRegister, onSupport }) => {
 
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-gray-600">Mot de passe</label>
+            <label htmlFor="login-password" className="text-sm font-semibold text-gray-600">Mot de passe</label>
             <button
               type="button"
               onClick={onForgot}
@@ -42,6 +42,7 @@ const LoginForm = ({ onForgot, onRegister, onSupport }) => {
             </button>
           </div>
           <PasswordInput
+            id="login-password"
             placeholder="••••••••••••••••••••"
             value={password}
             onChange={e => setPassword(e.target.value)}

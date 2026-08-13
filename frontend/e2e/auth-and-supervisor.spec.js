@@ -77,7 +77,7 @@ test("un superviseur évalue un scénario opérationnel isolé", async ({ page }
 
   await page.goto("/login");
   await page.getByLabel("E-mail").fill("superviseur@ibee.test");
-  await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
+  await page.getByLabel("Mot de passe", { exact: true }).fill("mot-de-passe-test");
   await page.getByRole("button", { name: "Connecter" }).click();
   await page.getByRole("button", { name: "Simulation" }).click();
   await page.getByRole("button", { name: "Lancer une simulation" }).click();
@@ -132,7 +132,7 @@ test("un superviseur évalue un scénario biologique isolé", async ({ page }) =
 
   await page.goto("/login");
   await page.getByLabel("E-mail").fill("superviseur@ibee.test");
-  await page.getByLabel("Mot de passe").fill("mot-de-passe-test");
+  await page.getByLabel("Mot de passe", { exact: true }).fill("mot-de-passe-test");
   await page.getByRole("button", { name: "Connecter" }).click();
   await page.getByRole("button", { name: "Simulation" }).click();
   await page.getByRole("button", { name: "Lancer une simulation" }).click();
