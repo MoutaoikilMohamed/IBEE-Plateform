@@ -13,6 +13,7 @@ from app.domain.operational_decision import OperationalDecisionPolicy
 from app.domain.operational_idempotency import OperationalIdempotencyStatus
 from app.domain.operational_temporal import (
     LastReliableOperationalEvent,
+    OperationalTemporalEvaluation,
     OperationalTemporalDecision,
     OperationalTemporalPolicy,
 )
@@ -80,10 +81,12 @@ class OperationalIngestionService:
         self,
         envelope: RawIoTEnvelope,
         session: AsyncSession,
+        skip_idempotency: bool = False,
+        skip_temporal: bool = False,
     ) -> OperationalIngestionOutcome:
         record_event_consumed(envelope.source)
         try:
-            outcome = await self._ingest(envelope, session)
+            outcome = await self._ingest(envelope, session, skip_idempotency=skip_idempotency, skip_temporal=skip_temporal)
         except Exception:
             record_persistence("failure")
             raise
@@ -96,6 +99,8 @@ class OperationalIngestionService:
         self,
         envelope: RawIoTEnvelope,
         session: AsyncSession,
+        skip_idempotency: bool = False,
+        skip_temporal: bool = False,
     ) -> OperationalIngestionOutcome:
         try:
             decoded_payload = self._decoded_payload(envelope)
@@ -122,17 +127,19 @@ class OperationalIngestionService:
         record_adapter_mapping("valid")
 
         async with session.begin():
-            idempotency = await OperationalIdempotencyService(
-                PostgresOperationalProcessedEventRepository(session)
-            ).evaluate(command)
-            if idempotency.status is OperationalIdempotencyStatus.DUPLICATE:
+            idempotency = None
+            if not skip_idempotency:
+                idempotency = await OperationalIdempotencyService(
+                    PostgresOperationalProcessedEventRepository(session)
+                ).evaluate(command)
+            if idempotency is not None and idempotency.status is OperationalIdempotencyStatus.DUPLICATE:
                 record_trust_check(self._trust_result_for_duplicate(idempotency.reason_code))
                 return OperationalIngestionOutcome(
                     status="duplicate",
                     reason_code=idempotency.reason_code,
                     source_event_id=command.source_event_id,
                 )
-            if idempotency.status is OperationalIdempotencyStatus.CONFLICT:
+            if idempotency is not None and idempotency.status is OperationalIdempotencyStatus.CONFLICT:
                 record_trust_check("conflict")
                 record_rejection("trust")
                 return OperationalIngestionOutcome(
@@ -140,14 +147,14 @@ class OperationalIngestionService:
                     reason_code=idempotency.reason_code,
                     source_event_id=command.source_event_id,
                 )
-            record_trust_check("new")
+            record_trust_check("skipped" if skip_idempotency else "new")
 
             try:
                 context = await OperationalDeviceHiveResolver(
                     SqlOperationalContextRepository(session)
                 ).resolve(command)
             except OperationalContextResolutionError as exc:
-                await self._complete_reservation(session, idempotency.processed_event_id, "rejected")
+                await self._complete_reservation(session, idempotency.processed_event_id if idempotency is not None else None, "rejected")
                 record_rejection("context")
                 return OperationalIngestionOutcome(
                     status="context_rejected",
@@ -165,11 +172,7 @@ class OperationalIngestionService:
                     sequence_number=twin.last_sequence_number,
                     observed_at=twin.last_observed_at,
                 )
-            temporal = OperationalTemporalConsistencyService().evaluate(
-                command,
-                last_event,
-                OperationalTemporalPolicy(),
-            )
+            temporal = (OperationalTemporalEvaluation(OperationalTemporalDecision.TEMPORALLY_ACCEPTED) if skip_temporal else OperationalTemporalConsistencyService().evaluate(command, last_event, OperationalTemporalPolicy()))
             observe_event_age_seconds((command.received_at - command.observed_at).total_seconds())
             if command.broker_enqueued_at is not None:
                 observe_transport_wait_seconds(
@@ -178,7 +181,7 @@ class OperationalIngestionService:
             record_temporal_classification(self._temporal_metric_status(temporal))
             self._record_temporal_quality_metrics(temporal)
             if temporal.decision is OperationalTemporalDecision.TEMPORAL_QUARANTINE:
-                await self._complete_reservation(session, idempotency.processed_event_id, "rejected")
+                await self._complete_reservation(session, idempotency.processed_event_id if idempotency is not None else None, "rejected")
                 record_rejection("temporal")
                 return OperationalIngestionOutcome(
                     status="temporal_quarantine",
@@ -187,7 +190,7 @@ class OperationalIngestionService:
                     source_event_id=command.source_event_id,
                 )
             if temporal.decision is OperationalTemporalDecision.LATE_HISTORICAL_ONLY:
-                await self._complete_reservation(session, idempotency.processed_event_id, "historical_only")
+                await self._complete_reservation(session, idempotency.processed_event_id if idempotency is not None else None, "historical_only")
                 return OperationalIngestionOutcome(
                     status="historical_only",
                     reason_code=temporal.reason_code,
@@ -216,6 +219,7 @@ class OperationalIngestionService:
                     operational_profile_id=context.profile.id,
                     admissibility=admissibility,
                     decision=decision,
+                    force_projection=skip_temporal,
                 )
             except Exception:
                 record_shadow_projection("failure")
@@ -231,7 +235,7 @@ class OperationalIngestionService:
                 observe_end_to_end_latency_seconds(
                     (projection.projected_at - command.observed_at).total_seconds()
                 )
-            await self._complete_reservation(session, idempotency.processed_event_id, "completed")
+            await self._complete_reservation(session, idempotency.processed_event_id if idempotency is not None else None, "completed")
             return OperationalIngestionOutcome(
                 status="projected",
                 hive_id=context.hive.id,

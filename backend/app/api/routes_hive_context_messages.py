@@ -36,7 +36,7 @@ class HiveContextSnapshotIn(BaseModel):
 
 
 class HiveContextMessageCreate(BaseModel):
-    body: str = ""
+    body: str = PydanticField(default="", max_length=4000)
     contexts: list[HiveContextSnapshotIn] = PydanticField(default_factory=list)
 
 
@@ -150,6 +150,7 @@ async def list_hive_context_messages(
             )
             .order_by(
                 HiveContextMessage.created_at.asc(),
+                HiveContextMessage.id.asc(),
             )
             .limit(limit)
         )

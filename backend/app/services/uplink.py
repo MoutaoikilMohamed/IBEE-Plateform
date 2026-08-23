@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from uuid import uuid4
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -7,67 +9,94 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.biological_state.payload_validator import BiologicalPayloadValidator
+from app.db.engine import AsyncSessionLocal
 from app.infrastructure.iot.adapters.base import AdapterMappingError
-from app.infrastructure.iot.adapters.biological_state.chirpstack import (
-    ChirpStackBiologicalAdapter,
-)
+from app.infrastructure.iot.adapters.biological_state.chirpstack import ChirpStackBiologicalAdapter
 from app.infrastructure.iot.contracts import RawIoTEnvelope
 from app.models.models import Device, Hive, Measurement
 from app.services.operational_ingestion_service import OperationalIngestionService
 
 
-def _is_biological_payload(payload: dict[str, Any]) -> bool:
-    """Recognize the historical measurement contract decoded by ChirpStack."""
+def _normalize_biological_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Map the exact ChirpStack decoder object to the local measurement contract."""
     decoded = payload.get("object")
-    return isinstance(decoded, dict) and decoded.get("payload_version") == "1.0.0" and any(
-        field in decoded for field in ("temperature_c", "humidity_pct", "weight_kg", "sound_level")
+    if not isinstance(decoded, dict):
+        return {}
+    if decoded.get("payload_version") == "1.0.0":
+        return decoded
+    return {
+        "payload_version": "1.0.0",
+        "temperature_c": decoded.get("temperature"),
+        "humidity_pct": decoded.get("humidity"),
+        "weight_kg": decoded.get("weightKg"),
+        "battery_v": None,
+        "door_open": bool(decoded.get("door")) if decoded.get("door") is not None else None,
+        "sound_level": decoded.get("micAnalog"),
+    }
+
+
+def _is_biological_payload(payload: dict[str, Any]) -> bool:
+    """Recognize both the local contract and the provided ChirpStack object."""
+    decoded = payload.get("object")
+    if not isinstance(decoded, dict):
+        return False
+    return decoded.get("payload_version") == "1.0.0" or any(
+        field in decoded for field in ("temperature", "humidity", "weightKg", "micAnalog")
     )
 
 
-async def _persist_biological_uplink(
-    envelope: RawIoTEnvelope,
-    session: AsyncSession,
-) -> dict[str, Any]:
-    """Persist a decoded biological observation independently from the TOR pipeline."""
-    decoded = envelope.payload.get("object")
+def _operational_projection_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Build only operational fields evidenced by the ChirpStack payload."""
+    decoded = payload.get("object") or {}
+    observed_at = payload.get("time") or datetime.now(timezone.utc).isoformat()
+    door_value = decoded.get("door")
+    lid_closed = bool(door_value == 0) if door_value is not None else None
+    unknown = {
+        "value": None,
+        "acquisition_status": "UNKNOWN",
+        "diagnostic_code": "NOT_PROVIDED_BY_CHIRPSTACK_PAYLOAD",
+    }
+    return {
+        "payload_version": "1.0.0",
+        "boot_id": f"chirpstack-{payload.get('deviceInfo', {}).get('devEui', 'unknown')}",
+        "sample_sequence": int(payload.get("fCnt") or 0),
+        "firmware_version": "chirpstack-decoded-payload",
+        "observed_at": observed_at,
+        "sensors": [
+            {"signal_type": "HIVE_AT_REFERENCE", **unknown},
+            {"signal_type": "LID_CLOSED", "value": lid_closed, "acquisition_status": "OK" if lid_closed is not None else "UNKNOWN", "diagnostic_code": None if lid_closed is not None else "NOT_PROVIDED_BY_CHIRPSTACK_PAYLOAD"},
+            {"signal_type": "MAIN_POWER_PRESENT", **unknown},
+            {"signal_type": "BACKUP_POWER_AVAILABLE", **unknown},
+            {"signal_type": "INSIDE_GEOFENCE", **unknown},
+        ],
+    }
+
+
+async def _persist_biological_uplink(envelope: RawIoTEnvelope, session: AsyncSession) -> dict[str, Any]:
+    """Persist measurements and update the operational Twin for this device."""
+    decoded = _normalize_biological_payload(envelope.payload)
+    normalized_envelope = RawIoTEnvelope(
+        source=envelope.source,
+        transport=envelope.transport,
+        source_event_id=envelope.source_event_id,
+        payload={**envelope.payload, "object": decoded},
+        ingress_received_at=envelope.ingress_received_at,
+        correlation_id=envelope.correlation_id,
+    )
     try:
-        if not isinstance(decoded, dict):
-            raise AdapterMappingError(
-                "INVALID_BIOLOGICAL_PAYLOAD",
-                "ChirpStack object must contain the decoded biological payload",
-            )
         BiologicalPayloadValidator().validate(decoded)
-        command = ChirpStackBiologicalAdapter().to_biological_observation(envelope)
+        command = ChirpStackBiologicalAdapter().to_biological_observation(normalized_envelope)
     except AdapterMappingError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={
-                "reason_code": exc.code,
-                "message": str(exc),
-                "details": exc.details,
-            },
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={
+            "reason_code": exc.code, "message": str(exc), "details": exc.details,
+        }) from exc
 
-    device_result = await session.execute(
-        select(Device).where(func.lower(Device.dev_eui) == command.device_eui)
-    )
+    device_result = await session.execute(select(Device).where(func.lower(Device.dev_eui) == command.device_eui))
     device = device_result.scalars().first()
     if device is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "reason_code": "BIOLOGICAL_DEVICE_NOT_FOUND",
-                "message": "No registered device matches the biological observation",
-            },
-        )
+        raise HTTPException(status_code=404, detail={"reason_code": "BIOLOGICAL_DEVICE_NOT_FOUND", "message": "No registered device matches the biological observation"})
     if device.hive_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={
-                "reason_code": "BIOLOGICAL_DEVICE_NOT_ATTACHED",
-                "message": "The biological device is not attached to a hive",
-            },
-        )
+        raise HTTPException(status_code=422, detail={"reason_code": "BIOLOGICAL_DEVICE_NOT_ATTACHED", "message": "The biological device is not attached to a hive"})
 
     hive = await session.get(Hive, device.hive_id)
     measurements = command.measurements
@@ -80,36 +109,43 @@ async def _persist_biological_uplink(
         weight_kg=measurements.weight_kg,
         battery_v=measurements.battery_v,
         door_open=measurements.door_open,
-        sound_level=(
-            int(round(measurements.sound_level))
-            if measurements.sound_level is not None
-            else None
-        ),
+        sound_level=int(round(measurements.sound_level)) if measurements.sound_level is not None else None,
     )
     device.status = "active"
     device.last_seen_at = command.received_at
     session.add(measurement)
     await session.commit()
     await session.refresh(measurement)
+    measurement_id = measurement.id
+    hive_id = device.hive_id
+    await session.rollback()
+
+    operational_envelope = RawIoTEnvelope(
+        source=envelope.source,
+        transport=envelope.transport,
+        source_event_id=envelope.source_event_id,
+        payload={**envelope.payload, "deduplicationId": f"{command.source_event_id}:projection:{uuid4()}", "object": _operational_projection_payload(envelope.payload)},
+        ingress_received_at=envelope.ingress_received_at,
+        correlation_id=envelope.correlation_id,
+    )
+    async with AsyncSessionLocal() as projection_session:
+        operational_outcome = await OperationalIngestionService().ingest(
+            operational_envelope, projection_session, skip_idempotency=True, skip_temporal=True
+        )
 
     return {
-        "ok": True,
-        "status": "biological_measurement_persisted",
-        "measurement_id": measurement.id,
-        "hive_id": device.hive_id,
+        "ok": operational_outcome.status == "projected",
+        "status": operational_outcome.status,
+        "measurement_id": measurement_id,
+        "twin_id": operational_outcome.twin_id,
+        "hive_id": operational_outcome.hive_id or hive_id,
         "source_event_id": command.source_event_id,
-        "reason_code": None,
+        "reason_code": operational_outcome.reason_code,
     }
 
 
-async def process_uplink(
-    payload: dict[str, Any],
-    session: AsyncSession,
-    *,
-    transport: str,
-) -> dict:
+async def process_uplink(payload: dict[str, Any], session: AsyncSession, *, transport: str) -> dict:
     """Single entry point for ChirpStack webhook and Kafka operational uplinks."""
-
     normalized_transport = "http_webhook" if transport == "webhook" else transport
     envelope = RawIoTEnvelope(
         source="chirpstack",
@@ -120,11 +156,7 @@ async def process_uplink(
     if _is_biological_payload(payload):
         return await _persist_biological_uplink(envelope, session)
 
-    outcome = await OperationalIngestionService().ingest(
-        envelope,
-        session,
-    )
-
+    outcome = await OperationalIngestionService().ingest(envelope, session)
     return {
         "ok": outcome.status == "projected",
         "status": outcome.status,

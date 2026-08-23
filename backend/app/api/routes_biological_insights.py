@@ -38,9 +38,9 @@ logger = logging.getLogger(__name__)
 
 def _metric(value: float | int | bool | None, unit: str = "") -> str:
     if value is None:
-        return "non mesurée"
+        return "non mesurÃ©e"
     if isinstance(value, bool):
-        return "ouverte" if value else "fermée"
+        return "ouverte" if value else "fermÃ©e"
     return f"{value}{unit}"
 
 
@@ -80,8 +80,8 @@ def _local_summary(
     changes: list[str] = []
     if previous is not None:
         for field, label, unit in (
-            ("temperature_c", "Température", " °C"),
-            ("humidity_pct", "Humidité", " %"),
+            ("temperature_c", "TempÃ©rature", " Â°C"),
+            ("humidity_pct", "HumiditÃ©", " %"),
             ("weight_kg", "Poids", " kg"),
             ("battery_v", "Batterie", " V"),
         ):
@@ -90,11 +90,11 @@ def _local_summary(
             if current_value is not None and previous_value is not None:
                 delta = round(current_value - previous_value, 2)
                 if delta:
-                    changes.append(f"{label} : {delta:+g}{unit} depuis la lecture précédente")
+                    changes.append(f"{label} : {delta:+g}{unit} depuis la lecture prÃ©cÃ©dente")
 
     facts = [
-        f"Température {_metric(measurement.temperature_c, ' °C')}",
-        f"Humidité {_metric(measurement.humidity_pct, ' %')}",
+        f"TempÃ©rature {_metric(measurement.temperature_c, ' Â°C')}",
+        f"HumiditÃ© {_metric(measurement.humidity_pct, ' %')}",
         f"Poids {_metric(measurement.weight_kg, ' kg')}",
         f"Batterie {_metric(measurement.battery_v, ' V')}",
         f"Porte {_metric(measurement.door_open)}",
@@ -111,8 +111,8 @@ def _local_summary(
 
 
 BIOLOGICAL_MEASURES = (
-    ("temperature_c", "Température", "°C", "temperature"),
-    ("humidity_pct", "Humidité", "%", "humidity"),
+    ("temperature_c", "TempÃ©rature", "Â°C", "temperature"),
+    ("humidity_pct", "HumiditÃ©", "%", "humidity"),
     ("weight_kg", "Poids", "kg", "weight"),
     ("battery_v", "Batterie", "V", "battery"),
     ("door_open", "Porte", "", "door"),
@@ -138,7 +138,7 @@ def _freshness_seconds(observed_at: datetime) -> int:
 
 def _period_window(period: str) -> tuple[str, timedelta]:
     periods = {
-        "24H": ("Dernières 24 h", timedelta(hours=24)),
+        "24H": ("DerniÃ¨res 24 h", timedelta(hours=24)),
         "7J": ("7 derniers jours", timedelta(days=7)),
     }
     return periods.get(period.upper(), periods["24H"])
@@ -228,16 +228,24 @@ def _build_insight_context(
     }
 
 
+def _decode_json_object(content: str) -> dict[str, Any]:
+    cleaned = content.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start >= 0 and end > start:
+        cleaned = cleaned[start:end + 1]
+    return json.loads(cleaned)
+
 async def _groq_summary(context: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     if not settings.groq_api_key:
         return None, "missing_api_key"
     system_prompt = """Tu reformules uniquement le contexte biologique fourni par I-BEE.
 Tu distingues la lecture courante de l'historique. Tu n'inventes jamais de valeur,
-de seuil, de niveau, de causalité, de diagnostic apicole ou d'action. Tu ne modifies
-jamais la sévérité issue des règles. Quand une information manque, écris qu'elle est
-non disponible. Réponds exclusivement en JSON avec les clés situation_actuelle,
+de seuil, de niveau, de causalitÃ©, de diagnostic apicole ou d'action. Tu ne modifies
+jamais la sÃ©vÃ©ritÃ© issue des rÃ¨gles. Quand une information manque, Ã©cris qu'elle est
+non disponible. RÃ©ponds exclusivement en JSON avec les clÃ©s situation_actuelle,
 evolution_recente, points_a_retenir et limites. points_a_retenir est un tableau de
-une à quatre phrases. Les autres clés sont des chaînes courtes en français."""
+une Ã  quatre phrases. Les autres clÃ©s sont des chaÃ®nes courtes en franÃ§ais."""
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             response = await client.post(
@@ -246,7 +254,7 @@ une à quatre phrases. Les autres clés sont des chaînes courtes en français."
                 json={
                     "model": settings.groq_model,
                     "temperature": 0,
-                    "max_tokens": 320,
+                    "max_tokens": 500,
                     "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": json.dumps(context, ensure_ascii=False, default=str)},
@@ -265,14 +273,20 @@ une à quatre phrases. Les autres clés sont des chaînes courtes en français."
             if not isinstance(payload["points_a_retenir"], list) or not all(isinstance(item, str) for item in payload["points_a_retenir"]):
                 return None, "invalid_response"
             return {key: payload[key] for key in required}, "generated"
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 429:
+            logger.warning("Groq biological insight rate limited")
+            return None, "rate_limited"
+        logger.warning("Groq biological insight unavailable: %s", exc)
+        return None, "request_failed"
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
         logger.warning("Groq biological insight unavailable: %s", exc)
         return None, "request_failed"
 
 
 BIOLOGICAL_HISTORY_METRICS = {
-    "temperature_c": {"label": "Température", "unit": "°C"},
-    "humidity_pct": {"label": "Humidité", "unit": "%"},
+    "temperature_c": {"label": "TempÃ©rature", "unit": "Â°C"},
+    "humidity_pct": {"label": "HumiditÃ©", "unit": "%"},
     "weight_kg": {"label": "Poids", "unit": "kg"},
     "battery_v": {"label": "Batterie", "unit": "V"},
     "sound_level": {"label": "Niveau sonore", "unit": "dB"},
@@ -341,17 +355,17 @@ def _local_period_summary(facts: dict[str, Any]) -> dict[str, str]:
     unit = f" {facts['unit']}" if facts["unit"] else ""
     if not facts["number_of_readings"]:
         return {
-            "evolution_generale": "Aucune valeur numérique n'est disponible sur la période sélectionnée.",
-            "points_remarquables": "Aucun point remarquable ne peut être calculé.",
-            "lecture_actuelle": "La dernière lecture de cette mesure est indisponible.",
-            "limites": "La période ne contient pas assez de mesures pour décrire une évolution.",
+            "evolution_generale": "Aucune valeur numÃ©rique n'est disponible sur la pÃ©riode sÃ©lectionnÃ©e.",
+            "points_remarquables": "Aucun point remarquable ne peut Ãªtre calculÃ©.",
+            "lecture_actuelle": "La derniÃ¨re lecture de cette mesure est indisponible.",
+            "limites": "La pÃ©riode ne contient pas assez de mesures pour dÃ©crire une Ã©volution.",
         }
     delta = facts["last_value"] - facts["first_value"]
     return {
-        "evolution_generale": f"La mesure passe de {facts['first_value']}{unit} à {facts['last_value']}{unit} sur {facts['number_of_readings']} lecture(s), soit {delta:+.3g}{unit}.",
-        "points_remarquables": f"Minimum observé : {facts['min']}{unit}. Maximum observé : {facts['max']}{unit}.",
-        "lecture_actuelle": f"Dernière valeur retenue : {facts['last_value']}{unit}. Moyenne calculée : {facts['average']}{unit}.",
-        "limites": f"{len(facts['retained_gaps'])} intervalle(s) sans observation retenue ont été détectés." if facts["retained_gaps"] else "Aucun intervalle significatif sans observation retenue n'a été détecté.",
+        "evolution_generale": f"La mesure passe de {facts['first_value']}{unit} Ã  {facts['last_value']}{unit} sur {facts['number_of_readings']} lecture(s), soit {delta:+.3g}{unit}.",
+        "points_remarquables": f"Minimum observÃ© : {facts['min']}{unit}. Maximum observÃ© : {facts['max']}{unit}.",
+        "lecture_actuelle": f"DerniÃ¨re valeur retenue : {facts['last_value']}{unit}. Moyenne calculÃ©e : {facts['average']}{unit}.",
+        "limites": f"{len(facts['retained_gaps'])} intervalle(s) sans observation retenue ont Ã©tÃ© dÃ©tectÃ©s." if facts["retained_gaps"] else "Aucun intervalle significatif sans observation retenue n'a Ã©tÃ© dÃ©tectÃ©.",
     }
 
 
@@ -363,9 +377,9 @@ async def _groq_period_summary(facts: dict[str, Any]) -> tuple[dict[str, str] | 
         for key in ("metric_label", "unit", "number_of_readings", "first_value", "last_value", "min", "max", "average", "relevant_variations", "notable_points", "retained_gaps")
     }
     prompt = (
-        "Tu résumes des mesures biologiques d'une ruche sans poser de diagnostic, sans recommandation médicale et sans inventer de seuil. "
-        "Réponds uniquement par un objet JSON avec les clés evolution_generale, points_remarquables, lecture_actuelle et limites. "
-        "Chaque valeur doit être une phrase courte en français, strictement dérivée des données suivantes : "
+        "Tu rÃ©sumes des mesures biologiques d'une ruche sans poser de diagnostic, sans recommandation mÃ©dicale et sans inventer de seuil. "
+        "RÃ©ponds uniquement par un objet JSON avec les clÃ©s evolution_generale, points_remarquables, lecture_actuelle et limites. "
+        "Chaque valeur doit Ãªtre une phrase courte en franÃ§ais, strictement dÃ©rivÃ©e des donnÃ©es suivantes : "
         f"{json.dumps(context, ensure_ascii=False, default=str)}"
     )
     try:
@@ -376,7 +390,7 @@ async def _groq_period_summary(facts: dict[str, Any]) -> tuple[dict[str, str] | 
                 json={
                     "model": settings.groq_model,
                     "temperature": 0.1,
-                    "max_tokens": 220,
+                    "max_tokens": 400,
                     "messages": [{"role": "user", "content": prompt}],
                 },
             )
@@ -388,6 +402,12 @@ async def _groq_period_summary(facts: dict[str, Any]) -> tuple[dict[str, str] | 
             if not required.issubset(payload) or not all(isinstance(payload[key], str) for key in required):
                 return None, "invalid_response"
             return {key: payload[key] for key in required}, "generated"
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 429:
+            logger.warning("Groq biological history summary rate limited")
+            return None, "rate_limited"
+        logger.warning("Groq biological history summary unavailable: %s", exc)
+        return None, "request_failed"
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
         logger.warning("Groq biological history summary unavailable: %s", exc)
         return None, "request_failed"
@@ -406,7 +426,7 @@ async def biological_insight(
         select(Measurement)
         .join(Device, Device.id == Measurement.device_id)
         .where(Device.hive_id == hive_id)
-        .order_by(Measurement.ts.desc())
+        .order_by(Measurement.ts.desc(), Measurement.id.desc())
         .limit(193)
     )).scalars().all()
     if not rows:
@@ -433,7 +453,7 @@ async def biological_insight(
         "assistant_status": assistant_status,
         "assisted_summary": assisted,
         "summary": assisted,
-        "disclaimer": "Cette synthèse assistée est générée à partir des mesures et historiques fournis par I-BEE. Elle ne constitue pas un diagnostic apicole.",
+        "disclaimer": "Cette synthÃ¨se assistÃ©e est gÃ©nÃ©rÃ©e Ã  partir des mesures et historiques fournis par I-BEE. Elle ne constitue pas un diagnostic apicole.",
         **context,
         **local,
     }

@@ -37,7 +37,7 @@ function display(value, unit) {
   return value === null || value === undefined ? "Non mesurée" : `${value}${unit}`;
 }
 
-export default function BiologicalObservationPanel({ hiveId, compact = false }) {
+export default function BiologicalObservationPanel({ hiveId, compact = false, measurementOverride = null, sourceOverride = "" }) {
   const [measurementState, setMeasurementState] = useState(() => ({
     hiveId,
     measurement: snapshotFor(hiveId),
@@ -88,6 +88,10 @@ export default function BiologicalObservationPanel({ hiveId, compact = false }) 
 
   useEffect(() => {
     void refreshBiologicalContext();
+    const timer = window.setInterval(() => {
+      void refreshBiologicalContext();
+    }, 15000);
+    return () => window.clearInterval(timer);
   }, [refreshBiologicalContext]);
 
   useEffect(() => subscribeToBiologicalProfileActivation((detail) => {
@@ -98,9 +102,9 @@ export default function BiologicalObservationPanel({ hiveId, compact = false }) 
   }), [hiveId, refreshBiologicalContext]);
 
   const isCurrentMeasurement = measurementState.hiveId === hiveId;
-  const measurement = isCurrentMeasurement ? measurementState.measurement : snapshotFor(hiveId);
-  const source = isCurrentMeasurement ? measurementState.source : "Démonstration locale";
-  const loading = !isCurrentMeasurement || !measurementState.resolved;
+  const measurement = measurementOverride || (isCurrentMeasurement ? measurementState.measurement : snapshotFor(hiveId));
+  const source = measurementOverride ? (sourceOverride || "Mode simulation") : (isCurrentMeasurement ? measurementState.source : "Démonstration locale");
+  const loading = !measurementOverride && (!isCurrentMeasurement || !measurementState.resolved);
   const currentInsight = insight?.hiveId === hiveId ? insight.data : null;
   const currentAnalysisState = analysisState.hiveId === hiveId ? analysisState.status : "idle";
 

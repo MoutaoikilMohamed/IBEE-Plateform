@@ -225,6 +225,10 @@ function useBiologicalContext(hiveId) {
 
   useEffect(() => {
     void refresh();
+    const timer = window.setInterval(() => {
+      void refresh();
+    }, 3000);
+    return () => window.clearInterval(timer);
   }, [refresh]);
 
   useEffect(() => subscribeToBiologicalProfileActivation((detail) => {

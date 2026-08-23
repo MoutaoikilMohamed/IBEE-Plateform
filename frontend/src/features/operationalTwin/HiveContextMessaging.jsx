@@ -235,6 +235,7 @@ export default function HiveContextMessaging({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [dragActive, setDragActive] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   const endRef = useRef(null);
 
@@ -294,6 +295,7 @@ export default function HiveContextMessaging({
       try {
         const payload = await getHiveContextMessages(twin.hive_id);
         setMessages(payload.items || []);
+        setLastSyncedAt(new Date());
         setError("");
       } catch (requestError) {
         setError(
@@ -309,6 +311,7 @@ export default function HiveContextMessaging({
 
   useEffect(() => {
     setMessages([]);
+    setLastSyncedAt(null);
     setDraft("");
     setPendingContexts([]);
     void loadMessages();
@@ -435,6 +438,10 @@ export default function HiveContextMessaging({
             <i />
             <span className="participant-avatar beekeeper">A</span>
             <span>Apiculteur</span>
+          </div>
+          <div className="hive-chat-channel-meta">
+            <span>Canal partagé de la ruche</span>
+            <b>{lastSyncedAt ? `Synchronisé à ${formatDate(lastSyncedAt, false)}` : "Synchronisation…"}</b>
           </div>
         </div>
 
@@ -598,13 +605,22 @@ export default function HiveContextMessaging({
 
         <textarea
           rows="4"
+          maxLength={4000}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           placeholder="Écrire un message concernant cette ruche…"
+          aria-label="Message à envoyer"
         />
 
         <footer>
           <span>
+            <b className="hive-chat-character-count">{draft.length}/4000</b>
             {pendingContexts.length
               ? `${pendingContexts.length} contexte(s) joint(s)`
               : "Le contexte est facultatif"}

@@ -1731,3 +1731,29 @@ small {
     font-size: 15px;
   }
 }
+
+.fleet-twin-simulation-banner {
+  position: absolute;
+  z-index: 12;
+  top: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(520px, calc(100% - 28px));
+  transform: translateX(-50%);
+  padding: 10px 12px 10px 15px;
+  border: 1px solid #f2b44c;
+  border-radius: 15px;
+  background: rgba(255, 249, 235, .96);
+  box-shadow: 0 12px 30px rgba(116, 73, 9, .18);
+  backdrop-filter: blur(10px);
+}
+.fleet-twin-simulation-banner > div { display: grid; gap: 2px; min-width: 0; }
+.fleet-twin-simulation-banner span { display: inline-flex; align-items: center; gap: 6px; color: #bc7000; font-size: 10px; font-weight: 900; letter-spacing: .12em; }
+.fleet-twin-simulation-banner b { color: #70480b; font-size: 13px; }
+.fleet-twin-simulation-banner small { overflow: hidden; color: #9a7a45; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.fleet-twin-simulation-banner button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 32px; border: 1px solid #e6a02c; border-radius: 9px; padding: 0 11px; color: #fff; background: #d98508; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.fleet-twin-simulation-banner button:hover { background: #b86b00; }
+@media (max-width: 600px) { .fleet-twin-simulation-banner { align-items: flex-start; gap: 8px; } .fleet-twin-simulation-banner small { display: none; } .fleet-twin-simulation-banner button { padding: 0 8px; } }

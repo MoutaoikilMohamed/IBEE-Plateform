@@ -182,6 +182,7 @@ export function SimulationLauncherCard({
   initialTwin = null,
   onClosed = null,
   onHistoryChange = null,
+  onSimulationComplete = null,
 }) {
   const safeTwins = Array.isArray(twins) ? twins.filter(Boolean) : [];
   const [state, dispatch] = useReducer(simulationReducer, initialSimulationState);
@@ -277,6 +278,7 @@ export function SimulationLauncherCard({
     try {
       const result = await submitSimulation(payload);
       persistHistory(result);
+      onSimulationComplete?.({ payload, result, state, scenario });
       dispatch({ type: "SUCCESS", result });
     } catch (error) {
       dispatch({ type: "ERROR", error: formatError(error) });

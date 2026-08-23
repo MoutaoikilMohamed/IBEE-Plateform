@@ -1,0 +1,77 @@
+{
+  "deduplicationId": "3fb216f7-b44a-4394-a54d-16f6e5e19c9f",
+  "time": "2026-07-08T09:16:20.908350+00:00",
+  "deviceInfo": {
+    "tenantId": "3f2b2aab-bb06-419a-9087-7b677742f173",
+    "tenantName": "IBEE PROJECT_1",
+    "applicationId": "96831f71-f482-4188-83b5-54f93f60170c",
+    "applicationName": "ibee-",
+    "deviceProfileId": "73c5f75b-763c-4b36-b516-f8f3673547ac",
+    "deviceProfileName": "esp32-server online",
+    "deviceName": "ibee-srv online",
+    "devEui": "eb1c2fefe5ba661f",
+    "deviceClassEnabled": "CLASS_A",
+    "tags": {}
+  },
+  "devAddr": "012f2028",
+  "adr": false,
+  "dr": 5,
+  "fCnt": 102,
+  "fPort": 1,
+  "confirmed": false,
+  "data": "CP8ccwAAAAAAAAAABiwBAAAaAAAAuwkACPwcdxxxAAAAOQAAAHUAAAAHAAAALwAAAAC7AKjIAA==",
+  "object": {
+    "door": 0,
+    "humidityMaxUptimeSec": 7,
+    "temperature": 25.03,
+    "longitude": 0,
+    "micStatus": "SILENCE",
+    "doorStatus": "FERMEE",
+    "humidityMin": 72.81,
+    "tempMinUptimeSec": 117,
+    "humidityMax": 72.87,
+    "doorClosedSec": 187,
+    "gpsValid": false,
+    "doorChanges": 0,
+    "sendCounter": 26,
+    "uptimeCycleSec": 187,
+    "micDigital": 1,
+    "tempMaxUptimeSec": 57,
+    "humidityMinUptimeSec": 47,
+    "weightKg": 4.3208,
+    "humidity": 72.83,
+    "doorOpenSec": 0,
+    "tempMin": 23,
+    "soc": 0,
+    "tempMax": 23.04,
+    "micAnalog": 1580
+  },
+  "rxInfo": [
+    {
+      "gatewayId": "c30c3a94d86aa402",
+      "uplinkId": 39984,
+      "gwTime": "2026-07-08T09:16:20.908350+00:00",
+      "nsTime": "2026-07-08T09:16:20.951718478+00:00",
+      "rssi": -78,
+      "snr": 9,
+      "rfChain": 1,
+      "location": {
+        "latitude": 22.7,
+        "longitude": 114.24
+      },
+      "context": "cyI2fA==",
+      "crcStatus": "CRC_OK"
+    }
+  ],
+  "txInfo": {
+    "frequency": 868100000,
+    "modulation": {
+      "lora": {
+        "bandwidth": 125000,
+        "spreadingFactor": 7,
+        "codeRate": "CR_4_5"
+      }
+    }
+  },
+  "regionConfigId": "eu868"
+}

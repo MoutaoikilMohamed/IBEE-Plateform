@@ -80,7 +80,7 @@ function downloadEntryReport(entry) {
   });
 }
 
-export default function HiveSimulationWorkspace({ twin, onBack }) {
+export default function HiveSimulationWorkspace({ twin, onBack, onSimulationComplete }) {
   const [wizardSession, setWizardSession] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -255,6 +255,7 @@ export default function HiveSimulationWorkspace({ twin, onBack }) {
           openOnMount
           initialTwin={twin}
           onHistoryChange={refreshHistory}
+          onSimulationComplete={onSimulationComplete}
           onClosed={() => {
             setWizardSession(0);
             refreshHistory();

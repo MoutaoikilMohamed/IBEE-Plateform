@@ -548,3 +548,15 @@
   .hive-context-mini-signals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hive-context-message { width: 100%; }
 }
+
+.hive-chat-channel-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: #7c8d9b;
+  font-size: 8px;
+}
+.hive-chat-channel-meta b { color: #43805f; font-size: 7px; font-weight: 800; }
+.hive-chat-character-count { margin-right: 7px; color: #91a0aa; font-size: 7px; font-weight: 700; }

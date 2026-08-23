@@ -17,7 +17,6 @@ import {
   History,
   Lightbulb,
   MessageSquareText,
-  RefreshCw,
   SearchCheck,
   Sparkles,
   X,
@@ -25,8 +24,8 @@ import {
 import "./smartToolWorkspace.css";
 
 const METRICS = [
-  { key: "temperature_c", label: "Temperature", unit: "°C", tone: "temperature" },
-  { key: "humidity_pct", label: "Humidite", unit: "%", tone: "humidity" },
+  { key: "temperature_c", label: "Température", unit: "°C", tone: "temperature" },
+  { key: "humidity_pct", label: "Humidité", unit: "%", tone: "humidity" },
   { key: "weight_kg", label: "Poids", unit: "kg", tone: "weight" },
   { key: "battery_v", label: "Batterie", unit: "V", tone: "battery" },
   { key: "door_open", label: "Porte", unit: "", tone: "door" },
@@ -66,6 +65,29 @@ function issueMetric(issue) {
   return map[String(issue?.metric || "").toLowerCase()] || issue?.metric;
 }
 
+const FINDING_LABELS = {
+  temperature: "Température",
+  humidity: "Humidité",
+  battery: "Batterie",
+  weight: "Poids",
+  sound: "Niveau sonore",
+  door: "Porte",
+};
+
+function readableFindingLabel(finding) {
+  return FINDING_LABELS[String(finding?.metric || "").toLowerCase()]
+    || finding?.label
+    || "Mesure";
+}
+
+function readableFindingState(finding) {
+  const value = String(finding?.state || finding?.reason || "").toUpperCase();
+  if (value.includes("ATTENTION") || value.includes("WARNING")) return "Attention";
+  if (value.includes("UNKNOWN") || value.includes("INCONNU")) return "Donnée indisponible";
+  if (value.includes("NORMAL") || value.includes("OK")) return "Normal";
+  if (value.includes("CRITICAL") || value.includes("URGENT")) return "Urgent";
+  return finding?.message || "À surveiller";
+}
 function severityTone(value) {
   const normalized = String(value || "").toUpperCase();
   if (normalized === "CRITICAL") return "critical";
@@ -113,7 +135,7 @@ function copyText(text) {
   return navigator.clipboard?.writeText(text);
 }
 
-function WorkspaceHeader({ tool, twin, onClose, onRefresh, loading, onReturnToTools }) {
+function WorkspaceHeader({ tool, twin, onClose, onReturnToTools }) {
   const { Icon, title, description } = TOOL_META[tool];
   return <header className="smart-workspace-header">
     <div className="smart-workspace-title">
@@ -121,7 +143,6 @@ function WorkspaceHeader({ tool, twin, onClose, onRefresh, loading, onReturnToTo
       <div><small>OUTIL D'EXPLOITATION BIOLOGIQUE</small><h2>{title}</h2><p>{twin.hive_name} · {description}</p></div>
     </div>
     <div className="smart-workspace-actions">
-      <button type="button" onClick={onRefresh} disabled={loading}><RefreshCw size={17} className={loading ? "spin" : ""} />Actualiser</button>
       <button type="button" className="smart-workspace-return" onClick={onReturnToTools}><ArrowLeft size={17} />Retour aux outils</button>
       <button type="button" className="smart-workspace-close" onClick={onClose} aria-label="Fermer l'outil"><X size={19} /></button>
     </div>
@@ -237,7 +258,7 @@ function DoorStateTimeline({ observations }) {
   return <div className="smart-door-timeline">{series.slice(-5).map((item, index) => <div key={`${stamp(item)}-${index}`} className={item.door_open ? "open" : "closed"}><i /><b>{item.door_open ? "Ouverte" : "Fermee"}</b><span>{dateLabel(stamp(item), false)}</span></div>)}</div>;
 }
 
-function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
+function SmartSummaryView({ biological, twin, refreshToken }) {
   const [copied, setCopied] = useState(false);
   const [period, setPeriod] = useState("24H");
   const [insight, setInsight] = useState(biological.insight);
@@ -257,7 +278,7 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
       .catch(() => { if (active) setUnavailable(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [twin.hive_id, period, refreshToken]);
+  }, [twin.hive_id, period, biological.measurement?.id]);
 
   const measures = insight?.measurements || [];
   const findings = insight?.retained_findings || insight?.issues || [];
@@ -282,9 +303,12 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
   const trendMetrics = METRICS.filter((metric) => ["temperature_c", "humidity_pct", "battery_v", "weight_kg"].includes(metric.key));
   const trends = useMemo(() => trendMetrics.map((metric) => buildSummaryTrend(periodReadings, metric)), [periodReadings]);
   const expandedTrend = trends.find((trend) => trend.metric.key === expandedMetric);
+  const chartTrends = trends.filter((trend) => trend.series.length > 0);
   const assistantStatus = insight?.assistant_status;
   const assistantMessage = assistantStatus === "missing_api_key"
-    ? "Groq n'est pas configuré dans le backend. Les mesures restent disponibles et la synthèse locale est conservée."
+    ? "Synthèse IA indisponible · configurez GROQ_API_KEY côté backend."
+    : assistantStatus === "rate_limited"
+      ? "Groq limite temporairement les demandes. Les mesures restent disponibles ; la synthèse sera réessayée plus tard."
     : assistantStatus === "request_failed"
       ? "La demande vers Groq n'a pas abouti. Vérifiez la clé, le réseau et les journaux du backend, puis actualisez."
       : assistantStatus === "invalid_response"
@@ -303,11 +327,6 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
     try { await copyText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); }
   };
 
-  const reload = () => {
-    setUnavailable(false);
-    onRefresh?.();
-  };
-
   return <div className="smart-workspace-body">
     <section className="smart-summary-topbar">
       <div><span className="smart-kicker">SYNTHESE BIOLOGIQUE</span><h3>{insight?.hive?.name || twin.hive_name} <span>/</span> {insight?.period_summary?.label || "Dernières 24 h"}</h3></div>
@@ -315,12 +334,25 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
     </section>
     <section className="smart-summary-situation">
       <div><span className="smart-kicker">SITUATION DE LA LECTURE</span><h3>{insight?.global_severity || "NON DISPONIBLE"}</h3><p>Dernière lecture {dateLabel(current?.timestamp || stamp(latestReading))} · Fraîcheur {freshnessLabel(current?.freshness_seconds)} · {measures.filter((item) => item.value !== null && item.value !== undefined).length} mesure(s) disponible(s)</p></div>
-      <div className="smart-inline-actions"><button type="button" onClick={reload} disabled={loading}><RefreshCw size={16} className={loading ? "spin" : ""} />Actualiser</button><button type="button" onClick={handleCopy}><Copy size={16} />{copied ? "Copiée" : "Copier"}</button></div>
+      <div className="smart-inline-actions"><button type="button" onClick={handleCopy}><Copy size={16} />{copied ? "Copiée" : "Copier"}</button></div>
     </section>
-    <section className="smart-summary-facts"><span className="smart-kicker">ELEMENTS A RETENIR</span><div>{findings.length ? findings.slice(0, 3).map((finding, index) => <article key={`${finding.metric || finding.reason || index}`}><b>{finding.label || finding.metric || "Lecture retenue"}</b><span>{finding.message || finding.reason || finding.state || "Valeur disponible dans la dernière lecture."}</span></article>) : <article><b>Lecture structurée disponible</b><span>Aucun écart de règle non normal n'est retenu sur cette période.</span></article>}</div></section>
+    <section className="smart-summary-metrics" aria-label="Mesures principales">
+      {trends.map((trend) => {
+        const metric = trend.metric;
+        const issue = findings.find((finding) => issueMetric(finding) === metric.key);
+        const tone = severityTone(issue?.severity);
+        const delta = trend.last !== null && trend.first !== null ? Number(trend.last) - Number(trend.first) : null;
+        return <article key={metric.key} className={`smart-summary-metric ${tone}`}>
+          <div className="smart-summary-metric-heading"><span>{metric.label}</span><i>{metric.unit}</i></div>
+          <strong>{formatMetricValue(trend.last, metric)}</strong>
+          <small>{delta === null ? "Lecture unique" : `${delta >= 0 ? "+" : ""}${delta.toFixed(2)} ${metric.unit} sur la période`}</small>
+          <b>{readableFindingState(issue || {})}</b>
+        </article>;
+      })}
+    </section>
     <section className="smart-summary-trends">
-      <div><span className="smart-kicker">EVOLUTION MESUREE</span><h3>Repères déterministes sur la période</h3><p>Les courbes sont construites uniquement à partir de l'historique biologique enregistré.</p></div>
-      <div className="smart-summary-trend-grid">{trends.map((trend) => <article key={trend.metric.key} className={expandedMetric === trend.metric.key ? "is-expanded" : ""}><div><b>{trend.metric.label}</b><span>{formatMetricValue(trend.first, trend.metric)} → {formatMetricValue(trend.last, trend.metric)}</span><small>Min {formatMetricValue(trend.min, trend.metric)} · Max {formatMetricValue(trend.max, trend.metric)}</small></div><SummarySparkline trend={trend} /><button type="button" onClick={() => setExpandedMetric(expandedMetric === trend.metric.key ? null : trend.metric.key)}>{expandedMetric === trend.metric.key ? "Réduire" : "Voir l'évolution"}</button></article>)}</div>
+      <div><span className="smart-kicker">EVOLUTION MESUREE</span><h3>Repères déterministes sur la période</h3></div>
+      <div className="smart-summary-trend-grid">{chartTrends.map((trend) => <article key={trend.metric.key} className={expandedMetric === trend.metric.key ? "is-expanded" : ""}><div><b>{trend.metric.label}</b><span>{formatMetricValue(trend.first, trend.metric)} → {formatMetricValue(trend.last, trend.metric)}</span><small>Min {formatMetricValue(trend.min, trend.metric)} · Max {formatMetricValue(trend.max, trend.metric)}</small></div><SummarySparkline trend={trend} /><button type="button" onClick={() => setExpandedMetric(expandedMetric === trend.metric.key ? null : trend.metric.key)}>{expandedMetric === trend.metric.key ? "Réduire" : "Voir l'évolution"}</button></article>)}</div>
       {expandedTrend ? <SummaryTrendDetail trend={expandedTrend} /> : null}
       <div className="smart-door-summary"><div><span className="smart-kicker">PORTE · ETAT DISCRET</span><b>Historique des changements d'état</b></div><DoorStateTimeline observations={periodReadings} /></div>
     </section>
@@ -331,8 +363,6 @@ function SmartSummaryView({ biological, twin, onRefresh, refreshToken }) {
         <div className="smart-assisted-grid"><article><small>SITUATION ACTUELLE</small><p>{assistedSummary.situation_actuelle}</p></article><article><small>EVOLUTION RECENTE</small><p>{assistedSummary.evolution_recente}</p></article><article><small>POINTS A RETENIR</small><ul>{(assistedSummary.points_a_retenir || []).map((item) => <li key={item}>{item}</li>)}</ul></article><article><small>ELEMENTS NON DISPONIBLES / LIMITES</small><p>{assistedSummary.limites}</p></article></div>
       </section> : null}
     </section>
-    <section className="smart-summary-transparency"><b>Données utilisées</b><span>{measures.filter((item) => item.value !== null && item.value !== undefined).length} mesures · {insight?.period_summary?.number_of_readings || 0} lectures historiques · période {insight?.period_summary?.label || "Dernières 24 h"}</span>{findings.length ? <span>{findings.length} résultat(s) de règle retenu(s).</span> : <span>Aucun résultat de règle non normal retenu.</span>}</section>
-    <p className="smart-disclaimer">Synthèse assistée générée à partir des mesures et historiques fournis par I-BEE. Elle ne constitue pas un diagnostic apicole.</p>
   </div>;
 }
 
@@ -778,7 +808,6 @@ function ExportableSummaryView({ twin, biological, refreshToken }) {
     <section className="smart-report-assistant"><div><BrainCircuit size={19} /><div><span className="smart-kicker">SYNTHÈSE INTELLIGENTE</span><h3>{assisted ? "Lecture reformulée par Groq" : "Lecture factuelle locale"}</h3></div></div>{assisted ? <div className="smart-report-assistant-grid"><article><b>Situation actuelle</b><p>{assisted.situation_actuelle}</p></article><article><b>Évolution récente</b><p>{assisted.evolution_recente}</p></article><article><b>Points à retenir</b><ul>{(assisted.points_a_retenir || []).map((item) => <li key={item}>{item}</li>)}</ul></article><article><b>Limites</b><p>{assisted.limites}</p></article></div> : <p>{insight?.assistant_status === "missing_api_key" ? "Ajoutez une clé Groq valide dans l'environnement du backend puis redémarrez-le pour enrichir ce document." : "Les données restent lisibles sous forme factuelle ; la reformulation assistée sera ajoutée lorsque Groq répondra."}</p>}</section>
     <pre className="smart-report-preview">{report}</pre>
     <div className="smart-report-actions"><button type="button" onClick={copy}><Copy size={17} />{copied ? "Copiée" : "Copier"}</button><button type="button" className="primary" onClick={() => exportBiologicalPdf(twin, biological, insight)}><Download size={17} />Télécharger le PDF</button></div>
-    <p className="smart-disclaimer">Le PDF est une synthèse de consultation. Il ne remplace ni une inspection terrain ni l'expertise apicole.</p>
   </div>;
 }
 
@@ -805,7 +834,7 @@ export default function SmartToolWorkspace({ tool, twin, biological, onClose, on
   return createPortal(<div className={`smart-workspace-overlay${closing ? " is-closing" : ""}`} role="dialog" aria-modal="true" aria-label={TOOL_META[tool].title}>
     <div className="smart-workspace-backdrop" onClick={closeWorkspace} />
     <section className={`smart-workspace-shell${tool === "history" ? " smart-workspace-history-shell" : ""}`}>
-      <WorkspaceHeader tool={tool} twin={twin} onClose={closeWorkspace} onReturnToTools={closeWorkspace} onRefresh={refreshWorkspace} loading={biological.status === "loading"} />
+      <WorkspaceHeader tool={tool} twin={twin} onClose={closeWorkspace} onReturnToTools={closeWorkspace} />
       <ViewForTool tool={tool} twin={twin} biological={biological} onRefresh={refreshWorkspace} refreshToken={refreshVersion} onSelectHistory={onSelectHistory} />
       <footer className="smart-workspace-footer"><button type="button" onClick={closeWorkspace}><ArrowLeft size={16} />Retour aux outils</button><span>Mode lecture biologique · aucune action métier n'est exécutée.</span></footer>
     </section>

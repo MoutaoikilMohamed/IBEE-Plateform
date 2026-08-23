@@ -4,23 +4,24 @@ import { useHives }   from './useHives'
 import { getHiveLatest, getHiveEffectiveThresholds } from '../api/hives'
 import { measurementAlertStatus } from './useHiveThresholds'
 
+const FIFTEEN_SECONDS = 15 * 1000
 const FIFTEEN_MIN = 15 * 60 * 1000
 
 export function useDashboardStats() {
   const { data: hives = [], isLoading, isError } = useHives()
 
-  // ── Fetch latest measurement for every hive in parallel ───────────────────
+  // â”€â”€ Fetch latest measurement for every hive in parallel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const latestResults = useQueries({
     queries: hives.map(h => ({
       queryKey       : ['hive-latest', h.id],
       queryFn        : () => getHiveLatest(h.id),
-      staleTime      : FIFTEEN_MIN,
-      refetchInterval: FIFTEEN_MIN,
+      staleTime      : FIFTEEN_SECONDS,
+      refetchInterval: FIFTEEN_SECONDS,
       enabled        : !!h.id,
     })),
   })
 
-  // ── Fetch effective thresholds for every hive in parallel ─────────────────
+  // â”€â”€ Fetch effective thresholds for every hive in parallel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const thresholdResults = useQueries({
     queries: hives.map(h => ({
       queryKey : ['hive-thresholds', h.id],
@@ -30,7 +31,7 @@ export function useDashboardStats() {
     })),
   })
 
-  // ── Compute stats once all data is available ───────────────────────────────
+  // â”€â”€ Compute stats once all data is available â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const stats = useMemo(() => {
     const totalHives    = hives.length
     const openHivesList = []

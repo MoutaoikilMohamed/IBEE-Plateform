@@ -92,7 +92,7 @@ class Settings(BaseModel):
     # Optional assistive analysis.  The key is intentionally read only from the
     # runtime environment and must never be committed with the application.
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
-    groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
     kafka_brokers: list[str] = [
         b.strip()

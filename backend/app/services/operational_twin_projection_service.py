@@ -63,6 +63,7 @@ class OperationalTwinProjectionService:
         operational_profile_id: int,
         admissibility: OperationalSignalAdmissibilityEvaluation,
         decision: OperationalDecisionOutcome,
+        force_projection: bool = False,
     ) -> OperationalTwinProjectionOutcome:
         twin = await self._get_or_create_locked_twin(
             hive_id=hive_id,
@@ -73,7 +74,7 @@ class OperationalTwinProjectionService:
         revision_before = twin.revision
         projection_id = str(uuid4())
 
-        if not self._is_newer_than_twin(command, twin):
+        if not force_projection and not self._is_newer_than_twin(command, twin):
             return OperationalTwinProjectionOutcome(
                 status="skipped_stale",
                 twin_id=twin.id,

@@ -49,7 +49,7 @@ async def _get_hive_or_404(hive_id: int, session: AsyncSession) -> Hive:
     return hive
 
 
-# ── HIVE CRUD (superuser only for writes) ────────────────────────────────────
+# â”€â”€ HIVE CRUD (superuser only for writes) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @router.post("/hives", response_model=HiveOut, status_code=201)
 async def create_hive(
@@ -117,7 +117,7 @@ async def delete_hive(
     await session.commit()
 
 
-# ── THRESHOLD MANAGEMENT ─────────────────────────────────────────────────────
+# â”€â”€ THRESHOLD MANAGEMENT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @router.get("/hives/{hive_id}/thresholds", response_model=HiveThresholdOut)
 async def get_hive_thresholds(
@@ -203,7 +203,7 @@ async def reset_hive_thresholds(
         await session.commit()
 
 
-# ── MEASUREMENTS ──────────────────────────────────────────────────────────────
+# â”€â”€ MEASUREMENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @router.get("/hives/{hive_id}/latest", response_model=MeasurementOut)
 async def hive_latest(
@@ -218,7 +218,7 @@ async def hive_latest(
         select(Measurement, Device)
         .join(Device, Device.id == Measurement.device_id)
         .where(Device.hive_id == hive_id)
-        .order_by(Measurement.ts.desc())
+        .order_by(Measurement.ts.desc(), Measurement.id.desc())
         .limit(1)
     )
     row = result.first()
@@ -266,7 +266,7 @@ async def hive_history(
         q = q.where(Measurement.ts <= end)
 
     rows = (await session.execute(
-        q.order_by(Measurement.ts.desc()).limit(limit)
+        q.order_by(Measurement.ts.desc(), Measurement.id.desc()).limit(limit)
     )).scalars().all()
     return list(reversed(rows))
 
@@ -318,7 +318,7 @@ async def hive_stats(
     )
 
 
-# ── SSE LIVE STREAM ──────────────────────────────────────────────────────────
+# â”€â”€ SSE LIVE STREAM â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async def _sse_generator(hive_id: int) -> AsyncGenerator[str, None]:
     last_sent: Optional[dict] = None
@@ -358,7 +358,7 @@ async def hive_stream(
     )
 
 
-# ── DEVICE ROUTES (superuser only) ───────────────────────────────────────────
+# â”€â”€ DEVICE ROUTES (superuser only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @router.post("/devices", response_model=DeviceOut, status_code=201)
 async def create_or_attach_device(
@@ -434,7 +434,7 @@ async def device_history(
         q = q.where(Measurement.ts <= end)
 
     rows = (await session.execute(
-        q.order_by(Measurement.ts.desc()).limit(limit)
+        q.order_by(Measurement.ts.desc(), Measurement.id.desc()).limit(limit)
     )).scalars().all()
     return list(reversed(rows))
 
@@ -446,7 +446,7 @@ async def get_effective_thresholds(
     current : dict         = Depends(get_current_user),   # any authenticated user
 ):
     """
-    Returns the effective thresholds for a hive — custom row if it exists,
+    Returns the effective thresholds for a hive â€” custom row if it exists,
     global defaults otherwise. Used by frontend alert coloring and counts.
     """
     hive = await _get_hive_or_404(hive_id, session)

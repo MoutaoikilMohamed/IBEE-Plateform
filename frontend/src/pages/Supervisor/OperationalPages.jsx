@@ -1123,6 +1123,29 @@ function generateTwinStateReport({ twin, activeSignal, displayedSeverity, replay
   reportWindow.document.close();
 }
 
+function buildSimulationProjection({ payload, result }) {
+  const measurements = payload?.measurements || {};
+  const observedAt = payload?.event?.observedAt || new Date().toISOString();
+  return {
+    measurement: {
+      id: `simulation-${result?.simulationId || Date.now()}`,
+      ts: observedAt,
+      observed_at: observedAt,
+      received_at: observedAt,
+      temperature_c: measurements.temperatureCelsius ?? null,
+      humidity_pct: measurements.relativeHumidity ?? null,
+      weight_kg: measurements.weightKg ?? null,
+      battery_v: measurements.batteryVoltage ?? null,
+      sound_level: measurements.soundLevelDb ?? null,
+      door_open: measurements.doorOpen === true,
+      source: "SIMULATOR",
+      simulation: true,
+    },
+    result,
+    payload,
+    completedAt: new Date().toISOString(),
+  };
+}
 export function FleetTwinDrilldown({
   twin,
   onActionsReady,
@@ -1134,6 +1157,7 @@ export function FleetTwinDrilldown({
   const [biologicalMeasurement, setBiologicalMeasurement] = useState(null);
   const [biologicalHistory, setBiologicalHistory] = useState([]);
   const [biologicalInsight, setBiologicalInsight] = useState(null);
+  const [simulationProjection, setSimulationProjection] = useState(null);
 
   const [selectedSignal, setSelectedSignal] =
     useState("BIO_TEMPERATURE");
@@ -1185,12 +1209,12 @@ export function FleetTwinDrilldown({
     () => replayOpen ? buildReplayFrameMeta(replayFrames, replayIndex) : null,
     [replayFrames, replayIndex, replayOpen],
   );
-  const displayedBiologicalMeasurement = replayOpen
+  const displayedBiologicalMeasurement = simulationProjection?.measurement || (replayOpen
     ? replayFrame?.measurement || biologicalMeasurement
-    : biologicalMeasurement;
+    : biologicalMeasurement);
   const biologicalSignals = biologicalSceneSensors(
     displayedBiologicalMeasurement,
-    replayOpen ? null : biologicalInsight,
+    replayOpen || simulationProjection ? null : biologicalInsight,
   );
   const activeSignal = biologicalSignals.find((signal) => signal.signal_type === selectedSignal) || biologicalSignals[0];
   const sensorStates = Object.fromEntries(biologicalSignals.map((signal) => [signal.signal_type, {
@@ -1203,6 +1227,7 @@ export function FleetTwinDrilldown({
     setBiologicalMeasurement(null);
     setBiologicalHistory([]);
     setBiologicalInsight(null);
+    setSimulationProjection(null);
     setReplayOpen(false);
     setReplayPlaying(false);
     setReplayIndex(0);
@@ -1558,7 +1583,13 @@ export function FleetTwinDrilldown({
           ) : leftPanelView === "simulation" ? (
             <HiveSimulationWorkspace
               twin={twin}
-
+              onSimulationComplete={({ payload, result }) => {
+                if (payload?.simulationType !== "BIOLOGICAL") return;
+                setSimulationProjection(buildSimulationProjection({ payload, result }));
+                setReplayOpen(false);
+                setReplayPlaying(false);
+                setLeftPanelView("tools");
+              }}
               onBack={() => {
                 setLeftPanelView("tools");
               }}
@@ -1607,7 +1638,7 @@ export function FleetTwinDrilldown({
   )}
 </aside>
 
-    <section className="fleet-twin-unity-scene">
+    <section className="fleet-twin-unity-scene">      {simulationProjection ? <div className="fleet-twin-simulation-banner" role="status"><div><span><Flask size={14} /> MODE SIMULATION</span><b>Payload projeté dans la ruche</b><small>{date(simulationProjection.measurement.ts)} · les données de production restent inchangées</small></div><button type="button" onClick={() => setSimulationProjection(null)}><X size={15} /> Quitter</button></div> : null}
       <UnityOperationalTwinScene
         selectedSensor={activeSignal?.signal_type}
         health={String(displayedSeverity || "NORMAL").toLowerCase()}
@@ -1668,7 +1699,7 @@ export function FleetTwinDrilldown({
         />
       ) : (
         <>
-          <BiologicalObservationPanel hiveId={twin.hive_id} compact />
+          <BiologicalObservationPanel hiveId={twin.hive_id} compact measurementOverride={simulationProjection?.measurement} sourceOverride="Mode simulation" />
           <p className="fleet-twin-biological-note">Les repères colorés de la scène suivent les mesures biologiques de la dernière observation.</p>
         </>
       )}
