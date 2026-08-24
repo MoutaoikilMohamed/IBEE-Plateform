@@ -45,6 +45,7 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_events_consumed_total[$__range]))) or vector(0)",
           "instant": true
         }
@@ -89,6 +90,7 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "100 * (sum(increase(ibee_contract_validation_total{result=\"valid\"}[$__range])) or vector(0)) / clamp_min((sum(increase(ibee_contract_validation_total[$__range])) or vector(0)), 1)",
           "instant": true
         }
@@ -149,6 +151,7 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_trust_check_total{result=~\"duplicate_source|duplicate_business\"}[$__range]))) or vector(0)",
           "instant": true
         }
@@ -193,6 +196,7 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "100 * (sum(increase(ibee_shadow_projection_total{result=\"success\"}[$__range])) or vector(0)) / clamp_min((sum(increase(ibee_shadow_projection_total[$__range])) or vector(0)), 1)",
           "instant": true
         }
@@ -264,12 +268,14 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_contract_validation_total{result=\"valid\"}[$__range]))) or vector(0)",
           "legendFormat": "Conforme",
           "instant": true
         },
         {
           "refId": "B",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_contract_validation_total{result=\"invalid\"}[$__range]))) or vector(0)",
           "legendFormat": "Non conforme",
           "instant": true
@@ -336,24 +342,28 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_trust_check_total{result=\"new\"}[$__range]))) or vector(0)",
           "legendFormat": "Nouveaux",
           "instant": true
         },
         {
           "refId": "B",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_trust_check_total{result=\"duplicate_source\"}[$__range]))) or vector(0)",
           "legendFormat": "Doublons source",
           "instant": true
         },
         {
           "refId": "C",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_trust_check_total{result=\"duplicate_business\"}[$__range]))) or vector(0)",
           "legendFormat": "Doublons metier",
           "instant": true
         },
         {
           "refId": "D",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_trust_check_total{result=\"conflict\"}[$__range]))) or vector(0)",
           "legendFormat": "Conflits",
           "instant": true
@@ -435,24 +445,28 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_decisions_total{state=\"NORMAL\"}[$__range]))) or vector(0)",
           "legendFormat": "NORMAL",
           "instant": true
         },
         {
           "refId": "B",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_decisions_total{state=\"WARNING\"}[$__range]))) or vector(0)",
           "legendFormat": "A SURVEILLER",
           "instant": true
         },
         {
           "refId": "C",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_decisions_total{state=\"CRITICAL\"}[$__range]))) or vector(0)",
           "legendFormat": "CRITIQUE",
           "instant": true
         },
         {
           "refId": "D",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_decisions_total{state=\"DEGRADED\"}[$__range]))) or vector(0)",
           "legendFormat": "DEGRADE",
           "instant": true
@@ -568,12 +582,14 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_event_freshness_total{status=\"fresh\"}[$__range]))) or vector(0)",
           "legendFormat": "Frais",
           "instant": true
         },
         {
           "refId": "B",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_event_freshness_total{status=\"stale\"}[$__range]))) or vector(0)",
           "legendFormat": "Anciens",
           "instant": true
@@ -640,12 +656,14 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_event_order_total{status=\"in_order\"}[$__range]))) or vector(0)",
           "legendFormat": "Dans l'ordre",
           "instant": true
         },
         {
           "refId": "B",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_event_order_total{status=\"out_of_order\"}[$__range]))) or vector(0)",
           "legendFormat": "Desordonnes",
           "instant": true
@@ -712,12 +730,14 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_future_timestamp_total{status=\"within_tolerance\"}[$__range]))) or vector(0)",
           "legendFormat": "Coherents",
           "instant": true
         },
         {
           "refId": "B",
+          "editorMode": "code",
           "expr": "round(sum(increase(ibee_future_timestamp_total{status=\"future\"}[$__range]))) or vector(0)",
           "legendFormat": "Futurs",
           "instant": true
@@ -796,6 +816,7 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_pipeline_processing_duration_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95",
           "instant": true
@@ -843,6 +864,7 @@
       "targets": [
         {
           "refId": "A",
+          "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(ibee_shadow_projection_duration_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95",
           "instant": true
