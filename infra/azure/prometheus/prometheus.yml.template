@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: ibee-backend
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - __BACKEND_METRICS_TARGET__

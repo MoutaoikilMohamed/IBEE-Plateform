@@ -57,7 +57,7 @@ async def reclassify_latest_biological_measurements(
             select(Measurement)
             .join(Device, Device.id == Measurement.device_id)
             .where(Device.hive_id == hive_id)
-            .order_by(Measurement.ts.desc(), Measurement.id.desc())
+            .order_by(Measurement.id.desc())
             .limit(1)
         )).scalars().first()
         if measurement is None:

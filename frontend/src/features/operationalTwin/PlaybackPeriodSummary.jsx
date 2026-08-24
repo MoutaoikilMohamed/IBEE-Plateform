@@ -100,9 +100,6 @@ export default function PlaybackPeriodSummary({ summary, transitions = [] }) {
         </div>
       ) : null}
 
-      <p className="advanced-playback-summary-note">
-        Les durées sont calculées de manière déterministe entre observations successives persistées. La dernière observation ne crée pas de durée artificielle au-delà de la période connue.
-      </p>
     </section>
   );
 }

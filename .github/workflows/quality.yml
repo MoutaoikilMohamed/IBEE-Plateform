@@ -122,10 +122,34 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build and push Prometheus
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/azure/prometheus/Dockerfile
+          push: true
+          tags: |
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-prometheus:sha-${{ github.sha }}
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-prometheus:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Grafana
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/azure/grafana/Dockerfile
+          push: true
+          tags: |
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-grafana:sha-${{ github.sha }}
+            ${{ vars.ACR_LOGIN_SERVER }}/ibee-grafana:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   build-and-push-dockerhub:
-    name: Build and publish Docker Hub images
+    name: Build and publish Docker Hub images (temporarily disabled)
     needs: test-and-build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

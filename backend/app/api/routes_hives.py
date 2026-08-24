@@ -218,7 +218,7 @@ async def hive_latest(
         select(Measurement, Device)
         .join(Device, Device.id == Measurement.device_id)
         .where(Device.hive_id == hive_id)
-        .order_by(Measurement.ts.desc(), Measurement.id.desc())
+        .order_by(Measurement.id.desc())
         .limit(1)
     )
     row = result.first()
@@ -266,7 +266,7 @@ async def hive_history(
         q = q.where(Measurement.ts <= end)
 
     rows = (await session.execute(
-        q.order_by(Measurement.ts.desc(), Measurement.id.desc()).limit(limit)
+        q.order_by(Measurement.id.desc()).limit(limit)
     )).scalars().all()
     return list(reversed(rows))
 
@@ -434,7 +434,7 @@ async def device_history(
         q = q.where(Measurement.ts <= end)
 
     rows = (await session.execute(
-        q.order_by(Measurement.ts.desc(), Measurement.id.desc()).limit(limit)
+        q.order_by(Measurement.id.desc()).limit(limit)
     )).scalars().all()
     return list(reversed(rows))
 
@@ -446,7 +446,7 @@ async def get_effective_thresholds(
     current : dict         = Depends(get_current_user),   # any authenticated user
 ):
     """
-    Returns the effective thresholds for a hive â€” custom row if it exists,
+    Returns the effective thresholds for a hive — custom row if it exists,
     global defaults otherwise. Used by frontend alert coloring and counts.
     """
     hive = await _get_hive_or_404(hive_id, session)

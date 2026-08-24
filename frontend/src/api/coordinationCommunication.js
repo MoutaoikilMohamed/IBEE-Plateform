@@ -1,4 +1,5 @@
 import http from "./client";
+import { apiBaseUrl } from "./runtimeConfig";
 
 const unwrap = (request) => request.then((response) => response.data);
 
@@ -9,8 +10,7 @@ export const getCoordinationNotifications = (unreadOnly = false) => unwrap(http.
 export const markCoordinationNotificationsRead = (notificationIds = []) => unwrap(http.post("/api/coordination/notifications/read", { notification_ids: notificationIds }));
 
 export function getCoordinationConversationWsUrl(reference) {
-  const rawBase = import.meta.env.VITE_API_URL || "http://localhost:8000";
-  const wsBase = rawBase.replace(/^http/, "ws").replace(/\/$/, "");
+  const wsBase = apiBaseUrl.replace(/^http/, "ws").replace(/\/$/, "");
   const token = localStorage.getItem("access_token");
   return `${wsBase}/api/coordination/ws/coordination/conversations/${encodeURIComponent(reference)}?token=${encodeURIComponent(token || "")}`;
 }

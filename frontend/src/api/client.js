@@ -1,8 +1,9 @@
 // api/client.js
 import axios from 'axios';
+import { apiBaseUrl } from './runtimeConfig';
 
 const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: apiBaseUrl,
   timeout: 30000,
 });
 

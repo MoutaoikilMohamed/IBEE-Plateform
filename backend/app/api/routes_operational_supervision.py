@@ -18,6 +18,7 @@ from app.domain.operational_decision import OperationalDecisionPolicy
 from app.domain.operational_observation_command import OperationalObservationCommand, OperationalSignal, RadioContext
 from app.models.models import (
     Apiculteur,
+    Device,
     Hive,
     OperationalDecisionTrace,
     OperationalProfile,
@@ -26,6 +27,7 @@ from app.models.models import (
     OperationalTwinEvent,
     OperationalTwinSignal,
     ProcessedOperationalEvent,
+    Measurement,
     User,
 )
 from app.services.operational_decision_policy import OperationalDecisionPolicyService
@@ -445,6 +447,13 @@ async def _twin_payload(
         .order_by(OperationalTwinEvent.projected_at.desc())
         .limit(event_limit)
     )).scalars().all()
+    latest_measurement = (await session.execute(
+        select(Measurement)
+        .join(Device, Device.id == Measurement.device_id)
+        .where(Device.hive_id == twin.hive_id)
+        .order_by(Measurement.id.desc())
+        .limit(1)
+    )).scalars().first()
     return {
         "id": twin.id,
         "hive_id": twin.hive_id,
@@ -458,6 +467,8 @@ async def _twin_payload(
         "last_boot_id": twin.last_boot_id,
         "last_sequence_number": twin.last_sequence_number,
         "last_observed_at": twin.last_observed_at,
+        "last_biological_observation_id": latest_measurement.id if latest_measurement else None,
+        "last_biological_observed_at": latest_measurement.ts if latest_measurement else None,
         "last_projected_at": twin.last_projected_at,
         "revision": twin.revision,
         "signals": [_signal_payload(signal) for signal in signals],

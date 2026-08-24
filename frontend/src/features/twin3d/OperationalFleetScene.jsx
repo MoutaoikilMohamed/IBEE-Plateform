@@ -1,7 +1,8 @@
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Html, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, useRef } from "react";
+import { Zap } from "lucide-react";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
 const FLOOR_Y = -0.78;
@@ -25,6 +26,13 @@ function stateLabel(severity) {
   if (value === "CRITICAL") return "Critique";
   if (value === "WARNING" || value === "DEGRADED") return "À suivre";
   return "Normal";
+}
+
+function severityClass(severity) {
+  const value = String(severity || "NORMAL").toUpperCase();
+  if (value === "CRITICAL") return "critical";
+  if (value === "WARNING" || value === "DEGRADED") return "warning";
+  return "normal";
 }
 
 function formatClock(value) {
@@ -102,8 +110,9 @@ function ApiaryGround({ total }) {
   );
 }
 
-function FleetHive({ twin, index, total, onSelect, recentChange }) {
+function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNew, onAcknowledgeObservation }) {
   const [hovered, setHovered] = useState(false);
+  const [observationAcknowledged, setObservationAcknowledged] = useState(false);
   const { scene } = useGLTF(MODEL_URL);
 
   const model = useMemo(() => {
@@ -133,12 +142,22 @@ function FleetHive({ twin, index, total, onSelect, recentChange }) {
   const color = stateColor(twin.global_severity);
   const previousState = recentChange?.previous_value;
   const nextState = recentChange?.new_value || twin.global_severity;
+  const showObservationBadge = observationIsNew && !observationAcknowledged;
+  const currentState = stateLabel(twin.global_severity);
+
+  useEffect(() => {
+    setObservationAcknowledged(false);
+  }, [twin.last_biological_observation_id]);
 
   return (
     <group
       position={fleetPosition(index, total)}
       onClick={(event) => {
         event.stopPropagation();
+        if (showObservationBadge) {
+          setObservationAcknowledged(true);
+          onAcknowledgeObservation?.(twin.hive_id);
+        }
         onSelect(twin.hive_id);
       }}
       onPointerOver={(event) => {
@@ -163,17 +182,20 @@ function FleetHive({ twin, index, total, onSelect, recentChange }) {
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.2} />
       </mesh>
 
-      {!hovered && recentChange ? (
+      {!hovered && showObservationBadge ? (
         <Html
-          position={[0, 1.55, 0]}
+          position={[0, 1.58, 0]}
           center
           distanceFactor={8.5}
           zIndexRange={[40, 0]}
           style={{ pointerEvents: "none" }}
         >
-          <div className="fleet-hive-change-badge">
-            <span />
-            État changé
+          <div className={`fleet-hive-change-badge ${severityClass(twin.global_severity)}`}>
+            <span className="fleet-hive-observation-energy"><Zap size={11} /></span>
+            <span className="fleet-hive-badge-copy">
+              <b>Observation reçue</b>
+              <small>{recentChange ? `${stateLabel(nextState)} · ${formatClock(recentChange.projected_at || recentChange.observed_at)}` : `État courant : ${currentState}`}</small>
+            </span>
           </div>
         </Html>
       ) : null}
@@ -192,8 +214,8 @@ function FleetHive({ twin, index, total, onSelect, recentChange }) {
                 <small>FICHE DE LA RUCHE</small>
                 <strong>{twin.hive_name}</strong>
               </div>
-              <span className={String(twin.global_severity || "NORMAL").toLowerCase()}>
-                {stateLabel(twin.global_severity)}
+              <span className={`fleet-hive-current-state ${String(twin.global_severity || "NORMAL").toLowerCase()}`}>
+                <i /> {stateLabel(twin.global_severity)}
               </span>
             </header>
 
@@ -223,12 +245,12 @@ function FleetHive({ twin, index, total, onSelect, recentChange }) {
               </section>
             ) : (
               <section className="fleet-hive-hover-stable">
-                <span />
-                Aucun changement récent
+                <span className="fleet-hive-observation-energy"><Zap size={11} /></span>
+                {twin.last_biological_observation_id ? `Dernière observation · état ${currentState}` : "Aucun changement récent"}
               </section>
             )}
 
-            <footer>Cliquer pour ouvrir le Twin détaillé</footer>
+            <footer>Cliquer pour ouvrir le détail de la ruche</footer>
           </article>
         </Html>
       ) : null}
@@ -242,8 +264,44 @@ export default function OperationalFleetScene({
   recentChangeByHive = {},
   className = "",
 }) {
+  const [unreadObservationIds, setUnreadObservationIds] = useState({});
   const rows = Math.max(1, Math.ceil(twins.length / 3));
   const targetY = rows > 1 ? 0 : 0.1;
+
+  useEffect(() => {
+    const newUnreadIds = {};
+
+    twins.forEach((twin) => {
+      const observationId = twin.last_biological_observation_id;
+      if (observationId == null) return;
+
+      const storageKey = `ibee.fleet.observation.${twin.hive_id}`;
+      const acknowledgedId = window.sessionStorage.getItem(storageKey);
+
+      if (acknowledgedId === null) {
+        window.sessionStorage.setItem(storageKey, String(observationId));
+      } else if (acknowledgedId !== String(observationId)) {
+        newUnreadIds[twin.hive_id] = observationId;
+      }
+    });
+
+    if (Object.keys(newUnreadIds).length) {
+      setUnreadObservationIds((current) => ({ ...current, ...newUnreadIds }));
+    }
+  }, [twins]);
+
+  const acknowledgeObservation = (hiveId) => {
+    setUnreadObservationIds((current) => {
+      if (!(hiveId in current)) return current;
+      window.sessionStorage.setItem(
+        `ibee.fleet.observation.${hiveId}`,
+        String(current[hiveId]),
+      );
+      const next = { ...current };
+      delete next[hiveId];
+      return next;
+    });
+  };
 
   return (
     <div
@@ -296,6 +354,8 @@ export default function OperationalFleetScene({
               total={twins.length}
               onSelect={onSelect}
               recentChange={recentChangeByHive[String(twin.hive_id)] || null}
+              observationIsNew={Boolean(unreadObservationIds[twin.hive_id])}
+              onAcknowledgeObservation={acknowledgeObservation}
             />
           ))}
         </Suspense>

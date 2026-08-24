@@ -90,7 +90,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
     void refreshBiologicalContext();
     const timer = window.setInterval(() => {
       void refreshBiologicalContext();
-    }, 15000);
+    }, 2000);
     return () => window.clearInterval(timer);
   }, [refreshBiologicalContext]);
 

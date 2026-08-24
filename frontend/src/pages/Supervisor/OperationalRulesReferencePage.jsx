@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BookOpenCheck, CheckCircle2, CircleAlert, GitBranch, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, GitBranch, ShieldCheck } from "lucide-react";
 import "./operationalRulesReference.css";
 
 const tables = [
@@ -100,7 +100,6 @@ export default function OperationalRulesReferencePage() {
 
       <div className="orr-content">
         <DecisionTable table={selected} />
-        <section className="orr-method-note"><CircleAlert size={17} /><p>Si un signal requis n’est pas admissible, la table produit l’état « inconnu » prévu par la politique. Aucun seuil ni règle n’est modifiable depuis ce référentiel.</p></section>
       </div>
     </section>
 
@@ -110,7 +109,6 @@ export default function OperationalRulesReferencePage() {
         <thead><tr><th>Condition sur les états locaux</th><th>Décision finale</th><th>Justification retenue</th></tr></thead>
         <tbody>{finalRows.map((row) => <tr key={row[1]}><td>{row[0]}</td><td><Severity value={row[1]} /></td><td>{row[2]}</td></tr>)}</tbody>
       </table></div>
-      <footer><ShieldCheck size={15} /><span>Référentiel documentaire : il décrit la politique active sans donner accès à son édition.</span></footer>
     </section>
   </>;
 }

@@ -181,7 +181,7 @@ function TwinCard({ twin, beekeeperName, onOpen }) {
       type="button"
       className={`projected-twin-card is-${status.key}`}
       onClick={() => onOpen(twin.hive_id)}
-      aria-label={`Ouvrir le Twin ${twin.hive_name}`}
+      aria-label={`Ouvrir la fiche de ${twin.hive_name}`}
     >
       <span className="projected-twin-card-accent" aria-hidden="true" />
 
@@ -216,7 +216,7 @@ function TwinCard({ twin, beekeeperName, onOpen }) {
           Révision <b>{twin.revision ?? "—"}</b>
         </span>
         <span className="projected-twin-open-action">
-          Ouvrir le Twin
+          Voir la fiche
           <ChevronRight size={16} />
         </span>
       </footer>
@@ -380,7 +380,7 @@ export default function ProjectedTwinsExplorer({
             <span className="projected-twins-kicker">INVENTAIRE OPÉRATIONNEL</span>
             <h2>Ruches projetées</h2>
             <p>
-              Comparez les états, repérez les écarts et ouvrez le Twin détaillé.
+              Comparez les états, repérez les écarts et ouvrez la fiche détaillée de chaque ruche.
             </p>
           </div>
         </div>

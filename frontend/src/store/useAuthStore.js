@@ -1,6 +1,7 @@
 // src/store/useAuthStore.js
 import { create }      from 'zustand';
 import { queryClient } from '../queryClient';
+import useScopeStore   from './useScopeStore';
 
 const decodeToken = (token) => {
   try { return JSON.parse(atob(token.split('.')[1])); }
@@ -57,7 +58,7 @@ const useAuthStore = create((set) => ({
   logout: () => {
     localStorage.removeItem('access_token');
     queryClient.clear();
-    import('./useScopeStore').then(m => m.default.getState().clearScope());
+    useScopeStore.getState().clearScope();
     set({ token: null, role: null, email: null, userId: null, apiculteurId: null, user: null });
   },
 }));

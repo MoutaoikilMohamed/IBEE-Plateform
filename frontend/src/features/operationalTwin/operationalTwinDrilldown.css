@@ -1645,12 +1645,12 @@ small {
    ========================================================= */
 
 .fleet-fullscreen.drilldown > header {
-  min-height: 56px !important;
-  max-height: 56px;
+  min-height: 48px !important;
+  max-height: 48px;
   box-sizing: border-box;
   align-items: center;
   gap: 14px;
-  padding: 7px 16px !important;
+  padding: 5px 16px !important;
 }
 
 .fleet-fullscreen.drilldown > header > .fleet-drilldown-title {
@@ -1687,13 +1687,13 @@ small {
 .fleet-fullscreen.drilldown .fleet-fullscreen-actions.is-drilldown-minimal .fleet-header-action {
   flex: 0 0 auto;
   min-width: 152px;
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 32px;
+  padding: 0 12px;
 }
 
 .fleet-fullscreen.drilldown > .fleet-twin-drilldown {
   min-height: 0 !important;
-  padding: 12px 14px 14px;
+  padding: 8px 14px 14px;
   gap: 14px;
 }
 

@@ -65,7 +65,16 @@ class User(SQLModel, table=True):
     id              : Optional[int]  = Field(default=None, primary_key=True)
     email           : str            = Field(unique=True, index=True)
     hashed_password : str
-    role            : UserRole       = Field(default=UserRole.USER)
+    role            : UserRole       = Field(
+        default=UserRole.USER,
+        sa_column=Column(
+            SAEnum(
+                UserRole,
+                values_callable=lambda enum_type: [member.value for member in enum_type],
+            ),
+            nullable=False,
+        ),
+    )
     full_name : Optional[str] = Field(default=None)
     phone     : Optional[str] = Field(default=None)
     location  : Optional[str] = Field(default=None)

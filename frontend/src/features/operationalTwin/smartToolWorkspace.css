@@ -156,12 +156,24 @@
 .smart-trend-grid-line { stroke: #e1ede6; stroke-width: 1; }
 .smart-trend-detail .smart-trend-line { stroke-width: 3; }
 .smart-trend-detail svg text { fill: #718297; font-family: inherit; font-size: 11px; }
+.smart-trend-detail-point { fill: #fff; stroke: #168854; stroke-width: 2.5; transition: r .16s ease, fill .16s ease; }
+.smart-trend-detail-point.active { fill: #168854; stroke: #fff; stroke-width: 2; }
+.smart-trend-hit-area { fill: transparent; cursor: crosshair; outline: none; }
+.smart-trend-hit-area:focus + .smart-trend-detail-point { fill: #168854; stroke: #fff; stroke-width: 2; }
+.smart-trend-tooltip rect { fill: #173a56; filter: drop-shadow(0 4px 8px rgba(23, 58, 86, .18)); }
+.smart-trend-tooltip text { fill: #fff !important; font-size: 10px !important; font-weight: 700; }
+.smart-trend-axis { display: flex; justify-content: space-between; gap: 12px; margin: 2px 42px 0; color: #718297; font-size: 11px; }
+.smart-trend-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; }
+.smart-trend-stat-grid span { display: grid; gap: 5px; min-height: 48px; padding: 10px 12px; border: 1px solid #d9e9df; border-radius: 8px; background: #f2faf5; color: #173a56; font-size: 13px; font-weight: 800; }
+.smart-trend-stat-grid small { color: #718297; font-size: 10px; font-weight: 800; letter-spacing: .7px; }
 .smart-trend-detail dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
 .smart-trend-detail dl div { padding: 9px 10px; border-radius: 6px; background: #f1f8f4; }
 .smart-trend-detail dt { color: #75869a; font-size: 10px; font-weight: 800; text-transform: uppercase; }
 .smart-trend-detail dd { margin: 4px 0 0; color: #173a56; font-size: 13px; font-weight: 800; }
 .smart-trend-detail-empty { margin: 12px 0 0; color: #718297; font-size: 13px; }
 .smart-door-summary { display: grid; grid-template-columns: minmax(170px, .7fr) minmax(0, 1.3fr); gap: 16px; align-items: center; margin-top: 14px; padding: 14px; border: 1px solid #dce8e2; border-radius: 7px; background: #fbfdfc; }
+.smart-door-summary > div:first-child { display: grid; gap: 6px; align-content: center; }
+.smart-door-summary > div:first-child b { color: #234661; font-size: 14px; line-height: 1.35; }
 .smart-door-summary p { margin: 4px 0 0; color: #738399; font-size: 12px; line-height: 1.45; }
 .smart-door-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 8px; }
 .smart-door-timeline > div { position: relative; min-width: 0; padding: 9px; border: 1px solid #dbe7df; border-radius: 6px; background: #fff; }
@@ -267,7 +279,7 @@
   .smart-workspace-overlay { padding: 12px; }.smart-workspace-shell { max-height: calc(100vh - 24px); }.smart-workspace-header, .smart-workspace-footer { padding: 16px; }.smart-workspace-title p, .smart-workspace-footer span { display: none; }.smart-workspace-actions button:first-child { padding: 0 10px; font-size: 0; }.smart-workspace-actions button:first-child svg { width: 18px; height: 18px; }.smart-workspace-actions .smart-workspace-return { font-size: 0; padding: 0 10px; }.smart-workspace-actions .smart-workspace-return svg { width: 18px; height: 18px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-insight-metric-grid { grid-template-columns: repeat(2, 1fr); }.smart-summary-hero, .smart-history-header, .smart-comparison-head, .smart-narrative-card, .smart-explain-conclusion, .smart-explain-controls, .smart-chart-headline, .smart-summary-topbar, .smart-summary-situation, .smart-summary-transparency { align-items: flex-start; flex-direction: column; }.smart-comparison-selectors { width: 100%; }.smart-comparison-selectors label { flex: 1; }.smart-comparison-selectors select { width: 100%; max-width: none; }.smart-assistant-content, .smart-assisted-grid, .smart-summary-trend-grid { grid-template-columns: 1fr; }.smart-summary-trend-grid article { grid-template-columns: minmax(0, 1fr) 150px; }.smart-door-summary { grid-template-columns: 1fr; }.smart-technical-details > div { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 520px) { .smart-workspace-body { padding: 16px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-chart-markers, .smart-insight-metric-grid, .smart-trend-detail dl { grid-template-columns: 1fr; }.smart-workspace-title h2 { font-size: 17px; }.smart-summary-hero h3 { font-size: 19px; }.smart-summary-actions { align-items: flex-start; flex-direction: column; }.smart-explain-chart, .smart-reason-section, .smart-assistant-section, .smart-explain-timeline { padding: 15px; }.smart-summary-trend-grid article { grid-template-columns: 1fr; }.smart-trend-detail { padding: 14px; }.smart-trend-detail > header { align-items: flex-start; flex-direction: column; }.smart-trend-detail-chart { height: 164px; }.smart-door-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .smart-workspace-body { padding: 16px; }.smart-metric-grid, .smart-context-row, .smart-comparison-grid, .smart-fact-grid, .smart-chart-markers, .smart-insight-metric-grid, .smart-trend-detail dl, .smart-trend-stat-grid { grid-template-columns: 1fr; }.smart-workspace-title h2 { font-size: 17px; }.smart-summary-hero h3 { font-size: 19px; }.smart-summary-actions { align-items: flex-start; flex-direction: column; }.smart-explain-chart, .smart-reason-section, .smart-assistant-section, .smart-explain-timeline { padding: 15px; }.smart-summary-trend-grid article { grid-template-columns: 1fr; }.smart-trend-detail { padding: 14px; }.smart-trend-detail > header { align-items: flex-start; flex-direction: column; }.smart-trend-detail-chart { height: 164px; }.smart-door-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Biological history is a read-only exploration surface. */
 .smart-workspace-history-shell {

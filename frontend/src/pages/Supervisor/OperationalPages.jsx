@@ -328,11 +328,7 @@ export function OperationalDashboardPage({ data, openTwin, openEvent, go, open3D
       <PageHeader
         eyebrow="SUPERVISION OPÉRATIONNELLE"
         title="Tableau de bord"
-        subtitle="Pilotez les états projetés, les priorités de terrain et les décisions récemment appliquées."
         actions={<>
-          <button type="button" className="btn secondary" onClick={() => data.refresh?.()}>
-            <RotateCcw size={16} /> Actualiser
-          </button>
           <button type="button" className="btn primary" onClick={() => open3DSupervision?.()}>
             <Cube size={16} /> Ouvrir la supervision 3D
           </button>
@@ -1699,7 +1695,14 @@ export function FleetTwinDrilldown({
         />
       ) : (
         <>
-          <BiologicalObservationPanel hiveId={twin.hive_id} compact measurementOverride={simulationProjection?.measurement} sourceOverride="Mode simulation" />
+          <BiologicalObservationPanel
+            hiveId={twin.hive_id}
+            compact
+            measurementOverride={simulationProjection?.measurement || displayedBiologicalMeasurement}
+            sourceOverride={simulationProjection
+              ? "Mode simulation"
+              : `Dernière observation · #${displayedBiologicalMeasurement?.id || "—"}`}
+          />
           <p className="fleet-twin-biological-note">Les repères colorés de la scène suivent les mesures biologiques de la dernière observation.</p>
         </>
       )}
@@ -2380,10 +2383,16 @@ export function OperationalNotificationsPage({ data, go, openEvent }) {
   return <><PageHeader eyebrow="SUPERVISION OPERATIONNELLE" title="Notifications" subtitle="Alertes et décisions récentes nécessitant une lecture ou une action du superviseur." actions={<button type="button" className="btn secondary" onClick={() => setReadIds(new Set(notifications.map((item) => item.id)))} disabled={!unreadCount}><ShieldCheck/> Tout marquer lu</button>}/>
     <div className="operational-notifications">
       <section className="panel operational-notification-list">
-        <div className="notification-toolbar"><div>{[["ALL", "Toutes"], ["INCIDENT", "Incidents"], ["EVENEMENT", "Événements"], ["DECISION", "Décisions"]].map(([value, label]) => <button type="button" key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div><button type="button" className="mark-read" onClick={() => setReadIds(new Set(notifications.map((item) => item.id)))} disabled={!unreadCount}>Marquer comme lues</button></div>
-        <div className="notification-feed">{visible.map((item) => <button type="button" key={item.id} className={`operational-notification ${readIds.has(item.id) ? "" : "unread"}`} onClick={() => openNotification(item)}><span className={`operational-notification-icon ${tone(item.severity)}`}><Bell size={16}/></span><span className="operational-notification-copy"><strong>{item.title}</strong><span>{item.description}</span></span><time>{date(item.timestamp)}</time><CaretRight/></button>)}{!visible.length && <EmptyOperationalState title="Aucune notification" text="Aucune alerte ne correspond au filtre sélectionné."/>}</div>
+        <div className="notification-toolbar">
+          <div className="notification-filters">{[["ALL", "Toutes"], ["INCIDENT", "Incidents"], ["EVENEMENT", "Événements"], ["DECISION", "Décisions"]].map(([value, label]) => <button type="button" key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
+          <div className="notification-toolbar-actions">
+            <span className="notification-count"><b>{unreadCount}</b> à lire</span>
+            <span className="notification-count critical"><b>{criticalCount}</b> critiques</span>
+            <button type="button" className="mark-read" onClick={() => setReadIds(new Set(notifications.map((item) => item.id)))} disabled={!unreadCount}>Marquer comme lues</button>
+          </div>
+        </div>
+        <div className="notification-feed">{visible.map((item) => <button type="button" key={item.id} className={`operational-notification ${readIds.has(item.id) ? "" : "unread"} ${tone(item.severity)}`} onClick={() => openNotification(item)}><span className={`operational-notification-icon ${tone(item.severity)}`}><Bell size={16}/></span><span className="operational-notification-copy"><span className="operational-notification-kind">{item.kind}</span><strong>{item.title}</strong><span>{item.description}</span></span><time>{date(item.timestamp)}</time><CaretRight/></button>)}{!visible.length && <EmptyOperationalState title="Aucune notification" text="Aucune alerte ne correspond au filtre sélectionné."/>}</div>
       </section>
-      <aside className="panel notification-summary"><div><span className="section-kicker">SITUATION COURANTE</span><h2>Boîte de supervision</h2><p>Les entrées proviennent des incidents ouverts, des événements opérationnels et des décisions évaluées.</p></div><dl><div><dt>À lire</dt><dd>{unreadCount}</dd></div><div><dt>Critiques</dt><dd>{criticalCount}</dd></div><div><dt>Incidents</dt><dd>{(data.incidents || []).length}</dd></div><div><dt>Décisions</dt><dd>{(data.decisions || []).length}</dd></div></dl><button type="button" className="btn secondary full" onClick={() => go?.("incidents")}><WarningCircle/> Ouvrir les incidents</button></aside>
     </div>
   </>;
 }
@@ -2968,7 +2977,7 @@ export function OperationalTwinsPage({ data, go, open3DSupervision, initialPrese
           <span className="section-kicker">{focusedTwin ? "OPERATIONAL TWIN" : "SUPERVISION DU RUCHER"}</span>
           <h2>{focusedTwin ? focusedTwin.hive_name : beekeeper === "all" ? "Tous les ruchers" : beekeeper}</h2>
           {!focusedTwin ? (
-            <p>Filtrez les ruches, comparez leurs états puis ouvrez un Twin détaillé.</p>
+            <p>Filtrez les ruches, comparez leurs états puis ouvrez leur fiche détaillée.</p>
           ) : null}
         </div>
         <div className={`fleet-fullscreen-actions ${focusedTwin ? "is-drilldown-minimal" : ""}`}>

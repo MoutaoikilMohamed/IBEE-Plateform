@@ -16,7 +16,7 @@ import "./threeDReadinessGate.css";
 export const THREE_D_PREFERENCE_KEY = "ibee.preference.3d-enabled";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
-const MIN_DISPLAY_MS = 7000;
+const MIN_DISPLAY_MS = 3500;
 
 function isThreeDPreferenceEnabled() {
   try {
@@ -179,7 +179,7 @@ export default function ThreeDReadinessGate({ open, onClose, onResolved }) {
 
       timerRef.current = window.setTimeout(() => {
         if (!cancelled) onResolved?.({ mode });
-      }, 700);
+        }, 250);
     };
 
     const run = async () => {
@@ -320,10 +320,6 @@ export default function ThreeDReadinessGate({ open, onClose, onResolved }) {
               <LoaderCircle className="three-d-gate-spin" size={19} />
               <div>
                 <b>Chargement visuel en cours</b>
-                <span>
-                  La fenêtre reste visible environ 7 secondes pour offrir une
-                  transition claire avant l’ouverture de la vue 3D.
-                </span>
               </div>
             </>
           ) : phase === "ready" ? (

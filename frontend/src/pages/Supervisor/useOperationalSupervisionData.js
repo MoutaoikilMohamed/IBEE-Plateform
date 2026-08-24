@@ -28,5 +28,9 @@ export default function useOperationalSupervisionData() {
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 2000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
   return { ...data, refresh };
 }

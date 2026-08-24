@@ -277,13 +277,13 @@
 
 /* Header compact du Twin détaillé — ce fichier est chargé après drilldown.css. */
 .fleet-fullscreen.drilldown > header {
-  flex: 0 0 56px !important;
-  min-height: 56px !important;
-  height: 56px !important;
+  flex: 0 0 46px !important;
+  min-height: 46px !important;
+  height: 46px !important;
 }
 
 .fleet-fullscreen.drilldown > .fleet-twin-drilldown {
-  flex: 1 1 calc(100dvh - 56px);
-  height: calc(100dvh - 56px);
+  flex: 1 1 calc(100dvh - 46px);
+  height: calc(100dvh - 46px);
   min-height: 0 !important;
 }

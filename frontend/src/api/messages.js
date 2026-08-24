@@ -1,5 +1,6 @@
 // frontend/src/api/messages.js
 import http from './client'
+import { apiBaseUrl } from './runtimeConfig'
 
 // Récupérer tous les messages d'une discussion
 export const getMessages = (discussionId) =>
@@ -16,16 +17,14 @@ export const deleteDiscussion = (discussionId) =>
   http.delete(`/api/discussions/${discussionId}`).then(r => r.data)
 
 export const getDiscussionWsUrl = (discussionId) => {
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-  const wsBase = apiUrl.replace(/^http/, 'ws')
+  const wsBase = apiBaseUrl.replace(/^http/, 'ws')
   const token = localStorage.getItem('access_token')
   const params = new URLSearchParams({ token: token || '' })
   return `${wsBase}/api/ws/discussions/${discussionId}?${params.toString()}`
 }
 
 export const getDiscussionsOverviewWsUrl = () => {
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-  const wsBase = apiUrl.replace(/^http/, 'ws')
+  const wsBase = apiBaseUrl.replace(/^http/, 'ws')
   const token = localStorage.getItem('access_token')
   const params = new URLSearchParams({ token: token || '' })
   return `${wsBase}/api/ws/discussions?${params.toString()}`

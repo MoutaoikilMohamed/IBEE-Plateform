@@ -118,6 +118,14 @@ async def _persist_biological_uplink(envelope: RawIoTEnvelope, session: AsyncSes
     await session.refresh(measurement)
     measurement_id = measurement.id
     hive_id = device.hive_id
+    persisted_measurement = {
+        "temperature_c": measurement.temperature_c,
+        "humidity_pct": measurement.humidity_pct,
+        "weight_kg": measurement.weight_kg,
+        "battery_v": measurement.battery_v,
+        "sound_level": measurement.sound_level,
+        "door_open": measurement.door_open,
+    }
     await session.rollback()
 
     operational_envelope = RawIoTEnvelope(
@@ -137,6 +145,7 @@ async def _persist_biological_uplink(envelope: RawIoTEnvelope, session: AsyncSes
         "ok": operational_outcome.status == "projected",
         "status": operational_outcome.status,
         "measurement_id": measurement_id,
+        "measurement": persisted_measurement,
         "twin_id": operational_outcome.twin_id,
         "hive_id": operational_outcome.hive_id or hive_id,
         "source_event_id": command.source_event_id,

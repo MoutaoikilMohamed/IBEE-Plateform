@@ -35,11 +35,11 @@ const METRICS = [
 const HISTORY_PERIOD_RANGES = { "1H": 60 * 60 * 1000, "24H": 24 * 60 * 60 * 1000, "7J": 7 * 24 * 60 * 60 * 1000 };
 
 const TOOL_META = {
-  summary: { title: "Synthese biologique", description: "Lecture structurée des observations disponibles", Icon: BrainCircuit },
+  summary: { title: "Synthèse biologique", description: "Lecture structurée des observations disponibles", Icon: BrainCircuit },
   explain: { title: "Pourquoi cette lecture ?", description: "Explication factuelle des mesures biologiques", Icon: SearchCheck },
   history: { title: "Historique biologique", description: "Évolution temporelle des observations disponibles", Icon: History },
-  compare: { title: "Comparaison ciblee", description: "Lecture actuelle comparée à une observation antérieure", Icon: GitCompareArrows },
-  report: { title: "Synthese exportable", description: "Document de lecture biologique à partager", Icon: ClipboardCheck },
+  compare: { title: "Comparaison ciblée", description: "Lecture actuelle comparée à une observation antérieure", Icon: GitCompareArrows },
+  report: { title: "Synthèse exportable", description: "Document de lecture biologique à partager", Icon: ClipboardCheck },
 };
 
 function stamp(record) {
@@ -55,8 +55,8 @@ function dateLabel(value, withDate = true) {
 
 function displayValue(record, metric) {
   const value = record?.[metric.key];
-  if (value === null || value === undefined) return "Non mesuree";
-  if (metric.key === "door_open") return value ? "Ouverte" : "Fermee";
+  if (value === null || value === undefined) return "Non mesurée";
+  if (metric.key === "door_open") return value ? "Ouverte" : "Fermée";
   return `${value} ${metric.unit}`;
 }
 
@@ -99,7 +99,7 @@ function relativeAge(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "date indisponible";
   const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
-  if (minutes < 2) return "a l'instant";
+  if (minutes < 2) return "à l'instant";
   if (minutes < 60) return `il y a ${minutes} min`;
   return `il y a ${Math.round(minutes / 60)} h`;
 }
@@ -117,7 +117,14 @@ function orderedObservations(measurement, history = []) {
     const key = `${item?.id || ""}-${stamp(item) || ""}`;
     byStamp.set(key, item);
   });
-  return [...byStamp.values()].sort((left, right) => new Date(stamp(left)) - new Date(stamp(right)));
+  return [...byStamp.values()].sort((left, right) => {
+    const leftId = Number(left?.id);
+    const rightId = Number(right?.id);
+    if (Number.isFinite(leftId) && Number.isFinite(rightId) && leftId !== rightId) {
+      return leftId - rightId;
+    }
+    return new Date(stamp(left)) - new Date(stamp(right));
+  });
 }
 
 function explainMetricLabel(metric) {
@@ -226,6 +233,7 @@ function SummarySparkline({ trend }) {
 }
 
 function SummaryTrendDetail({ trend }) {
+  const [activeIndex, setActiveIndex] = useState(trend.series.length - 1);
   if (trend.series.length < 2) {
     return <div className="smart-trend-insufficient">Historique insuffisant pour afficher l'évolution. Dernière observation disponible : {formatMetricValue(trend.last, trend.metric)}.</div>;
   }
@@ -238,16 +246,25 @@ function SummaryTrendDetail({ trend }) {
     const y = 144 - ((point.value - min) * 102) / span;
     return { ...point, x, y };
   });
+  const activePoint = coordinates[activeIndex] || coordinates.at(-1);
   return <div className="smart-trend-detail">
-    <div className="smart-trend-detail-heading"><div><span className="smart-kicker">{trend.metric.label.toUpperCase()} · PERIODE SELECTIONNEE</span><h4>Evolution mesuree</h4></div><b>{formatMetricValue(trend.last, trend.metric)}</b></div>
-    <svg viewBox="0 0 740 170" role="img" aria-label={`Courbe detaillee de ${trend.metric.label}`}>
-      {[42, 76, 110, 144].map((y) => <line key={y} x1="42" x2="698" y1={y} y2={y} className="smart-trend-detail-grid" />)}
+    <div className="smart-trend-detail-heading"><div><span className="smart-kicker">{trend.metric.label.toUpperCase()} · PÉRIODE SÉLECTIONNÉE</span><h4>Évolution mesurée</h4></div><b>{formatMetricValue(activePoint?.value, trend.metric)}</b></div>
+    <svg viewBox="0 0 740 190" role="img" aria-label={`Courbe détaillée de ${trend.metric.label}`}>
+      {[42, 76, 110, 144].map((y) => <line key={y} x1="42" x2="698" y1={y} y2={y} className="smart-trend-grid-line" />)}
       <text x="3" y="45">{max.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</text>
       <text x="3" y="147">{min.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</text>
-      <polyline points={coordinates.map(({ x, y }) => `${x},${y}`).join(" ")} className="smart-trend-detail-line" />
-      {coordinates.map(({ x, y, observation }, index) => <circle key={`${stamp(observation)}-${index}`} cx={x} cy={y} r={index === coordinates.length - 1 ? 5 : 3.5} className="smart-trend-detail-point" />)}
+      <polyline points={coordinates.map(({ x, y }) => `${x},${y}`).join(" ")} className="smart-trend-line" />
+      {coordinates.map(({ x, y, observation }, index) => <g key={`${stamp(observation)}-${index}`}>
+        <circle cx={x} cy={y} r="10" className="smart-trend-hit-area" onMouseEnter={() => setActiveIndex(index)} onFocus={() => setActiveIndex(index)} tabIndex="0" aria-label={`${formatMetricValue(coordinates[index].value, trend.metric)} le ${dateLabel(stamp(observation))}`} />
+        <circle cx={x} cy={y} r={index === activeIndex ? 5.5 : 3.5} className={index === activeIndex ? "smart-trend-detail-point active" : "smart-trend-detail-point"} />
+      </g>)}
+      {activePoint ? <g className="smart-trend-tooltip" transform={`translate(${Math.max(46, Math.min(activePoint.x - 70, 596))}, ${Math.max(5, activePoint.y - 48)})`}>
+        <rect width="144" height="36" rx="6" />
+        <text x="10" y="15">{formatMetricValue(activePoint.value, trend.metric)}</text>
+        <text x="10" y="29">{dateLabel(stamp(activePoint.observation))}</text>
+      </g> : null}
     </svg>
-    <div className="smart-trend-axis"><span>{dateLabel(stamp(trend.series[0].observation), false)}</span><span>{dateLabel(stamp(trend.series.at(-1).observation), false)}</span></div>
+    <div className="smart-trend-axis"><span>{dateLabel(stamp(trend.series[0].observation))}</span><span>{dateLabel(stamp(trend.series.at(-1).observation))}</span></div>
     <div className="smart-trend-stat-grid"><span><small>INITIALE</small>{formatMetricValue(trend.first, trend.metric)}</span><span><small>FINALE</small>{formatMetricValue(trend.last, trend.metric)}</span><span><small>MINIMUM</small>{formatMetricValue(trend.min, trend.metric)}</span><span><small>MAXIMUM</small>{formatMetricValue(trend.max, trend.metric)}</span></div>
   </div>;
 }
@@ -268,6 +285,12 @@ function SmartSummaryView({ biological, twin, refreshToken }) {
 
   useEffect(() => {
     let active = true;
+    if (period === "24H" && biological.insight && refreshToken === 0) {
+      setInsight(biological.insight);
+      setUnavailable(biological.insight.provider !== "groq");
+      setLoading(false);
+      return () => { active = false; };
+    }
     setLoading(true);
     getBiologicalInsight(twin.hive_id, { period })
       .then((payload) => {
@@ -278,7 +301,7 @@ function SmartSummaryView({ biological, twin, refreshToken }) {
       .catch(() => { if (active) setUnavailable(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [twin.hive_id, period, biological.measurement?.id]);
+  }, [twin.hive_id, period, biological.insight, biological.measurement?.id, refreshToken]);
 
   const measures = insight?.measurements || [];
   const findings = insight?.retained_findings || insight?.issues || [];
@@ -289,7 +312,7 @@ function SmartSummaryView({ biological, twin, refreshToken }) {
     () => orderedObservations(biological.measurement, biological.history),
     [biological.measurement, biological.history],
   );
-  const latestReading = chronologicalReadings.at(-1) || biological.measurement;
+  const latestReading = biological.measurement || chronologicalReadings.at(-1);
   const latestTime = new Date(stamp(latestReading)).getTime();
   const periodMs = period === "7J" ? HISTORY_PERIOD_RANGES["7J"] : HISTORY_PERIOD_RANGES["24H"];
   const periodReadings = useMemo(() => {
@@ -351,10 +374,10 @@ function SmartSummaryView({ biological, twin, refreshToken }) {
       })}
     </section>
     <section className="smart-summary-trends">
-      <div><span className="smart-kicker">EVOLUTION MESUREE</span><h3>Repères déterministes sur la période</h3></div>
+      <div><span className="smart-kicker">ÉVOLUTION MESURÉE</span><h3>Repères sur la période</h3></div>
       <div className="smart-summary-trend-grid">{chartTrends.map((trend) => <article key={trend.metric.key} className={expandedMetric === trend.metric.key ? "is-expanded" : ""}><div><b>{trend.metric.label}</b><span>{formatMetricValue(trend.first, trend.metric)} → {formatMetricValue(trend.last, trend.metric)}</span><small>Min {formatMetricValue(trend.min, trend.metric)} · Max {formatMetricValue(trend.max, trend.metric)}</small></div><SummarySparkline trend={trend} /><button type="button" onClick={() => setExpandedMetric(expandedMetric === trend.metric.key ? null : trend.metric.key)}>{expandedMetric === trend.metric.key ? "Réduire" : "Voir l'évolution"}</button></article>)}</div>
       {expandedTrend ? <SummaryTrendDetail trend={expandedTrend} /> : null}
-      <div className="smart-door-summary"><div><span className="smart-kicker">PORTE · ETAT DISCRET</span><b>Historique des changements d'état</b></div><DoorStateTimeline observations={periodReadings} /></div>
+      <div className="smart-door-summary"><div><span className="smart-kicker">PORTE · ÉTAT DISCRET</span><b>Historique des changements d’état</b></div><DoorStateTimeline observations={periodReadings} /></div>
     </section>
     <section className="smart-assistant-section">
       {unavailable ? <div className="smart-assistant-fallback"><b>Assistant biologique : {assistantStatus === "missing_api_key" ? "configuration requise" : "mode local"}</b><span>{assistantMessage}</span></div> : null}
@@ -429,7 +452,7 @@ function StateExplanationView({ biological, onSelectHistory }) {
   const history = useMemo(() => orderedObservations(measurement, biological.history), [measurement, biological.history]);
   const defaultMetric = issueMetric(issues[0]) || "temperature_c";
   const [metricKey, setMetricKey] = useState(METRICS.some((item) => item.key === defaultMetric) && defaultMetric !== "door_open" ? defaultMetric : "temperature_c");
-  const current = history.at(-1) || measurement;
+  const current = measurement || history.at(-1);
   const previous = history.at(-2);
   const currentMetric = METRICS.find((item) => item.key === metricKey) || METRICS[0];
   const delta = metricDelta(current, previous, currentMetric);
@@ -790,6 +813,11 @@ function ExportableSummaryView({ twin, biological, refreshToken }) {
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     let active = true;
+    if (biological.insight && refreshToken === 0) {
+      setInsight(biological.insight);
+      setLoading(false);
+      return () => { active = false; };
+    }
     setLoading(true);
     getBiologicalInsight(twin.hive_id, { period: "24H" })
       .then((payload) => { if (active) setInsight(payload); })
@@ -836,7 +864,6 @@ export default function SmartToolWorkspace({ tool, twin, biological, onClose, on
     <section className={`smart-workspace-shell${tool === "history" ? " smart-workspace-history-shell" : ""}`}>
       <WorkspaceHeader tool={tool} twin={twin} onClose={closeWorkspace} onReturnToTools={closeWorkspace} />
       <ViewForTool tool={tool} twin={twin} biological={biological} onRefresh={refreshWorkspace} refreshToken={refreshVersion} onSelectHistory={onSelectHistory} />
-      <footer className="smart-workspace-footer"><button type="button" onClick={closeWorkspace}><ArrowLeft size={16} />Retour aux outils</button><span>Mode lecture biologique · aucune action métier n'est exécutée.</span></footer>
     </section>
   </div>, document.body);
 }

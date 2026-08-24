@@ -80,15 +80,6 @@ export default function HivePlaybackWorkspace({
           <ArrowLeft size={16} />
           <span>Quitter le Playback</span>
         </button>
-
-        <button
-          type="button"
-          className="advanced-playback-message-action"
-          onClick={onOpenMessaging}
-        >
-          <MessageSquareText size={15} />
-          <span>Échanger sur cet instant</span>
-        </button>
       </div>
 
       <header className="advanced-playback-left-head">
@@ -159,6 +150,15 @@ export default function HivePlaybackWorkspace({
         </div>
       </section>
 
+      <button
+        type="button"
+        className="advanced-playback-message-action"
+        onClick={onOpenMessaging}
+      >
+        <MessageSquareText size={15} />
+        <span>Messagerie contextuelle</span>
+      </button>
+
       <div className="advanced-playback-collaboration-note">
         <MessageSquareText size={15} />
         <div>
@@ -169,9 +169,6 @@ export default function HivePlaybackWorkspace({
         </div>
       </div>
 
-      <p className="advanced-playback-readonly-note">
-        Projection historique temporaire : aucune donnée courante de la ruche n'est modifiée.
-      </p>
     </section>
   );
 }

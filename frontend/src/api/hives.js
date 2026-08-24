@@ -10,7 +10,7 @@ export const updateHive  = (id, data) => http.patch(`/api/hives/${id}`, data).th
 export const deleteHive  = (id)       => http.delete(`/api/hives/${id}`);
 
 // ── Hive data ────────────────────────────────────────────────────────────────
-export const getHiveLatest  = (id)           => http.get(`/api/hives/${id}/latest`).then(r => r.data);
+export const getHiveLatest  = (id)           => http.get(`/api/hives/${id}/latest`, { params: { _ts: Date.now() } }).then(r => r.data);
 export const getHiveHistory = (id, limit = 200, start = null, end = null) => {
   const params = { limit }
   if (start) params.start = start

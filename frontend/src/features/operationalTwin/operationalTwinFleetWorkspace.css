@@ -2062,25 +2062,83 @@ body.fleet-panel-is-resizing * {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 9px;
-  border: 1px solid rgba(178, 209, 190, .95);
-  border-radius: 999px;
-  background: rgba(255,255,255,.96);
-  color: #23784d;
+  min-width: 138px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid rgba(230, 191, 79, .85);
+  border-radius: 12px;
+  background: rgba(255, 252, 238, .97);
+  color: #805d08;
   font-size: 9px;
   font-weight: 900;
   white-space: nowrap;
-  box-shadow: 0 10px 22px rgba(26, 55, 39, .14);
+  box-shadow: 0 10px 22px rgba(91, 68, 16, .18);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-.fleet-hive-change-badge > span {
-  width: 7px;
-  height: 7px;
+.fleet-hive-change-badge.warning {
+  border-color: rgba(229, 157, 27, .85);
+  background: rgba(255, 248, 230, .98);
+  color: #8b5a00;
+}
+
+.fleet-hive-change-badge.critical {
+  border-color: rgba(221, 93, 99, .72);
+  background: rgba(255, 242, 241, .98);
+  color: #a53b43;
+}
+
+.fleet-hive-observation-energy {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 8px;
+  background: #ffd75e;
+  color: #8a5c00;
+  box-shadow: 0 0 0 3px rgba(255, 203, 47, .18), 0 3px 8px rgba(154, 105, 0, .18);
+}
+
+.fleet-hive-badge-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fleet-hive-badge-copy b {
+  overflow: hidden;
+  font-size: 8px;
+  text-overflow: ellipsis;
+}
+
+.fleet-hive-badge-copy small {
+  overflow: hidden;
+  color: #9a7b2b;
+  font-size: 7px;
+  text-overflow: ellipsis;
+}
+
+.fleet-hive-current-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fleet-hive-current-state i {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #24a565;
-  box-shadow: 0 0 0 4px rgba(36,165,101,.12);
+  background: #25a363;
+}
+
+.fleet-hive-current-state.warning i,
+.fleet-hive-current-state.degraded i {
+  background: #e49a18;
+}
+
+.fleet-hive-current-state.critical i {
+  background: #df5158;
 }
 
 .fleet-hive-hover-card {

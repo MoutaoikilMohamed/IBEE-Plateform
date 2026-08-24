@@ -1,5 +1,6 @@
 // src/api/apiculteurs
 import http from './client';
+import { apiBaseUrl } from './runtimeConfig';
 
 export const getApiculteurs   = ()           => http.get('/api/apiculteurs').then(r => r.data);
 export const getApiculteur    = (id)         => http.get(`/api/apiculteurs/${id}`).then(r => r.data);
@@ -18,8 +19,7 @@ export const uploadApiculteurProfilePicture = (file) => {
 export const resolveAssetUrl = (url) => {
   if (!url) return null;
   if (/^https?:\/\//i.test(url)) return url;
-  const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-  return `${baseURL.replace(/\/$/, '')}${url.startsWith('/') ? url : `/${url}`}`;
+  return `${apiBaseUrl.replace(/\/$/, '')}${url.startsWith('/') ? url : `/${url}`}`;
 };
 
 // Scoped to one apiculteur's data

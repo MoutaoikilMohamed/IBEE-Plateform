@@ -46,14 +46,6 @@ const TOOL_ITEMS = [
     tone: "playback",
   },
   {
-    id: "messages",
-    title: "Messagerie intelligente",
-    description:
-      "Échanger autour de la ruche et de ses observations.",
-    Icon: MessageSquareText,
-    tone: "messages",
-  },
-  {
     id: "simulation",
     title: "Simulation isolée",
     description:
@@ -68,6 +60,14 @@ const TOOL_ITEMS = [
       "Préparer un résumé à partager ou exporter.",
     Icon: ClipboardCheck,
     tone: "report",
+  },
+  {
+    id: "messages",
+    title: "Messagerie intelligente",
+    description:
+      "Échanger autour de la ruche et de ses observations.",
+    Icon: MessageSquareText,
+    tone: "messages",
   },
 ];
 
@@ -162,7 +162,7 @@ function useBiologicalContext(hiveId) {
     setContext((current) => ({
       ...current,
       hiveId,
-      status: "loading",
+      status: current.hiveId === hiveId && current.measurement ? current.status : "loading",
       measurement:
         current.hiveId === hiveId && current.measurement
           ? current.measurement
@@ -180,22 +180,25 @@ function useBiologicalContext(hiveId) {
       getHiveHistory(hiveId, 96),
     ])
       .then(([latestResult, insightResult, historyResult]) => {
-        const latestMeasurement = latestResult.status === "fulfilled"
-          ? latestResult.value
-          : demoMeasurement;
-
         const persistedHistory = historyResult.status === "fulfilled"
           ? Array.isArray(historyResult.value)
             ? historyResult.value
             : historyResult.value?.items || []
           : [];
 
+        const persistedLatest = [...persistedHistory]
+          .sort((left, right) => Number(left?.id || 0) - Number(right?.id || 0))
+          .at(-1) || null;
+
         const mergedHistory = distinctRecords([
           ...(persistedHistory.length ? persistedHistory : demoHistory),
-          latestMeasurement,
+          ...(latestResult.status === "fulfilled" ? [latestResult.value] : []),
         ]);
 
         const hasRemotePayload = latestResult.status === "fulfilled" || historyResult.status === "fulfilled";
+        const latestMeasurement = latestResult.status === "fulfilled"
+          ? latestResult.value
+          : persistedLatest || (hasRemotePayload ? null : demoMeasurement);
 
         const next = {
           hiveId,
@@ -227,7 +230,7 @@ function useBiologicalContext(hiveId) {
     void refresh();
     const timer = window.setInterval(() => {
       void refresh();
-    }, 3000);
+    }, 2000);
     return () => window.clearInterval(timer);
   }, [refresh]);
 
