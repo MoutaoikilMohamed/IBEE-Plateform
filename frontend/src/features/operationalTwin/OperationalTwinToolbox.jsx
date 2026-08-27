@@ -11,7 +11,11 @@ import {
   ClipboardCheck,
   History,
   MessageSquareText,
+  CheckCircle2,
+  Clock3,
+  ShieldAlert,
   SlidersHorizontal,
+  Zap,
 } from "lucide-react";
 
 import {
@@ -31,7 +35,7 @@ import "./operationalTwinToolbox.css";
 const TOOL_ITEMS = [
   {
     id: "summary",
-    title: "Synthèse intelligente",
+    title: "Synthèse de la ruche",
     description:
       "Produire une lecture synthétique des mesures disponibles.",
     Icon: BrainCircuit,
@@ -41,15 +45,14 @@ const TOOL_ITEMS = [
     id: "playback",
     title: "Playback des états",
     description:
-      "Rejouer les observations biologiques disponibles de la ruche.",
+      "Rejouer les changements d’état opérationnels de la ruche.",
     Icon: History,
     tone: "playback",
   },
   {
     id: "simulation",
     title: "Simulation isolée",
-    description:
-      "Tester un scénario sans modifier le Twin opérationnel.",
+    description: "Tester un scénario sans modifier l’état opérationnel.",
     Icon: SlidersHorizontal,
     tone: "simulation",
   },
@@ -64,12 +67,13 @@ const TOOL_ITEMS = [
   {
     id: "messages",
     title: "Messagerie intelligente",
-    description:
-      "Échanger autour de la ruche et de ses observations.",
+    description: "Échanger autour de la ruche et de ses observations.",
     Icon: MessageSquareText,
     tone: "messages",
   },
 ];
+
+const operational = false;
 
 const DEMO_SNAPSHOTS = [
   { temperature_c: 34.2, humidity_pct: 62, weight_kg: 41.8, battery_v: 3.9, sound_level: 45, door_open: false },
@@ -144,7 +148,7 @@ function distinctRecords(records) {
   return [...new Map(records.filter(Boolean).map((record) => [recordKey(record), record])).values()];
 }
 
-function useBiologicalContext(hiveId) {
+function useBiologicalContext(hiveId, operationalMode = false) {
   const initialDemoHistory = useMemo(() => buildDemoHistory(hiveId), [hiveId]);
   const [context, setContext] = useState(() => ({
     hiveId,
@@ -156,6 +160,7 @@ function useBiologicalContext(hiveId) {
   }));
 
   const refresh = useCallback(() => {
+    if (operationalMode) return Promise.resolve(null);
     const demoHistory = buildDemoHistory(hiveId);
     const demoMeasurement = demoHistory.at(-1) || null;
 
@@ -224,33 +229,37 @@ function useBiologicalContext(hiveId) {
         setContext(next);
         return next;
       });
-  }, [hiveId]);
+  }, [hiveId, operationalMode]);
 
   useEffect(() => {
+    if (operationalMode) return undefined;
     void refresh();
     const timer = window.setInterval(() => {
       void refresh();
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, operationalMode]);
 
   useEffect(() => subscribeToBiologicalProfileActivation((detail) => {
+    if (operationalMode) return undefined;
     if ((detail?.hiveIds || []).some((id) => Number(id) === Number(hiveId))) {
       void refresh();
     }
-  }), [hiveId, refresh]);
+  }), [hiveId, refresh, operationalMode]);
 
   return { ...context, refresh };
 }
 
-function SmartToolsPanel({ biological, onSelect }) {
-  const statusLabel = biological.status === "loading"
+function SmartToolsPanel({ biological, onSelect, operationalMode = false }) {
+  const statusLabel = operationalMode ? "DISPONIBLES" : biological.status === "loading"
     ? "LECTURE..."
     : "DISPONIBLES";
 
-  const note = biological.measurement
+  const note = operationalMode
+    ? "5 signaux opérationnels · données disponibles"
+    : biological.measurement
     ? biological.source === "demo" && biological.status !== "loading"
-      ? `Source locale temporaire · ${timeLabel(biological.measurement.ts || biological.measurement.observed_at)}`
+      ? `Lecture actuelle · ${timeLabel(biological.measurement.ts || biological.measurement.observed_at)}`
       : `Dernière lecture : ${timeLabel(biological.measurement.ts || biological.measurement.observed_at)}`
     : "Aucune mesure biologique exploitable n'est disponible.";
 
@@ -265,14 +274,13 @@ function SmartToolsPanel({ biological, onSelect }) {
           <span className="section-kicker">BOÎTE À OUTILS</span>
           <h2>Panneau intelligent de la ruche</h2>
           <p>
-            Analyser, rejouer, discuter et simuler autour des
-            observations biologiques.
+            {operationalMode ? "Consulter la synthèse et les états résultants de la ruche." : "Analyser, rejouer, discuter et simuler autour des observations biologiques."}
           </p>
         </div>
       </header>
 
       <div className={`twin-toolbox-state ${biological.source === "demo" ? "is-demo" : ""}`}>
-        <small>OBSERVATIONS BIOLOGIQUES</small>
+        <small>{operationalMode ? "ÉTATS OPÉRATIONNELS" : "OBSERVATIONS BIOLOGIQUES"}</small>
 
         <b className={biological.status === "loading" ? "warning" : "normal"}>
           {statusLabel}
@@ -281,8 +289,8 @@ function SmartToolsPanel({ biological, onSelect }) {
         <span>{note}</span>
       </div>
 
-      <nav aria-label="Outils d'analyse biologique">
-        {TOOL_ITEMS.map((tool) => (
+      <nav aria-label={operationalMode ? "Outils de supervision opérationnelle" : "Outils d'analyse biologique"}>
+        {TOOL_ITEMS.filter((tool) => !operationalMode || ["summary", "playback", "report"].includes(tool.id)).map((tool) => (
           <button
             type="button"
             key={tool.id}
@@ -310,8 +318,35 @@ function SmartToolsPanel({ biological, onSelect }) {
   );
 }
 
+function OperationalSummaryPanel({ twin, onBack }) {
+  const signals = twin.signals || [];
+  const signalLabels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
+  const counts = signals.reduce((result, signal) => {
+    const state = String(signal.local_severity || "NORMAL").toUpperCase();
+    const key = state === "CRITICAL" ? "critical" : state === "WARNING" ? "warning" : "normal";
+    result[key] += 1;
+    return result;
+  }, { normal: 0, warning: 0, critical: 0 });
+  const main = signals.find((signal) => signal.signal_type === "MAIN_POWER_PRESENT");
+  const backup = signals.find((signal) => signal.signal_type === "BACKUP_POWER_AVAILABLE");
+  const cause = signals.find((signal) => signal.local_severity !== "NORMAL");
+  const state = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const cards = [
+    ["État global", state, twin.global_severity === "CRITICAL" ? "critical" : twin.global_severity === "WARNING" ? "warning" : "normal", ShieldAlert],
+    ["Cause principale", cause ? `${signalLabels[cause.signal_type] || cause.signal_type} · ${cause.current_state}` : "Aucune anomalie", cause ? "warning" : "normal", cause ? ShieldAlert : CheckCircle2],
+    ["Alimentation active", main?.current_state === "Disponible" ? "Principale" : backup?.current_state === "Disponible" ? "Secondaire" : "Aucune", "normal", Zap],
+    ["Dernière actualisation", timeLabel(twin.last_projected_at), "neutral", Clock3],
+  ];
+  return <div className="operational-summary-panel">
+    <header className="operational-summary-heading"><div><span className="section-kicker">PANNEAU DE SYNTHÈSE</span><h2>Synthèse opérationnelle</h2><p>{twin.hive_name} · état courant</p></div><button type="button" onClick={onBack}>Retour aux options</button></header>
+    <div className="operational-summary-cards">{cards.map(([label, value, cardTone, Icon]) => <article key={label} className={`operational-summary-card ${cardTone}`}><span><Icon size={17} /></span><small>{label}</small><b>{value}</b></article>)}</div>
+    <section className="operational-summary-counts"><div><small>COMPTE DES ÉTATS</small><h3>Signaux évalués</h3></div><div className="operational-count-list"><b className="normal"><i />{counts.normal} normaux</b><b className="warning"><i />{counts.warning} à surveiller</b><b className="critical"><i />{counts.critical} critiques</b></div></section>
+  </div>;
+}
+
 export default function OperationalTwinToolbox({
   twin,
+  operational: operationalProp = operational,
   onBiologicalSnapshot,
   onBiologicalHistory,
   onBiologicalInsight,
@@ -321,10 +356,11 @@ export default function OperationalTwinToolbox({
   onOpenSimulation,
 }) {
   const [selectedTool, setSelectedTool] = useState(null);
-  const biological = useBiologicalContext(twin.hive_id);
+  const operationalMode = operationalProp === true;
+  const biological = useBiologicalContext(twin.hive_id, operationalMode);
 
   const handleToolSelect = (toolId) => {
-    if (toolId === "messages") {
+    if (!operationalMode && toolId === "messages") {
       onOpenMessaging?.();
       return;
     }
@@ -334,7 +370,7 @@ export default function OperationalTwinToolbox({
       return;
     }
 
-    if (toolId === "simulation") {
+    if (!operationalMode && toolId === "simulation") {
       onOpenSimulation?.();
       return;
     }
@@ -360,11 +396,14 @@ export default function OperationalTwinToolbox({
       key={selectedTool || "menu"}
       className="twin-workspace-transition"
     >
-      {selectedTool ? (
+      {selectedTool === "summary" && operationalMode ? (
+        <OperationalSummaryPanel twin={twin} onBack={() => setSelectedTool(null)} />
+      ) : selectedTool ? (
         <SmartToolWorkspace
           tool={selectedTool}
           twin={twin}
           biological={biological}
+          operational={operationalMode}
           onClose={() => setSelectedTool(null)}
           onRefresh={biological.refresh}
           onSelectHistory={onSelectBiologicalHistory}
@@ -373,6 +412,7 @@ export default function OperationalTwinToolbox({
         <SmartToolsPanel
           biological={biological}
           onSelect={handleToolSelect}
+          operationalMode={operationalMode}
         />
       )}
     </div>

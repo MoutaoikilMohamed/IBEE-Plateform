@@ -133,7 +133,7 @@ export default function UnityOperationalTwinScene({
     />;
   }
 
-  return <div className="unity-operational-twin" aria-label="Scène Unity WebGL du Twin opérationnel" onContextMenu={openAnnotation}>
+  return <div className="unity-operational-twin" aria-label={mode === "operational" ? "Scène 3D opérationnelle de la ruche" : "Scène Unity WebGL de la ruche"} onContextMenu={openAnnotation}>
     <canvas ref={canvasRef} className="unity-operational-twin-canvas" />
     {onOpenMessages && <button type="button" className="unity-hive-messages" onClick={onOpenMessages} aria-label={`Ouvrir les messages de la ruche (${messageCount})`} title="Messages liés à la ruche">
       <MessageCircleMore size={18}/><span>{messageCount}</span>

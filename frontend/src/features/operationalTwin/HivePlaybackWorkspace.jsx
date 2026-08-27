@@ -48,6 +48,7 @@ function periodLabel(start, end) {
 
 export default function HivePlaybackWorkspace({
   twin,
+  operational = false,
   frame,
   frameMeta,
   periodStart,
@@ -109,8 +110,8 @@ export default function HivePlaybackWorkspace({
           <b>{stateLabel(frame.severity)}</b>
         </article>
         <article>
-          <small>Élément principal</small>
-          <b>{frame.primaryCause || "Aucun écart prioritaire"}</b>
+          <small>Cause principale</small>
+          <b>{frame.primaryCause || "Aucune raison"}</b>
         </article>
         <article>
           <small>Transition</small>
@@ -150,24 +151,26 @@ export default function HivePlaybackWorkspace({
         </div>
       </section>
 
-      <button
-        type="button"
-        className="advanced-playback-message-action"
-        onClick={onOpenMessaging}
-      >
-        <MessageSquareText size={15} />
-        <span>Messagerie contextuelle</span>
-      </button>
+      {!operational ? <>
+        <button
+          type="button"
+          className="advanced-playback-message-action"
+          onClick={onOpenMessaging}
+        >
+          <MessageSquareText size={15} />
+          <span>Messagerie contextuelle</span>
+        </button>
 
-      <div className="advanced-playback-collaboration-note">
-        <MessageSquareText size={15} />
-        <div>
-          <b>Contexte partageable</b>
-          <span>
-            Ouvrez les échanges sans quitter le Playback : la timeline reste active et ses transitions peuvent être glissées dans un message.
-          </span>
+        <div className="advanced-playback-collaboration-note">
+          <MessageSquareText size={15} />
+          <div>
+            <b>Contexte partageable</b>
+            <span>
+              Ouvrez les échanges sans quitter le Playback : la timeline reste active et ses transitions peuvent être glissées dans un message.
+            </span>
+          </div>
         </div>
-      </div>
+      </> : null}
 
     </section>
   );

@@ -41,7 +41,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
   const [measurementState, setMeasurementState] = useState(() => ({
     hiveId,
     measurement: snapshotFor(hiveId),
-    source: "Démonstration locale",
+    source: "Source disponible",
     resolved: false,
   }));
   const [insight, setInsight] = useState(null);
@@ -72,7 +72,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
       setMeasurementState({
         hiveId,
         measurement: snapshotFor(hiveId),
-        source: "Demonstration locale",
+        source: "Source disponible",
         resolved: true,
       });
     }
@@ -103,7 +103,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
 
   const isCurrentMeasurement = measurementState.hiveId === hiveId;
   const measurement = measurementOverride || (isCurrentMeasurement ? measurementState.measurement : snapshotFor(hiveId));
-  const source = measurementOverride ? (sourceOverride || "Mode simulation") : (isCurrentMeasurement ? measurementState.source : "Démonstration locale");
+  const source = measurementOverride ? (sourceOverride || "Mode simulation") : (isCurrentMeasurement ? measurementState.source : "Source disponible");
   const loading = !measurementOverride && (!isCurrentMeasurement || !measurementState.resolved);
   const currentInsight = insight?.hiveId === hiveId ? insight.data : null;
   const currentAnalysisState = analysisState.hiveId === hiveId ? analysisState.status : "idle";
@@ -129,7 +129,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
     </header>
 
     <div className="biological-observation-grid">
-      {metrics.map(({ key, label, value, icon }) => {
+      {metrics.filter((metric) => metric.key !== "battery" || measurement?.battery_v !== null && measurement?.battery_v !== undefined).map(({ key, label, value, icon }) => {
         const severity = severityFor(key, currentInsight);
         return <article key={key} className={metricTone(severity)}>
           <span className="biological-metric-icon">{icon}</span>

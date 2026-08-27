@@ -1,5 +1,5 @@
 // hooks/useAlertStats.js
-// Demonstration data for the beekeeper alert workspace. It deliberately stays
+// Static data for the beekeeper alert workspace. It deliberately stays
 // local so the screen remains usable when the IoT backend is not running.
 import { useMemo, useState } from 'react'
 

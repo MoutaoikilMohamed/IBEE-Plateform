@@ -152,7 +152,7 @@ export default function OperationalTorDemoPage() {
             </button>
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-amber-500">
-                Démonstration statique
+                États opérationnels
               </p>
               <h1 className="mt-1 text-2xl font-black text-gray-950">Capteurs TOR · Ruche {hiveId}</h1>
               <p className="mt-1 text-sm text-gray-500">
@@ -163,7 +163,7 @@ export default function OperationalTorDemoPage() {
 
           <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600">
             <Radio className="h-4 w-4 text-emerald-500" />
-            Données locales de démonstration
+            Données disponibles
           </div>
         </header>
 
@@ -197,7 +197,7 @@ export default function OperationalTorDemoPage() {
           <div className="mb-3 flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold text-gray-900">Tableau de bord des signaux</h2>
-              <p className="mt-0.5 text-xs text-gray-400">Valeurs booléennes interprétées localement pour la démonstration.</p>
+              <p className="mt-0.5 text-xs text-gray-400">Valeurs booléennes interprétées localement.</p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

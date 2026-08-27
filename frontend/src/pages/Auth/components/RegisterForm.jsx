@@ -101,7 +101,7 @@ const RegisterForm = ({ onBack }) => {
       <div className="flex items-start gap-2.5 p-3 bg-amber-50 rounded-xl border border-amber-100">
         <span className="text-base flex-shrink-0">ℹ️</span>
         <p className="text-xs text-amber-700 leading-relaxed">
-          Le compte de test vous donne accès à une coopérative de démonstration avec des données
+          Le compte de test vous donne accès à une coopérative avec des données
           simulées. Aucun engagement, aucune carte bancaire.
         </p>
       </div>

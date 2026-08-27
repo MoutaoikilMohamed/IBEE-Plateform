@@ -361,3 +361,25 @@
 .smart-summary-metric.critical b { color: #bd4b3e; background: #ffe2dc; }
 @media (max-width: 840px) { .smart-summary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .smart-summary-metrics { grid-template-columns: 1fr; } }
+.operational-report-view { gap: 18px; }
+.operational-report-intro { border-left: 4px solid #21a86a; }
+.operational-report-status { align-self: flex-start; padding: 7px 10px; border-radius: 999px; color: #168955; background: #e7f8ee; font-size: 9px; }
+.operational-report-status.warning { color: #b87508; background: #fff1d5; }
+.operational-report-status.critical { color: #d24852; background: #ffe6e8; }
+.operational-report-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.operational-report-overview article { display: grid; gap: 8px; padding: 16px; border: 1px solid #dce8e2; border-radius: 15px; background: linear-gradient(145deg,#fff,#f7fbf9); }
+.operational-report-overview small, .operational-report-signals header span { color: #8191a0; font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+.operational-report-overview strong { color: #23415e; font-size: 15px; }
+.operational-report-signals { display: grid; gap: 12px; padding: 16px; border: 1px solid #dce7ee; border-radius: 16px; background: #fbfdfe; }
+.operational-report-signals header { display: flex; align-items: flex-start; justify-content: space-between; }
+.operational-report-signals h3 { margin: 5px 0 0; color: #23415e; font-size: 15px; }
+.operational-report-signals > div { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.operational-report-signals article { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; padding: 13px; border: 1px solid #dce8e3; border-left: 4px solid #21a86a; border-radius: 13px; background: #fff; }
+.operational-report-signals article.warning { border-left-color: #e99a1b; background: #fffaf1; }
+.operational-report-signals article.critical { border-left-color: #df5058; background: #fff6f6; }
+.operational-report-signals article span { color: #34516b; font-size: 10px; font-weight: 800; }
+.operational-report-signals article b { color: #168955; font-size: 10px; text-align: right; }
+.operational-report-signals article.warning b { color: #b87508; }
+.operational-report-signals article.critical b { color: #d24852; }
+.operational-report-signals article em { grid-column: 1 / -1; color: #8393a1; font-size: 8px; font-style: normal; }
+@media (max-width: 700px) { .operational-report-overview, .operational-report-signals > div { grid-template-columns: 1fr; } }

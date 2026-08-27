@@ -142,12 +142,12 @@ function copyText(text) {
   return navigator.clipboard?.writeText(text);
 }
 
-function WorkspaceHeader({ tool, twin, onClose, onReturnToTools }) {
+function WorkspaceHeader({ tool, twin, onClose, onReturnToTools, operational = false }) {
   const { Icon, title, description } = TOOL_META[tool];
   return <header className="smart-workspace-header">
     <div className="smart-workspace-title">
       <span><Icon size={21} /></span>
-      <div><small>OUTIL D'EXPLOITATION BIOLOGIQUE</small><h2>{title}</h2><p>{twin.hive_name} · {description}</p></div>
+      <div><small>{operational ? "OUTIL DE SUPERVISION OPÉRATIONNELLE" : "OUTIL D'EXPLOITATION BIOLOGIQUE"}</small><h2>{operational && tool === "report" ? "Rapport état de ruche" : title}</h2><p>{twin.hive_name} · {operational && tool === "report" ? "Signaux opérationnels évalués" : description}</p></div>
     </div>
     <div className="smart-workspace-actions">
       <button type="button" className="smart-workspace-return" onClick={onReturnToTools}><ArrowLeft size={17} />Retour aux outils</button>
@@ -158,7 +158,7 @@ function WorkspaceHeader({ tool, twin, onClose, onReturnToTools }) {
 
 function BiologicalMetricCards({ measurement, issues = [] }) {
   return <div className="smart-metric-grid">
-    {METRICS.map((metric) => {
+    {METRICS.filter((metric) => metric.key !== "battery_v" || measurement?.[metric.key] !== null && measurement?.[metric.key] !== undefined).map((metric) => {
       const issue = issues.find((item) => issueMetric(item) === metric.key);
       const value = measurement?.[metric.key];
       const state = issue?.severity || "NORMAL";
@@ -497,7 +497,7 @@ function StateExplanationView({ biological, onSelectHistory }) {
 
     <section className="smart-explain-timeline"><div><span className="smart-kicker">CHRONOLOGIE RECENTE</span><h3>Dernières observations reçues</h3></div><div className="smart-mini-timeline">{history.slice(-6).map((item, index) => <button type="button" key={`${stamp(item)}-${index}`} onClick={() => onSelectHistory?.(item, metricKey)}><i /><b>{dateLabel(stamp(item))}</b><span>{displayValue(item, currentMetric)}</span></button>)}</div></section>
 
-    <details className="smart-technical-details"><summary><ChevronDown size={17} />Données techniques de lecture</summary><div><span>Horodatage : <b>{stamp(current) || "Non disponible"}</b></span><span>Politique : <b>{biological.insight?.policy_version || "Non disponible"}</b></span><span>Source de synthèse : <b>{biological.insight?.provider || "locale"}</b></span></div></details>
+    <details className="smart-technical-details"><summary><ChevronDown size={17} />Données techniques de lecture</summary><div><span>Horodatage : <b>{stamp(current) || "Non disponible"}</b></span><span>Politique : <b>{biological.insight?.policy_version || "Non disponible"}</b></span><span>Source de synthèse : <b>{biological.insight?.provider || "Calcul I-BEE"}</b></span></div></details>
   </div>;
 }
 
@@ -839,15 +839,90 @@ function ExportableSummaryView({ twin, biological, refreshToken }) {
   </div>;
 }
 
-function ViewForTool({ tool, ...props }) {
+function exportOperationalPdf(twin) {
+  const labels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
+  const severity = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const pdf = new jsPDF({ unit: "mm", format: "a4" });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const margin = 16;
+  const width = pageWidth - margin * 2;
+  pdf.setFillColor(19, 49, 76);
+  pdf.rect(0, 0, pageWidth, 34, "F");
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(19);
+  pdf.text("I-BEE", margin, 15);
+  pdf.setFontSize(11);
+  pdf.text("Rapport état opérationnel", margin, 23);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(8);
+  pdf.text(`Généré le ${new Date().toLocaleString("fr-FR")}`, margin, 29);
+  pdf.setTextColor(25, 56, 82);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(16);
+  pdf.text(twin.hive_name, margin, 48);
+  pdf.setFontSize(10);
+  pdf.setTextColor(96, 115, 134);
+  pdf.text(`État global : ${severity} · Révision ${twin.revision || "—"}`, margin, 56);
+  const cardWidth = (width - 8) / 3;
+  pdfMetricCard(pdf, margin, 66, cardWidth, "État global", severity, [28, 159, 102]);
+  pdfMetricCard(pdf, margin + cardWidth + 4, 66, cardWidth, "Signaux", `${(twin.signals || []).length} évalués`, [42, 126, 229]);
+  pdfMetricCard(pdf, margin + (cardWidth + 4) * 2, 66, cardWidth, "Actualisation", dateLabel(twin.last_projected_at), [233, 146, 20]);
+  pdf.setTextColor(32, 72, 98);
+  pdf.setFontSize(11);
+  pdf.text("Signaux opérationnels", margin, 101);
+  (twin.signals || []).forEach((signal, index) => {
+    const y = 108 + index * 25;
+    const localSeverity = String(signal.local_severity || "NORMAL").toUpperCase();
+    const color = localSeverity === "CRITICAL" ? [223, 80, 88] : localSeverity === "WARNING" ? [233, 154, 27] : [28, 159, 102];
+    pdfMetricCard(pdf, margin, y, width, labels[signal.signal_type] || signal.signal_type, `${signal.current_state || "Indisponible"} · ${localSeverity}`, color);
+  });
+  pdf.setTextColor(96, 115, 134);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(8);
+  pdf.text("I-BEE · Supervision opérationnelle", margin, 278);
+  pdf.save(`rapport-operationnel-${twin.hive_name}.pdf`);
+}
+
+function buildOperationalReport(twin) {
+  const labels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
+  const severity = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  return [
+    `Rapport état opérationnel - ${twin.hive_name}`,
+    `Généré le ${new Date().toLocaleString("fr-FR")}`,
+    `État global : ${severity}`,
+    "",
+    "Signaux opérationnels :",
+    ...(twin.signals || []).map((signal) => `- ${labels[signal.signal_type] || signal.signal_type} : ${signal.current_state || "Indisponible"} (${signal.local_severity || "NORMAL"})`),
+    "",
+    `Révision : ${twin.revision || "—"}`,
+    `Dernière actualisation : ${dateLabel(twin.last_projected_at)}`,
+  ].join("\n");
+}
+
+function OperationalReportView({ twin }) {
+  const labels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
+  const severity = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const report = buildOperationalReport(twin);
+  const copy = () => copyText(report);
+  return <div className="smart-workspace-body operational-report-view">
+    <section className="smart-report-intro operational-report-intro"><FileText size={25} /><div><span className="smart-kicker">RAPPORT OPÉRATIONNEL</span><h3>État courant de la ruche</h3><p>Lecture structurée des cinq signaux opérationnels retenus.</p></div><b className={`operational-report-status ${String(twin.global_severity || "NORMAL").toLowerCase()}`}>{severity}</b></section>
+    <section className="operational-report-overview"><article><small>ÉTAT GLOBAL</small><strong>{severity}</strong></article><article><small>RÉVISION</small><strong>{twin.revision || "—"}</strong></article><article><small>ACTUALISATION</small><strong>{dateLabel(twin.last_projected_at)}</strong></article></section>
+    <section className="operational-report-signals"><header><div><span className="smart-kicker">SIGNAUX ÉVALUÉS</span><h3>Signaux opérationnels</h3></div><span>{(twin.signals || []).length} signaux</span></header><div>{(twin.signals || []).map((signal) => <article key={signal.signal_type} className={String(signal.local_severity || "NORMAL").toLowerCase()}><span>{labels[signal.signal_type] || signal.signal_type}</span><b>{signal.current_state || "Indisponible"}</b><em>{signal.local_severity || "NORMAL"}</em></article>)}</div></section>
+    <pre className="smart-report-preview">{report}</pre>
+    <div className="smart-report-actions"><button type="button" onClick={copy}><Copy size={17} />Copier</button><button type="button" className="primary" onClick={() => exportOperationalPdf(twin)}><Download size={17} />Télécharger le PDF</button></div>
+  </div>;
+}
+
+function ViewForTool({ tool, operational = false, ...props }) {
   if (tool === "summary") return <SmartSummaryView {...props} />;
   if (tool === "explain") return <StateExplanationView {...props} />;
   if (tool === "history") return <SmartHistoryView {...props} />;
   if (tool === "compare") return <SmartComparisonView {...props} />;
-  return <ExportableSummaryView {...props} />;
+  return operational ? <OperationalReportView {...props} /> : <ExportableSummaryView {...props} />;
 }
 
-export default function SmartToolWorkspace({ tool, twin, biological, onClose, onRefresh, onSelectHistory }) {
+export default function SmartToolWorkspace({ tool, twin, biological, onClose, onRefresh, onSelectHistory, operational = false }) {
   const [closing, setClosing] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   if (typeof document === "undefined") return null;
@@ -862,8 +937,8 @@ export default function SmartToolWorkspace({ tool, twin, biological, onClose, on
   return createPortal(<div className={`smart-workspace-overlay${closing ? " is-closing" : ""}`} role="dialog" aria-modal="true" aria-label={TOOL_META[tool].title}>
     <div className="smart-workspace-backdrop" onClick={closeWorkspace} />
     <section className={`smart-workspace-shell${tool === "history" ? " smart-workspace-history-shell" : ""}`}>
-      <WorkspaceHeader tool={tool} twin={twin} onClose={closeWorkspace} onReturnToTools={closeWorkspace} />
-      <ViewForTool tool={tool} twin={twin} biological={biological} onRefresh={refreshWorkspace} refreshToken={refreshVersion} onSelectHistory={onSelectHistory} />
+      <WorkspaceHeader tool={tool} twin={twin} onClose={closeWorkspace} onReturnToTools={closeWorkspace} operational={operational} />
+      <ViewForTool tool={tool} operational={operational} twin={twin} biological={biological} onRefresh={refreshWorkspace} refreshToken={refreshVersion} onSelectHistory={onSelectHistory} />
     </section>
   </div>, document.body);
 }

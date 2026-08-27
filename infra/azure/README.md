@@ -40,6 +40,13 @@ Le workflow `.github/workflows/quality.yml` publie quatre images : `ibee-backend
   -ImageTag "sha-<commit>"
 ```
 
+Une souscription Azure for Students peut limiter une région à un seul environnement Container Apps. Réutilisez l'environnement existant avec les paramètres suivants, après l'avoir identifié par `az containerapp env list --output table` :
+
+```powershell
+  -ContainerAppsEnvironmentName "<nom-environnement-existant>" `
+  -ContainerAppsEnvironmentResourceGroup "<groupe-de-ressources-environnement>"
+```
+
 Le script affiche les URL HTTPS du frontend, du backend, de Grafana et du webhook. Il configure le frontend avec l'URL publique du backend au démarrage du conteneur : aucune reconstruction de l'image frontend n'est nécessaire après la création du backend.
 
 ## PostgreSQL et les ruches
@@ -55,8 +62,8 @@ Ajoutez temporairement votre adresse IP publique au pare-feu PostgreSQL Azure, p
 ```powershell
 az postgres flexible-server firewall-rule create `
   --resource-group "rg-ibee-prod" `
-  --name "ibee-postgres-unique" `
-  --rule-name "migration-locale" `
+  --server-name "ibee-postgres-unique" `
+  --name "migration-locale" `
   --start-ip-address "<votre-ip-publique>" `
   --end-ip-address "<votre-ip-publique>"
 

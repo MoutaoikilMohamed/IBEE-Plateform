@@ -273,18 +273,6 @@ export default function OperationalTwinFleetWorkspace({
     ],
   );
 
-  const signals = visibleTwins.flatMap(
-    (twin) => twin.signals || [],
-  );
-
-  const reliableSignals = signals.filter(
-    (signal) => signal.acquisition_status === "OK",
-  ).length;
-
-  const reliabilityPercentage = signals.length
-    ? Math.round((reliableSignals / signals.length) * 100)
-    : 0;
-
   const severityCounts = visibleTwins.reduce(
     (counts, twin) => {
       counts[severityClass(twin.global_severity)] += 1;
@@ -786,7 +774,7 @@ export default function OperationalTwinFleetWorkspace({
           </span>
 
           <span className="fleet-open-detail">
-            Cliquer sur une ruche pour ouvrir son Twin
+            Cliquer sur une ruche pour ouvrir son détail
           </span>
         </footer>
       </section>
@@ -927,26 +915,6 @@ export default function OperationalTwinFleetWorkspace({
                   </footer>
                 </section>
 
-                <section className="fleet-health-meter">
-                  <header>
-                    <span>Signaux exploitables</span>
-                    <b>{reliabilityPercentage}%</b>
-                  </header>
-
-                  <div>
-                    <i
-                      style={{
-                        width: `${reliabilityPercentage}%`,
-                      }}
-                    />
-                  </div>
-
-                  <small>
-                    {reliableSignals} sur {signals.length} acquisitions
-                    conformes
-                  </small>
-                </section>
-
                 <dl className="fleet-analytics-facts">
                   <div>
                     <dt>Attention requise</dt>
@@ -961,10 +929,6 @@ export default function OperationalTwinFleetWorkspace({
                     <dd>{displayTime(latestProjection)}</dd>
                   </div>
 
-                  <div>
-                    <dt>Politique active</dt>
-                    <dd>Operational v2</dd>
-                  </div>
                 </dl>
               </div>
             </div>

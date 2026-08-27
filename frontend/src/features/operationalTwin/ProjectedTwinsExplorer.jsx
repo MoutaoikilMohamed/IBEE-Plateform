@@ -29,6 +29,8 @@ const SIGNAL_LABELS = {
   MAIN_POWER_PRESENT: "Alimentation principale",
   BACKUP_POWER_AVAILABLE: "Alimentation de secours",
   INSIDE_GEOFENCE: "Zone autorisée",
+  POWER_VOLTAGE: "Tension d’alimentation",
+  COMMUNICATION_AVAILABILITY: "Disponibilité de communication",
 };
 
 const SIGNAL_ISSUE_LABELS = {
@@ -37,6 +39,8 @@ const SIGNAL_ISSUE_LABELS = {
   MAIN_POWER_PRESENT: "Alimentation principale absente",
   BACKUP_POWER_AVAILABLE: "Alimentation de secours indisponible",
   INSIDE_GEOFENCE: "Ruche hors de la zone autorisée",
+  POWER_VOLTAGE: "Tension d’alimentation faible",
+  COMMUNICATION_AVAILABILITY: "Communication indisponible",
 };
 
 function normalize(value) {
@@ -304,6 +308,7 @@ export default function ProjectedTwinsExplorer({
   onSeverityChange,
   onClearBeekeeper,
   onSelectHive,
+  operational = false,
 }) {
   const [view, setView] = useState("cards");
   const [sort, setSort] = useState("attention");
@@ -379,9 +384,7 @@ export default function ProjectedTwinsExplorer({
           <div>
             <span className="projected-twins-kicker">INVENTAIRE OPÉRATIONNEL</span>
             <h2>Ruches projetées</h2>
-            <p>
-              Comparez les états, repérez les écarts et ouvrez la fiche détaillée de chaque ruche.
-            </p>
+            <p>{operational ? "1 rucher · 9 ruches supervisées avec leurs signaux opérationnels." : "Supervision des ruches et de leurs signaux opérationnels."}</p>
           </div>
         </div>
 

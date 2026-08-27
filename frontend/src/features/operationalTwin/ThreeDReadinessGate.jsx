@@ -16,7 +16,8 @@ import "./threeDReadinessGate.css";
 export const THREE_D_PREFERENCE_KEY = "ibee.preference.3d-enabled";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
-const MIN_DISPLAY_MS = 3500;
+const MIN_DISPLAY_MS = 2000;
+const operational = false;
 
 function isThreeDPreferenceEnabled() {
   try {
@@ -182,6 +183,20 @@ export default function ThreeDReadinessGate({ open, onClose, onResolved }) {
         }, 250);
     };
 
+    if (operational) {
+      timerRef.current = window.setTimeout(() => {
+        if (cancelled) return;
+        setElapsedMs(MIN_DISPLAY_MS);
+        setPhase("ready");
+        onResolved?.({ mode: "3d" });
+      }, MIN_DISPLAY_MS);
+      return () => {
+        cancelled = true;
+        if (timerRef.current) window.clearTimeout(timerRef.current);
+        if (intervalRef.current) window.clearInterval(intervalRef.current);
+      };
+    }
+
     const run = async () => {
       const preferenceEnabled = isThreeDPreferenceEnabled();
       updateCheck("preference", preferenceEnabled ? "ok" : "disabled");
@@ -286,7 +301,7 @@ export default function ThreeDReadinessGate({ open, onClose, onResolved }) {
           </div>
         </header>
 
-        <div className="three-d-gate-checks">
+        {!operational && <div className="three-d-gate-checks">
           {checks.map(({ id, label, description, Icon, state }) => (
             <article key={id} className={`three-d-gate-check ${state}`}>
               <span className="three-d-gate-check-icon">
@@ -312,9 +327,9 @@ export default function ThreeDReadinessGate({ open, onClose, onResolved }) {
               </span>
             </article>
           ))}
-        </div>
+        </div>}
 
-        <footer className={`three-d-gate-result ${phase}`}>
+        {!operational && <footer className={`three-d-gate-result ${phase}`}>
           {phase === "checking" || phase === "idle" ? (
             <>
               <LoaderCircle className="three-d-gate-spin" size={19} />
@@ -343,7 +358,7 @@ export default function ThreeDReadinessGate({ open, onClose, onResolved }) {
               </div>
             </>
           )}
-        </footer>
+        </footer>}
       </section>
     </div>
   );

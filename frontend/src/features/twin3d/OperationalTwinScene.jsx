@@ -39,7 +39,7 @@ const SIGNAL_HOTSPOTS = [
   { signalType: "INSIDE_GEOFENCE", nodeName: "INDICATOR_TILT", label: "Position", offset: [0, 0.18, 0] },
 ];
 
-// Demonstration mapping for the biological view. The GLB contains operational
+// Mapping for the biological view. The GLB contains operational
 // hardware, not laboratory probes, so these anchors are visual references only.
 const BIOLOGICAL_SIGNAL_MESHES = {
   BIO_TEMPERATURE: ["IOT_CONTROL_BOX", "SENSOR_TILT"],

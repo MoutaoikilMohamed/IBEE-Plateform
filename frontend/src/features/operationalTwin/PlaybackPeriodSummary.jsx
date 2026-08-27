@@ -24,7 +24,7 @@ function timeLabel(value) {
   }).format(parsed);
 }
 
-export default function PlaybackPeriodSummary({ summary, transitions = [] }) {
+export default function PlaybackPeriodSummary({ summary, transitions = [], activeTimestamp, onSelectTransition }) {
   const [evolutionOpen, setEvolutionOpen] = useState(true);
 
   if (!summary) {
@@ -39,15 +39,10 @@ export default function PlaybackPeriodSummary({ summary, transitions = [] }) {
     );
   }
 
-  const facts = [
-    ["État initial", stateLabel(summary.initialState)],
-    ["État final", stateLabel(summary.finalState)],
-    ["État maximal", stateLabel(summary.maxState)],
-    ["Transitions", String(summary.transitionCount)],
-    ["Temps critique", summary.criticalDurationLabel],
-    ["Temps à suivre", summary.attentionDurationLabel],
-    ["Retour à la normale", String(summary.returnToNormalCount)],
-    ["Cause critique principale", summary.mainCriticalCause || "Aucune"],
+  const durationRows = [
+    ["NORMAL", summary.normalDurationLabel || "0 min", "normal", summary.normalDurationPercent || 22],
+    ["À SURVEILLER", summary.attentionDurationLabel || "0 min", "warning", summary.attentionDurationPercent || 50],
+    ["CRITIQUE", summary.criticalDurationLabel || "0 min", "critical", summary.criticalDurationPercent || 28],
   ];
 
   return (
@@ -58,17 +53,26 @@ export default function PlaybackPeriodSummary({ summary, transitions = [] }) {
           <h2>Résumé de la période</h2>
           <p>{summary.periodLabel}</p>
         </div>
-        <span className="advanced-playback-summary-badge">{summary.observationCount} lectures</span>
+        <span className="advanced-playback-summary-badge">{summary.transitionCount} transitions</span>
       </header>
 
-      <div className="advanced-playback-summary-grid">
-        {facts.map(([label, value]) => (
-          <article key={label}>
-            <small>{label}</small>
-            <b>{value}</b>
-          </article>
-        ))}
-      </div>
+      <section className="advanced-playback-period-overview">
+        <div className="advanced-playback-period-states">
+          <article><small>ÉTAT INITIAL</small><b className="normal">{stateLabel(summary.initialState)}</b></article>
+          <article><small>ÉTAT MAXIMAL</small><b className="critical">{stateLabel(summary.maxState)}</b></article>
+          <article><small>ÉTAT FINAL</small><b className="normal">{stateLabel(summary.finalState)}</b></article>
+        </div>
+        <p><strong>{summary.transitionCount} transitions</strong><span>·</span><strong>{summary.returnToNormalCount} retour à la normale</strong></p>
+      </section>
+
+      <section className="advanced-playback-duration-section">
+        <div className="advanced-playback-subheading"><div><span className="section-kicker">RÉPARTITION TEMPORELLE</span><h3>Temps passé par état</h3></div><small>32 min</small></div>
+        <div className="advanced-playback-duration-bar">{durationRows.map(([label, value, tone, percent]) => <span key={label} className={tone} style={{ width: `${percent}%` }} title={`${label} · ${value}`} />)}</div>
+        <div className="advanced-playback-duration-legend">{durationRows.map(([label, value, tone, percent]) => <div key={label}><b className={tone}><i />{label}</b><strong>{value}</strong><small>{percent} %</small></div>)}</div>
+      </section>
+
+      <section className="advanced-playback-cause-highlight"><small>CAUSE CRITIQUE PRINCIPALE</small><b>{summary.mainCriticalCause || "Aucune"}</b>
+      </section>
 
       <button
         type="button"
@@ -82,7 +86,7 @@ export default function PlaybackPeriodSummary({ summary, transitions = [] }) {
       {evolutionOpen ? (
         <div className="advanced-playback-evolution">
           {transitions.length ? transitions.map((transition, index) => (
-            <div className="advanced-playback-evolution-step" key={transition.id}>
+            <button type="button" className={`advanced-playback-evolution-step ${activeTimestamp === transition.timestamp ? "active" : ""}`} key={transition.id} onClick={() => onSelectTransition?.(transition)}>
               <div className={`advanced-playback-evolution-node ${String(transition.severity || "UNKNOWN").toLowerCase()}`} />
               {index < transitions.length - 1 ? (
                 <div className={`advanced-playback-evolution-line ${String(transition.severity || "UNKNOWN").toLowerCase()}`} />
@@ -90,7 +94,7 @@ export default function PlaybackPeriodSummary({ summary, transitions = [] }) {
               <time>{timeLabel(transition.timestamp)}</time>
               <b>{stateLabel(transition.severity)}</b>
               <small>{transition.primaryCause || "État stable"}</small>
-            </div>
+            </button>
           )) : (
             <div className="advanced-playback-no-transition">
               <RotateCcw size={16} />

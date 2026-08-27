@@ -4,7 +4,6 @@ import { createElement, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Bell,
   Broadcast,
   CaretRight,
   Clock,
@@ -67,11 +66,6 @@ const supervisionNav = [
         label: "Ruche opérationnelle",
         icon: House,
       },
-      {
-        id: "notifications",
-        label: "Notifications",
-        icon: Bell,
-      },
     ],
   },
   {
@@ -84,7 +78,7 @@ const supervisionNav = [
       },
       {
         id: "decisions",
-        label: "Centre de décisions",
+        label: "Centre d’observations",
         icon: ShieldCheck,
       },
     ],
@@ -231,7 +225,7 @@ export default function AppShell() {
   const [workspace, setWorkspace] = useState("supervision");
   const [screen, setScreen] = useState("dashboard");
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [selectedHiveId, setSelectedHiveId] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [threeDGateOpen, setThreeDGateOpen] = useState(false);
@@ -512,26 +506,6 @@ export default function AppShell() {
           </span>
 
           <div className="top-actions">
-            <button
-              className={`icon-btn top-notification-btn ${
-                screen === "notifications" ? "active" : ""
-              }`}
-              type="button"
-              onClick={() => goToScreen("notifications")}
-              aria-label="Ouvrir les notifications"
-              title="Notifications"
-            >
-              <Bell size={18} />
-
-              {technicalIncidentCount > 0 && (
-                <i>
-                  {technicalIncidentCount > 9
-                    ? "9+"
-                    : technicalIncidentCount}
-                </i>
-              )}
-            </button>
-
             <div className="date">
               <Clock size={17} />
 

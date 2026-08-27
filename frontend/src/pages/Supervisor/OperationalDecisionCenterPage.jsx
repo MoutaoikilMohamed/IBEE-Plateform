@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   Search,
   ShieldCheck,
+  Target,
   X,
 } from "lucide-react";
 
@@ -27,6 +28,82 @@ const SEVERITY_META = {
   WARNING: { label: "À surveiller", tone: "watch" },
   CRITICAL: { label: "Critique", tone: "critical" },
 };
+
+// Bascule locale : false restaure la lecture API initiale.
+const operational = false;
+
+const STATIC_OBSERVATIONS = [
+  { id: "OBS-2026-000845", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0945", boot: "BOOT-03", sequence: 845, observedAt: "2026-08-27T10:21:15", receivedAt: "2026-08-27T10:21:17", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "CRITICAL", signal: "TENSION", rule: "POWER_VOLTAGE_CRITICAL", reason: "Tension sous le seuil critique", decidedAt: "2026-08-27T10:21:18" }, signals: [["Alimentation principale", "Disponible", "NORMAL"], ["Alimentation secondaire", "Disponible", "NORMAL"], ["Tension d’alimentation", "9,6 V", "CRITICAL"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000846", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0946", boot: "BOOT-03", sequence: 844, observedAt: "2026-08-27T10:18:00", receivedAt: "2026-08-27T10:22:00", qualification: "INVALIDE", qualificationStep: "COHÉRENCE TEMPORELLE", qualificationCode: "OBSERVATION_OUT_OF_ORDER", qualificationReason: "Observation antérieure à la dernière observation retenue", decision: null, signals: [] },
+  { id: "OBS-2026-000847", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0947", boot: "BOOT-03", sequence: 847, observedAt: "2026-08-27T10:24:12", receivedAt: "2026-08-27T10:24:14", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "WARNING", signal: "PORTE", rule: "DOOR_OPEN_WARNING", reason: "Porte ouverte", decidedAt: "2026-08-27T10:24:15" }, signals: [["Porte", "Ouverte", "WARNING"], ["Alimentation principale", "Disponible", "NORMAL"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000848", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0948", boot: "BOOT-03", sequence: 848, observedAt: "2026-08-27T10:27:03", receivedAt: "2026-08-27T10:27:05", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "NORMAL", signal: "—", rule: "OPERATIONAL_STATE_NORMAL", reason: "Tous les signaux opérationnels sont normaux", decidedAt: "2026-08-27T10:27:06" }, signals: [["Porte", "Fermée", "NORMAL"], ["Alimentation principale", "Disponible", "NORMAL"], ["Alimentation secondaire", "Disponible", "NORMAL"], ["Tension d’alimentation", "12,3 V", "NORMAL"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000849", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0949", boot: "BOOT-03", sequence: 849, observedAt: "2026-08-27T10:30:10", receivedAt: "2026-08-27T10:30:12", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "CRITICAL", signal: "ALIMENTATIONS", rule: "POWER_BOTH_UNAVAILABLE_CRITICAL", reason: "Aucune alimentation disponible", decidedAt: "2026-08-27T10:30:13" }, signals: [["Alimentation principale", "Indisponible", "CRITICAL"], ["Alimentation secondaire", "Indisponible", "CRITICAL"], ["Tension d’alimentation", "9,2 V", "CRITICAL"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000850", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0950", boot: "BOOT-03", sequence: 850, observedAt: "2026-08-27T10:33:20", receivedAt: "2026-08-27T10:33:22", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "NORMAL", signal: "—", rule: "OPERATIONAL_STATE_NORMAL", reason: "Tous les signaux opérationnels sont normaux", decidedAt: "2026-08-27T10:33:23" }, signals: [["Porte", "Fermée", "NORMAL"], ["Alimentation principale", "Disponible", "NORMAL"], ["Alimentation secondaire", "Disponible", "NORMAL"], ["Tension d’alimentation", "12,1 V", "NORMAL"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000851", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0951", boot: "BOOT-03", sequence: 851, observedAt: "2026-08-27T10:36:11", receivedAt: "2026-08-27T10:36:13", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "WARNING", signal: "ALIMENTATION", rule: "BACKUP_POWER_UNAVAILABLE_WARNING", reason: "Alimentation secondaire indisponible", decidedAt: "2026-08-27T10:36:14" }, signals: [["Alimentation principale", "Disponible", "NORMAL"], ["Alimentation secondaire", "Indisponible", "WARNING"], ["Tension d’alimentation", "11,8 V", "WARNING"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000852", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0952", boot: "BOOT-03", sequence: 852, observedAt: "2026-08-27T10:39:04", receivedAt: "2026-08-27T10:39:06", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "NORMAL", signal: "—", rule: "OPERATIONAL_STATE_NORMAL", reason: "Tous les signaux opérationnels sont normaux", decidedAt: "2026-08-27T10:39:07" }, signals: [["Porte", "Fermée", "NORMAL"], ["Alimentation principale", "Disponible", "NORMAL"], ["Alimentation secondaire", "Disponible", "NORMAL"], ["Tension d’alimentation", "12,4 V", "NORMAL"], ["Disponibilité", "Récente", "NORMAL"]] },
+  { id: "OBS-2026-000853", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0953", boot: "BOOT-03", sequence: 853, observedAt: "2026-08-27T10:42:00", receivedAt: "2026-08-27T10:47:00", qualification: "INVALIDE", qualificationStep: "COHÉRENCE TEMPORELLE", qualificationCode: "OUT_OF_ORDER", qualificationReason: "Observation antérieure à la dernière observation retenue", decision: null, signals: [] },
+];
+
+function staticDecisionSummary(observation) {
+  const severity = observation.decision?.state || "NORMAL";
+  return {
+    id: observation.id,
+    hive_id: 412,
+    hive_name: observation.hive,
+    global_severity: severity,
+    primary_reasons: observation.decision ? [observation.decision.rule] : [],
+    evaluated_at: observation.decision?.decidedAt || observation.receivedAt,
+    observed_at: observation.observedAt,
+    observation,
+    local_decisions: Object.fromEntries(observation.signals.map(([domain, state, signalSeverity]) => [domain, { state, severity: signalSeverity }])),
+  };
+}
+
+function staticDetailFromObservation(observation) {
+  const decision = staticDecisionSummary(observation);
+  return {
+    decision,
+    observation,
+    rules: observation.signals.map(([domain, state, severity]) => ({ domain, state, severity })),
+    qualification: observation.qualification,
+  };
+}
+
+function normalizedStaticSignals(observation) {
+  if (observation.qualification === "INVALIDE") return [];
+  const defaults = new Map([
+    ["Porte", ["Porte", "Fermée", "NORMAL"]],
+    ["Alimentation principale", ["Alimentation principale", "Disponible", "NORMAL"]],
+    ["Alimentation secondaire", ["Alimentation secondaire", "Disponible", "NORMAL"]],
+    ["Tension d’alimentation", ["Tension d’alimentation", "12,2 V", "NORMAL"]],
+    ["Disponibilité", ["Disponibilité de communication", "État dérivé — Récente", "NORMAL"]],
+    ["Disponibilité de communication", ["Disponibilité de communication", "État dérivé — Récente", "NORMAL"]],
+  ]);
+  observation.signals.forEach(([label, state, severity]) => {
+    defaults.set(label, [label === "Disponibilité" ? "Disponibilité de communication" : label, label === "Disponibilité" ? `État dérivé — ${state}` : state, severity]);
+  });
+  return ["Porte", "Alimentation principale", "Alimentation secondaire", "Tension d’alimentation", "Disponibilité de communication"]
+    .map((label) => defaults.get(label) || defaults.get("Disponibilité de communication"));
+}
+
+function staticProcessingSteps(observation) {
+  const names = ["Contrat technique", "Contexte organisationnel", "Unicité source et métier", "Cohérence temporelle", "Admissibilité"];
+  const codes = ["CT-VALID", "ORG-OK", "UNIQUE-OK", "TIME-OK", "ADM-OK"];
+  const failedIndex = observation.qualification === "INVALIDE" ? 3 : -1;
+  const steps = names.slice(0, failedIndex >= 0 ? failedIndex + 1 : names.length).map((label, index) => ({
+    step: `STATIC_${index}`,
+    label,
+    status: index === failedIndex ? "INVALIDE" : "VALIDE",
+    occurred_at: index === failedIndex ? observation.receivedAt : null,
+    summary: index === failedIndex ? observation.qualificationReason : "Contrôle validé",
+    details: { code: index === failedIndex ? observation.qualificationCode : codes[index], reason: index === failedIndex ? observation.qualificationReason : "Contrôle validé et conforme." },
+  }));
+  steps.push({ step: "STATIC_QUALIFICATION", label: `Résultat de qualification : ${observation.qualification === "QUALIFIÉE" ? "VALIDE" : "INVALIDE"}`, status: observation.qualification === "QUALIFIÉE" ? "VALIDE" : "INVALIDE", occurred_at: observation.qualification === "QUALIFIÉE" ? observation.receivedAt : observation.receivedAt, summary: observation.qualification === "QUALIFIÉE" ? "Observation qualifiée prête pour décision." : observation.qualificationReason, details: { code: observation.qualification === "QUALIFIÉE" ? "QUAL-OK" : observation.qualificationCode, reason: observation.qualificationReason } });
+  if (observation.decision) {
+    steps.push({ step: "STATIC_DECISION", label: "Décision opérationnelle", status: observation.decision.state, occurred_at: observation.decision.decidedAt, summary: `${severityMeta(observation.decision.state).label} produite et validée.`, details: { global_state: severityMeta(observation.decision.state).label, decided_at: observation.decision.decidedAt, rule: observation.decision.rule, signal: observation.decision.signal, reason: observation.decision.reason } });
+  }
+  return { staticObservation: observation, decision: staticDecisionSummary(observation), steps };
+}
 
 function severityMeta(value) {
   return SEVERITY_META[String(value || "").toUpperCase()] || {
@@ -178,6 +255,19 @@ function SeverityBadge({ severity }) {
 }
 
 function DecisionListItem({ decision, selected, onSelect }) {
+  if (operational && decision.observation) {
+    const observation = decision.observation;
+    return (
+      <button type="button" className={`odc-decision-row odc-static-row--${observation.decision?.state?.toLowerCase() || "none"} ${selected ? "is-selected" : ""}`} onClick={onSelect} aria-pressed={selected}>
+        <div className="odc-decision-row__heading">
+          <div><strong>{observation.hive}</strong><time>{formatTimestamp(observation.observedAt)}</time></div>
+          <span className="odc-static-badges"><span className={`odc-status-badge ${observation.qualification === "QUALIFIÉE" ? "is-valid" : "is-invalid"}`}>{observation.qualification}</span>{observation.decision ? <SeverityBadge severity={observation.decision.state} /> : <span className="odc-status-badge is-none">SANS DÉCISION</span>}</span>
+        </div>
+        <p>ID observation · {observation.id}</p>
+        <small>{observation.source} · {observation.delivery} · {observation.boot} / SEQ-{observation.sequence}</small>
+      </button>
+    );
+  }
   const localCount = Object.keys(decision.local_decisions || {}).length;
   const primaryReason = decision.primary_reasons?.[0];
 
@@ -212,7 +302,7 @@ function DetailFact({ label, value, technical = false }) {
 
 function DecisionDetail({ detail, loading, error, onOpenTrace, onOpenTwin }) {
   if (loading) {
-    return <aside className="odc-detail odc-detail--status"><LoaderCircle className="odc-spin" size={24} /><p>Chargement de la trace de décision…</p></aside>;
+    return <aside className="odc-detail odc-detail--status"><LoaderCircle className="odc-spin" size={24} /><p>Chargement des éléments de décision…</p></aside>;
   }
 
   if (error) {
@@ -220,7 +310,25 @@ function DecisionDetail({ detail, loading, error, onOpenTrace, onOpenTwin }) {
   }
 
   if (!detail?.decision) {
-    return <aside className="odc-detail odc-detail--status"><ShieldCheck size={24} /><p>Sélectionnez une décision pour consulter les éléments de traçabilité disponibles.</p></aside>;
+    return <aside className="odc-detail odc-detail--status"><ShieldCheck size={24} /><p>Sélectionnez une observation pour consulter ses informations.</p></aside>;
+  }
+
+  if (operational && detail.observation) {
+    const observation = detail.observation;
+    const signalRows = normalizedStaticSignals(observation);
+    const signalCounts = signalRows.reduce((counts, [, , severity]) => {
+      const key = severity === "CRITICAL" ? "critical" : severity === "WARNING" ? "warning" : "normal";
+      counts[key] += 1;
+      return counts;
+    }, { normal: 0, warning: 0, critical: 0 });
+    return (
+      <aside className="odc-detail" aria-live="polite">
+        <header className="odc-detail__header odc-static-detail-header"><div><span className="odc-eyebrow">DÉTAIL DE L’OBSERVATION</span><h2>{observation.hive}</h2><p>{formatTimestamp(observation.observedAt)} <span className="odc-header-dot">·</span> {observation.source}</p></div><span className={`odc-status-badge ${observation.qualification === "QUALIFIÉE" ? "is-valid" : "is-invalid"}`}>{observation.qualification}</span></header>
+        <section className={`odc-detail__section odc-final odc-final--${observation.qualification === "QUALIFIÉE" ? "normal" : "critical"}`}><span className="odc-section-label">Identification</span><div className="odc-static-facts"><span><b>ID observation</b><strong>{observation.id}</strong></span><span><b>Livraison source</b><strong>{observation.delivery}</strong></span><span><b>Boot / Séquence</b><strong>{observation.boot} / SEQ-{observation.sequence}</strong></span><span><b>Source</b><strong>{observation.source}</strong></span><span><b>Date réception</b><strong>{formatTimestamp(observation.receivedAt)}</strong></span></div></section>
+        <section className="odc-detail__section odc-signals-section"><div className="odc-section-heading"><span><span className="odc-section-label">Signaux évalués pour cette observation</span><p className="odc-availability-note">Porte, alimentations, tension et disponibilité de communication.</p></span><span className="odc-signal-total">{signalRows.length} signaux</span></div><div className="odc-signal-summary"><span className="is-normal"><i />{signalCounts.normal} normaux</span><span className="is-warning"><i />{signalCounts.warning} à surveiller</span><span className="is-critical"><i />{signalCounts.critical} critiques</span></div><div className="odc-rules-list">{signalRows.length ? signalRows.map(([label, state, severity], index) => <article className={`odc-rule odc-signal-card odc-signal-card--${severity.toLowerCase()}`} key={label}><span className="odc-signal-index">{String(index + 1).padStart(2, "0")}</span><div><strong>{label}</strong><small>{label === "Disponibilité de communication" ? "État dérivé — calculé à partir de la dernière actualisation" : "Signal opérationnel contrôlé"}</small></div><div className="odc-rule__result"><SeverityBadge severity={severity} /><span>{state}</span></div><span className="odc-signal-pulse">{severity === "NORMAL" ? "✓" : "!"}</span></article>) : <p className="odc-empty-signals">Aucun signal exploitable après l’arrêt de la qualification.</p>}</div></section>
+        <footer className="odc-detail__actions"><button type="button" className="odc-button odc-button--primary" onClick={onOpenTrace}><GitBranch size={16} />Voir qualification et décision</button><button type="button" className="odc-button odc-button--secondary" onClick={() => onOpenTwin(412)}><ExternalLink size={16} />Voir la ruche</button></footer>
+      </aside>
+    );
   }
 
   const { decision, observation, rules = [], projection, availability = {} } = detail;
@@ -298,14 +406,15 @@ function DecisionDetail({ detail, loading, error, onOpenTrace, onOpenTwin }) {
 
 function TraceStep({ step, isLast, expanded, onToggle }) {
   const status = String(step.status || "").toUpperCase();
-  const statusTone = status.includes("CRITICAL") ? "critical" : status.includes("WARNING") || status.includes("DEGRADED") ? "watch" : status.includes("PARTIAL") || status.includes("NOT_PERSISTED") ? "partial" : "normal";
+  const statusTone = status.includes("INVALIDE") ? "critical" : status.includes("CRITICAL") ? "critical" : status.includes("WARNING") || status.includes("DEGRADED") ? "watch" : status.includes("PARTIAL") || status.includes("NOT_PERSISTED") ? "partial" : "normal";
+  const isDecisionStep = step.step === "STATIC_DECISION";
   const rules = step.details?.rules || [];
   const hasDetails = Object.keys(step.details || {}).length > 0;
 
   return (
     <li className={`odc-trace-step odc-trace-step--${statusTone}`}>
       <button type="button" className="odc-trace-step__button" onClick={onToggle} aria-expanded={expanded}>
-        <span className="odc-trace-step__icon">{statusTone === "partial" ? <AlertTriangle size={15} /> : <CheckCircle2 size={15} />}</span>
+        <span className="odc-trace-step__icon">{isDecisionStep ? <Target size={15} /> : statusTone === "partial" || statusTone === "critical" ? <AlertTriangle size={15} /> : <CheckCircle2 size={15} />}</span>
         <span className="odc-trace-step__main">
           <strong>{step.label}</strong>
           <small>{step.summary}</small>
@@ -318,6 +427,11 @@ function TraceStep({ step, isLast, expanded, onToggle }) {
         <div className="odc-trace-step__details">
           {rules.length > 0 && <div className="odc-trace-rules">{rules.map((rule) => <span key={rule.domain}><b>{rule.rule_code || rule.label}</b><em>{rule.version || "Version non persistée"} · {readableCode(rule.severity)}</em></span>)}</div>}
           {step.details?.primary_reasons?.length > 0 && <p><b>Justification :</b> {step.details.primary_reasons.map((reason) => readableCode(reason)).join(" · ")}</p>}
+          {step.details?.code && <p><b>Code :</b> {step.details.code}</p>}
+          {step.details?.global_state && <p><b>État global :</b> {step.details.global_state}</p>}
+          {step.details?.decided_at && <p><b>Décidée le :</b> {formatTimestamp(step.details.decided_at)}</p>}
+          {step.details?.rule && <p><b>Règle :</b> {step.details.rule}</p>}
+          {step.details?.reason && <p><b>Motif :</b> {step.details.reason}</p>}
           {step.details?.source && <p><b>Source :</b> {readableCode(step.details.source)}</p>}
           {step.details?.source_event_id && <p><b>Événement source :</b> <code>{step.details.source_event_id}</code></p>}
           {step.details?.correlation_id === null && <p><b>Correlation ID :</b> non persisté</p>}
@@ -347,16 +461,17 @@ function DecisionTraceModal({ trace, loading, error, onClose }) {
     <div className="odc-modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section className="odc-modal" role="dialog" aria-modal="true" aria-labelledby="odc-trace-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className="odc-modal__header">
-          <div><span className="odc-eyebrow">TRACE DU PARCOURS DE DÉCISION</span><h2 id="odc-trace-title">{decision?.hive_name || "Décision opérationnelle"}</h2><p>{decision ? `${formatTimestamp(decision.evaluated_at)} · ${severityMeta(decision.global_severity).label}` : "Chargement de la décision…"}</p></div>
+          <div><span className="odc-eyebrow">QUALIFICATION ET DÉCISION DE L’OBSERVATION</span><h2 id="odc-trace-title">{decision?.hive_name || "Observation opérationnelle"}</h2><p>{decision ? `${formatTimestamp(decision.evaluated_at)} · ${severityMeta(decision.global_severity).label}` : "Chargement de l’observation…"}</p></div>
           <button type="button" className="odc-icon-button" onClick={onClose} aria-label="Fermer le parcours de décision"><X size={19} /></button>
         </header>
         <div className="odc-modal__body">
-          {loading && <div className="odc-modal__status"><LoaderCircle className="odc-spin" size={24} />Chargement de la trace persistée…</div>}
+          {trace?.staticObservation && <div className="odc-modal-observation-meta"><span><b>Observation ID</b><strong>{trace.staticObservation.id}</strong></span><span><b>Séquence</b><strong>SEQ-{trace.staticObservation.sequence}</strong></span><span><b>Livraison source</b><strong>{trace.staticObservation.delivery}</strong></span><span><b>Date observation</b><strong>{formatTimestamp(trace.staticObservation.observedAt)}</strong></span></div>}
+          {loading && <div className="odc-modal__status"><LoaderCircle className="odc-spin" size={24} />Chargement des étapes de traitement…</div>}
           {error && <div className="odc-modal__status odc-modal__status--error"><CircleAlert size={24} />{error}</div>}
           {trace && <>
-            {trace.partial && <div className="odc-trace-partial"><Eye size={16} /><span><b>Trace partielle disponible</b><small>Seules les étapes dont la preuve est conservée sont détaillées.</small></span></div>}
+            {trace.partial && !trace.staticObservation && <div className="odc-trace-partial"><Eye size={16} /><span><b>Informations partielles disponibles</b><small>Seules les étapes dont la preuve est conservée sont détaillées.</small></span></div>}
             <ol className="odc-trace-list">{trace.steps?.map((step, index) => <TraceStep key={step.step} step={step} isLast={index === trace.steps.length - 1} expanded={expandedSteps.has(step.step)} onToggle={() => toggleStep(step.step)} />)}</ol>
-            {trace.missing_details?.length > 0 && <section className="odc-trace-missing"><b>Détails non persistés</b><ul>{trace.missing_details.map((detail) => <li key={detail}>{detail}</li>)}</ul></section>}
+            {trace.missing_details?.length > 0 && !trace.staticObservation && <section className="odc-trace-missing"><b>Détails non persistés</b><ul>{trace.missing_details.map((detail) => <li key={detail}>{detail}</li>)}</ul></section>}
           </>}
         </div>
         <footer className="odc-modal__footer"><button type="button" className="odc-button odc-button--secondary" onClick={onClose}>Fermer</button></footer>
@@ -379,6 +494,14 @@ export default function OperationalDecisionCenterPage({ openTwin }) {
   const [usingDashboardFallback, setUsingDashboardFallback] = useState(false);
 
   useEffect(() => {
+    if (operational) {
+      const nextDecisions = STATIC_OBSERVATIONS.map(staticDecisionSummary);
+      setDecisions(nextDecisions);
+      setSelectedId(nextDecisions[0]?.id || null);
+      setUsingDashboardFallback(false);
+      setListState({ loading: false, error: "" });
+      return undefined;
+    }
     let active = true;
     getOperationalDecisions({ limit: 250 })
       .then((payload) => {
@@ -397,6 +520,12 @@ export default function OperationalDecisionCenterPage({ openTwin }) {
 
   useEffect(() => {
     if (!selectedId) {
+      return undefined;
+    }
+    if (operational) {
+      const observation = STATIC_OBSERVATIONS.find((item) => item.id === selectedId);
+      setDetail(observation ? staticDetailFromObservation(observation) : null);
+      setDetailState({ loading: false, error: "" });
       return undefined;
     }
     let active = true;
@@ -423,10 +552,17 @@ export default function OperationalDecisionCenterPage({ openTwin }) {
   const visibleDecisions = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("fr");
     return decisions.filter((decision) => {
-      const matchingSeverity = severityFilter === "ALL"
-        || (severityFilter === "WATCH" && isWatchSeverity(decision.global_severity))
-        || decision.global_severity === severityFilter;
-      const haystack = [decision.hive_name, decision.source_event_id, decision.policy_version, ...(decision.primary_reasons || [])]
+      const observation = decision.observation;
+      const matchingSeverity = operational
+        ? severityFilter === "ALL"
+          || (severityFilter === "QUALIFIED" && observation?.qualification === "QUALIFIÉE")
+          || (severityFilter === "INVALID" && observation?.qualification === "INVALIDE")
+          || (severityFilter === "WITH_DECISION" && Boolean(observation?.decision))
+          || (severityFilter === "WITHOUT_DECISION" && !observation?.decision)
+        : severityFilter === "ALL"
+          || (severityFilter === "WATCH" && isWatchSeverity(decision.global_severity))
+          || decision.global_severity === severityFilter;
+      const haystack = [decision.hive_name, decision.source_event_id, decision.policy_version, observation?.id, observation?.delivery, observation?.boot, ...(decision.primary_reasons || [])]
         .filter(Boolean)
         .join(" ")
         .toLocaleLowerCase("fr");
@@ -436,6 +572,13 @@ export default function OperationalDecisionCenterPage({ openTwin }) {
 
   const openTrace = async () => {
     if (!selectedId) return;
+    if (operational) {
+      const observation = STATIC_OBSERVATIONS.find((item) => item.id === selectedId);
+      setTrace(staticProcessingSteps(observation));
+      setTraceOpen(true);
+      setTraceState({ loading: false, error: "" });
+      return;
+    }
     setTraceOpen(true);
     setTrace(null);
     setTraceState({ loading: true, error: "" });
@@ -467,18 +610,18 @@ export default function OperationalDecisionCenterPage({ openTwin }) {
 
   return <>
     <header className="odc-page-header">
-      <div><span className="odc-eyebrow">SUPERVISION OPÉRATIONNELLE</span><h1>Centre de décisions opérationnelles</h1><p>Décisions produites et trace de leur traitement</p></div>
+      <div><span className="odc-eyebrow">SUPERVISION OPÉRATIONNELLE</span><h1>{operational ? "Centre d’observations opérationnelles" : "Centre de décisions opérationnelles"}</h1><p>{operational ? "Qualification des observations et décisions associées" : "Décisions produites et éléments de traitement"}</p></div>
       <div className="odc-readonly"><ShieldCheck size={16} />Lecture seule</div>
     </header>
 
     <main className="odc-workspace">
-      <section className="odc-list-panel" aria-label="Liste des décisions opérationnelles">
-        <header className="odc-list-panel__header"><div><span className="odc-eyebrow">DÉCISIONS</span><h2>Décisions persistées</h2></div><span>{visibleDecisions.length} affichée{visibleDecisions.length > 1 ? "s" : ""}</span></header>
+        <section className="odc-list-panel" aria-label={operational ? "Liste des observations opérationnelles" : "Liste des décisions opérationnelles"}>
+        <header className="odc-list-panel__header"><div><span className="odc-eyebrow">{operational ? "OBSERVATIONS" : "DÉCISIONS"}</span><h2>{operational ? "Observations reçues" : "Décisions persistées"}</h2></div><span>{visibleDecisions.length} affichée{visibleDecisions.length > 1 ? "s" : ""}</span></header>
         {usingDashboardFallback && <p className="odc-fallback-note">Lecture depuis la synthèse persistée du tableau de bord ; le détail complet sera disponible après redémarrage du backend.</p>}
         <div className="odc-filters">
           <label className="odc-search"><Search size={16} /><span className="sr-only">Rechercher une ruche</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher une ruche…" /></label>
-          <div className="odc-segments" aria-label="Filtrer les décisions par gravité">
-            {[{ value: "ALL", label: "Toutes" }, { value: "NORMAL", label: "Normal" }, { value: "WATCH", label: "À surveiller" }, { value: "CRITICAL", label: "Critique" }].map((filter) => <button type="button" key={filter.value} className={severityFilter === filter.value ? "is-active" : ""} onClick={() => setSeverityFilter(filter.value)}>{filter.label}</button>)}
+          <div className="odc-segments" aria-label={operational ? "Filtrer les observations" : "Filtrer les décisions par gravité"}>
+            {(operational ? [{ value: "ALL", label: "Toutes" }, { value: "QUALIFIED", label: "Qualifiées" }, { value: "INVALID", label: "Invalides" }, { value: "WITH_DECISION", label: "Avec décision" }, { value: "WITHOUT_DECISION", label: "Sans décision" }] : [{ value: "ALL", label: "Toutes" }, { value: "NORMAL", label: "Normal" }, { value: "WATCH", label: "À surveiller" }, { value: "CRITICAL", label: "Critique" }]).map((filter) => <button type="button" key={filter.value} className={severityFilter === filter.value ? "is-active" : ""} onClick={() => setSeverityFilter(filter.value)}>{filter.label}</button>)}
           </div>
         </div>
         <div className="odc-decision-list">

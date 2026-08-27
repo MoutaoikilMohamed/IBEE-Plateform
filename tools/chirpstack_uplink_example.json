@@ -23,7 +23,7 @@
   "object": {
     "door": 0,
     "humidityMaxUptimeSec": 7,
-    "temperature": 98.03,
+    "temperature": 100.09,
     "longitude": 0,
     "micStatus": "SILENCE",
     "doorStatus": "FERMEE",

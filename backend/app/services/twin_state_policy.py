@@ -12,7 +12,7 @@ class TwinStatePolicy:
     """Interprets reliable values; it never decides whether data is valid."""
 
     policy_version = "twin-policy-v2"
-
+    
     def evaluate(
         self,
         metrics: dict[str, float],
