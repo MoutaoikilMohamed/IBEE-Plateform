@@ -4,8 +4,11 @@ datasources:
   - name: IBEE Prometheus
     type: prometheus
     uid: ibee_prometheus
+    version: 2
     url: http://prometheus:9090
     access: proxy
+    jsonData:
+      httpMethod: GET
     isDefault: false
     editable: false
   - name: IBEE_DB
