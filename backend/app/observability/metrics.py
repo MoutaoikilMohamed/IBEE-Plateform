@@ -30,6 +30,22 @@ _ADAPTER_RESULTS = {
     "other",
 }
 
+_CONTEXT_RESULTS = {
+    "resolved",
+    "unresolved",
+    "other",
+}
+
+_CONTEXT_REASONS = {
+    "none",
+    "equipment_unknown",
+    "hive_unassigned",
+    "hive_inactive",
+    "apiary_inactive",
+    "profile_unassigned",
+    "other",
+}
+
 _TRUST_RESULTS = {
     "new",
     "duplicate_source",
@@ -40,9 +56,10 @@ _TRUST_RESULTS = {
 
 _REJECTION_STAGES = {
     "contract",
-    "trust",
     "context",
+    "trust",
     "temporal",
+    "admissibility",
     "other",
 }
 
@@ -77,7 +94,6 @@ _FUTURE_TIMESTAMP_STATUSES = {
 
 _DECISION_STATES = {
     "NORMAL",
-    "DEGRADED",
     "WARNING",
     "CRITICAL",
     "other",
@@ -96,8 +112,8 @@ _PROJECTION_RESULTS = {
 }
 
 _SIGNAL_ADMISSIBILITY_RESULTS = {
-    "admissible",
-    "unavailable",
+    "exploitable",
+    "non_exploitable",
     "other",
 }
 
@@ -131,12 +147,23 @@ ADAPTER_MAPPING = Counter(
 
 
 # ============================================================
+# ORGANIZATIONAL CONTEXT
+# ============================================================
+
+CONTEXT_RESOLUTION = Counter(
+    "ibee_context_resolution",
+    "Organizational context resolution outcomes.",
+    ("result", "reason"),
+)
+
+
+# ============================================================
 # TRUST / IDEMPOTENCY
 # ============================================================
 
 TRUST_CHECK = Counter(
     "ibee_trust_check",
-    "Idempotency and trust check outcomes.",
+    "Source and business idempotency outcomes.",
     ("result",),
 )
 
@@ -151,7 +178,6 @@ EVENTS_REJECTED = Counter(
 # TEMPORAL QUALITY
 # ============================================================
 
-# Global classification kept for compatibility / optional use.
 TEMPORAL_CLASSIFICATION = Counter(
     "ibee_temporal_classification",
     "Temporal validation classifications.",
@@ -166,7 +192,7 @@ EVENT_FRESHNESS = Counter(
 
 EVENT_ORDER = Counter(
     "ibee_event_order",
-    "Ordering assessment based on boot_id and sequence_number.",
+    "Ordering assessment based on the observation sequence and retained state.",
     ("status",),
 )
 
@@ -185,10 +211,6 @@ SIGNAL_ADMISSIBILITY = Counter(
 
 # ============================================================
 # TEMPORAL / PERFORMANCE HISTOGRAMS
-# ============================================================
-# Advanced diagnostic metrics are retained for technical diagnosis,
-# but the soutenance dashboard exposes only the two backend-controlled
-# performance metrics defined below: pipeline processing and Shadow projection.
 # ============================================================
 
 EVENT_AGE_SECONDS = Histogram(
@@ -240,6 +262,7 @@ DECISION_DURATION_SECONDS = Histogram(
         0.01,
         0.025,
         0.05,
+        0.075,
         0.1,
         0.25,
         0.5,
@@ -274,9 +297,6 @@ PERSISTENCE = Counter(
 # ============================================================
 # DIGITAL SHADOW
 # ============================================================
-# PRESENTATION PERFORMANCE METRIC 2/2:
-# decision/evaluation completed -> persisted Digital Shadow projection.
-# This is intentionally backend-side only; it does not measure Unity render time.
 
 SHADOW_PROJECTION = Counter(
     "ibee_shadow_projection",
@@ -293,6 +313,7 @@ SHADOW_PROJECTION_DURATION_SECONDS = Histogram(
         0.01,
         0.025,
         0.05,
+        0.075,
         0.1,
         0.25,
         0.5,
@@ -306,9 +327,6 @@ SHADOW_PROJECTION_DURATION_SECONDS = Histogram(
 # ============================================================
 # COMPLETE I-BEE PROCESSING
 # ============================================================
-# PRESENTATION PERFORMANCE METRIC 1/2:
-# backend received_at -> persisted Digital Shadow projected_at.
-# This isolates I-BEE internal processing from upstream IoT/source clock delays.
 
 PIPELINE_PROCESSING_DURATION_SECONDS = Histogram(
     "ibee_pipeline_processing_duration_seconds",
@@ -319,7 +337,9 @@ PIPELINE_PROCESSING_DURATION_SECONDS = Histogram(
         0.01,
         0.025,
         0.05,
+        0.075,
         0.1,
+        0.15,
         0.25,
         0.5,
         1,
@@ -361,9 +381,7 @@ def _bounded(
     allowed: set[str],
     fallback: str = "other",
 ) -> str:
-    """
-    Prevent accidental high/unbounded cardinality.
-    """
+    """Prevent accidental high/unbounded cardinality."""
     return value if value in allowed else fallback
 
 
@@ -371,12 +389,7 @@ def _observe_non_negative(
     histogram: Histogram,
     seconds: float,
 ) -> None:
-    """
-    Negative durations must not pollute latency histograms.
-
-    Future timestamps are classified separately through the
-    temporal controls.
-    """
+    """Do not pollute latency histograms with negative durations."""
     if seconds >= 0:
         histogram.observe(seconds)
 
@@ -403,6 +416,24 @@ def record_adapter_mapping(result: str) -> None:
     ).inc()
 
 
+def record_context_resolution(
+    result: str,
+    reason: str = "none",
+) -> None:
+    bounded_result = _bounded(result, _CONTEXT_RESULTS)
+    bounded_reason = _bounded(reason, _CONTEXT_REASONS)
+
+    if bounded_result == "resolved":
+        bounded_reason = "none"
+    elif bounded_reason == "none":
+        bounded_reason = "other"
+
+    CONTEXT_RESOLUTION.labels(
+        result=bounded_result,
+        reason=bounded_reason,
+    ).inc()
+
+
 def record_trust_check(result: str) -> None:
     TRUST_CHECK.labels(
         result=_bounded(result, _TRUST_RESULTS)
@@ -411,9 +442,7 @@ def record_trust_check(result: str) -> None:
 
 def record_rejection(stage: str) -> None:
     """
-    IMPORTANT:
-    Call this exactly once for a rejected event if the Grafana
-    "rejection rate" is intended to represent rejected EVENTS.
+    Record this once per event stopped by the qualification pipeline.
     """
     EVENTS_REJECTED.labels(
         stage=_bounded(stage, _REJECTION_STAGES)
@@ -445,35 +474,35 @@ def record_future_timestamp(status: str) -> None:
 
 
 def record_signal_admissibility(result: str) -> None:
+    aliases = {
+        "admissible": "exploitable",
+        "available": "exploitable",
+        "unavailable": "non_exploitable",
+        "invalid": "non_exploitable",
+    }
+    normalized = aliases.get(result, result)
     SIGNAL_ADMISSIBILITY.labels(
-        result=_bounded(result, _SIGNAL_ADMISSIBILITY_RESULTS)
+        result=_bounded(normalized, _SIGNAL_ADMISSIBILITY_RESULTS)
     ).inc()
 
 
 def observe_event_age_seconds(seconds: float) -> None:
-    _observe_non_negative(
-        EVENT_AGE_SECONDS,
-        seconds,
-    )
+    _observe_non_negative(EVENT_AGE_SECONDS, seconds)
 
 
 def observe_transport_wait_seconds(seconds: float) -> None:
-    _observe_non_negative(
-        TRANSPORT_WAIT_SECONDS,
-        seconds,
-    )
+    _observe_non_negative(TRANSPORT_WAIT_SECONDS, seconds)
 
 
 def observe_decision_duration_seconds(seconds: float) -> None:
-    _observe_non_negative(
-        DECISION_DURATION_SECONDS,
-        seconds,
-    )
+    _observe_non_negative(DECISION_DURATION_SECONDS, seconds)
 
 
 def record_decision(state: str) -> None:
+    # Backward compatibility with an earlier state name.
+    normalized = "WARNING" if state == "DEGRADED" else state
     DECISIONS.labels(
-        state=_bounded(state, _DECISION_STATES)
+        state=_bounded(normalized, _DECISION_STATES)
     ).inc()
 
 
@@ -489,31 +518,16 @@ def record_shadow_projection(result: str) -> None:
     ).inc()
 
 
-def observe_shadow_projection_duration_seconds(
-    seconds: float,
-) -> None:
-    _observe_non_negative(
-        SHADOW_PROJECTION_DURATION_SECONDS,
-        seconds,
-    )
+def observe_shadow_projection_duration_seconds(seconds: float) -> None:
+    _observe_non_negative(SHADOW_PROJECTION_DURATION_SECONDS, seconds)
 
 
-def observe_pipeline_processing_duration_seconds(
-    seconds: float,
-) -> None:
-    _observe_non_negative(
-        PIPELINE_PROCESSING_DURATION_SECONDS,
-        seconds,
-    )
+def observe_pipeline_processing_duration_seconds(seconds: float) -> None:
+    _observe_non_negative(PIPELINE_PROCESSING_DURATION_SECONDS, seconds)
 
 
-def observe_end_to_end_latency_seconds(
-    seconds: float,
-) -> None:
-    _observe_non_negative(
-        END_TO_END_LATENCY_SECONDS,
-        seconds,
-    )
+def observe_end_to_end_latency_seconds(seconds: float) -> None:
+    _observe_non_negative(END_TO_END_LATENCY_SECONDS, seconds)
 
 
 # ============================================================
@@ -521,7 +535,5 @@ def observe_end_to_end_latency_seconds(
 # ============================================================
 
 def render_metrics() -> bytes:
-    """
-    Prometheus exposition format returned by /metrics.
-    """
+    """Prometheus exposition format returned by /metrics."""
     return generate_latest()

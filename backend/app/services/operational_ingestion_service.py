@@ -37,6 +37,7 @@ from app.observability.metrics import (
     observe_transport_wait_seconds,
     record_adapter_mapping,
     record_contract_validation,
+    record_context_resolution,
     record_decision,
     record_event_consumed,
     record_event_freshness,
@@ -155,12 +156,18 @@ class OperationalIngestionService:
                 ).resolve(command)
             except OperationalContextResolutionError as exc:
                 await self._complete_reservation(session, idempotency.processed_event_id if idempotency is not None else None, "rejected")
+                record_context_resolution(
+                    "unresolved",
+                    self._context_metric_reason(exc.code),
+                )
                 record_rejection("context")
                 return OperationalIngestionOutcome(
                     status="context_rejected",
                     reason_code=exc.code,
                     source_event_id=command.source_event_id,
                 )
+
+            record_context_resolution("resolved")
 
             twin = (await session.execute(
                 select(OperationalTwin).where(OperationalTwin.hive_id == context.hive.id)
@@ -283,6 +290,19 @@ class OperationalIngestionService:
         if reason_code == "CROSS_SOURCE_DUPLICATE":
             return "duplicate_business"
         return "duplicate_source"
+
+    @staticmethod
+    def _context_metric_reason(reason_code: str) -> str:
+        reason_by_code = {
+            "DEVICE_NOT_REGISTERED": "equipment_unknown",
+            "DEVICE_NOT_ALLOWED": "equipment_unknown",
+            "DEVICE_NOT_COUPLED_TO_HIVE": "hive_unassigned",
+            "HIVE_NOT_OPERATIONAL": "hive_inactive",
+            "HIVE_CONFLICT": "hive_inactive",
+            "OPERATIONAL_PROFILE_NOT_ATTACHED": "profile_unassigned",
+            "OPERATIONAL_PROFILE_NOT_AVAILABLE": "profile_unassigned",
+        }
+        return reason_by_code.get(reason_code, "other")
 
     @staticmethod
     def _temporal_metric_status(temporal) -> str:
