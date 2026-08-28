@@ -137,7 +137,7 @@ const SEVERITY_COLORS = {
 };
 
 // Bascule locale : false restaure les données projetées normales.
-const operational = false;
+const operational = true;
 const OPERATIONAL_STATIC_NOW = "2026-08-27T15:21:07+01:00";
 
 const OPERATIONAL_HIVE_STATES = [

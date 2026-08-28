@@ -13,7 +13,7 @@ const GROUND_OUTER = "#d9e7d2";
 const GROUND_MAIN = "#c7dab9";
 const GROUND_CENTER = "#d3e2ca";
 const GROUND_BOUNDARY = "#799b6c";
-const operational = false;
+const operational = true;
 
 function stateColor(severity) {
   if (severity === "CRITICAL") return "#e14b4b";

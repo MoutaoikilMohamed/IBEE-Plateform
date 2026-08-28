@@ -73,7 +73,7 @@ const TOOL_ITEMS = [
   },
 ];
 
-const operational = false;
+const operational = true;
 
 const DEMO_SNAPSHOTS = [
   { temperature_c: 34.2, humidity_pct: 62, weight_kg: 41.8, battery_v: 3.9, sound_level: 45, door_open: false },
