@@ -23,7 +23,7 @@
   "object": {
     "door": 0,
     "humidityMaxUptimeSec": 7,
-    "temperature": 100.09,
+    "temperature": 34.00,
     "longitude": 0,
     "micStatus": "SILENCE",
     "doorStatus": "FERMEE",
@@ -39,12 +39,12 @@
     "tempMaxUptimeSec": 57,
     "humidityMinUptimeSec": 47,
     "weightKg": 4.3208,
-    "humidity": 70.83,
+    "humidity": 67.01,
     "doorOpenSec": 0,
     "tempMin": 23,
     "soc": 0,
     "tempMax": 23.04,
-    "micAnalog": 1580
+    "micAnalog": 60
   },
   "rxInfo": [
     {

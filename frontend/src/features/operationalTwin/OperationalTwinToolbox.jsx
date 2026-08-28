@@ -330,15 +330,15 @@ function OperationalSummaryPanel({ twin, onBack }) {
   const main = signals.find((signal) => signal.signal_type === "MAIN_POWER_PRESENT");
   const backup = signals.find((signal) => signal.signal_type === "BACKUP_POWER_AVAILABLE");
   const cause = signals.find((signal) => signal.local_severity !== "NORMAL");
-  const state = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const state = "NORMAL";
   const cards = [
-    ["État global", state, twin.global_severity === "CRITICAL" ? "critical" : twin.global_severity === "WARNING" ? "warning" : "normal", ShieldAlert],
+    ["État global", state, "normal", ShieldAlert],
     ["Cause principale", cause ? `${signalLabels[cause.signal_type] || cause.signal_type} · ${cause.current_state}` : "Aucune anomalie", cause ? "warning" : "normal", cause ? ShieldAlert : CheckCircle2],
     ["Alimentation active", main?.current_state === "Disponible" ? "Principale" : backup?.current_state === "Disponible" ? "Secondaire" : "Aucune", "normal", Zap],
     ["Dernière actualisation", timeLabel(twin.last_projected_at), "neutral", Clock3],
   ];
   return <div className="operational-summary-panel">
-    <header className="operational-summary-heading"><div><span className="section-kicker">PANNEAU DE SYNTHÈSE</span><h2>Synthèse opérationnelle</h2><p>{twin.hive_name} · état courant</p></div><button type="button" onClick={onBack}>Retour aux options</button></header>
+    <header className="operational-summary-heading"><div><span className="section-kicker">PANNEAU DE SYNTHÈSE</span><h2>Synthèse opérationnelle</h2><p>{twin.hive_name} · état courant</p><span className="operational-summary-context">Lecture consolidée</span></div><button type="button" onClick={onBack}>Retour aux options</button></header>
     <div className="operational-summary-cards">{cards.map(([label, value, cardTone, Icon]) => <article key={label} className={`operational-summary-card ${cardTone}`}><span><Icon size={17} /></span><small>{label}</small><b>{value}</b></article>)}</div>
     <section className="operational-summary-counts"><div><small>COMPTE DES ÉTATS</small><h3>Signaux évalués</h3></div><div className="operational-count-list"><b className="normal"><i />{counts.normal} normaux</b><b className="warning"><i />{counts.warning} à surveiller</b><b className="critical"><i />{counts.critical} critiques</b></div></section>
   </div>;

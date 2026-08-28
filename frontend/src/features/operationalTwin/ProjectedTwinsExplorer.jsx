@@ -156,8 +156,7 @@ function TwinIssueSummary({ issues }) {
       <div className="projected-twin-health-title">
         <AlertTriangle size={16} />
         <span>
-          {issues.length} signal{issues.length > 1 ? "s" : ""} nécessite
-          {issues.length > 1 ? "nt" : ""} une attention
+          {issues.length} signal{issues.length > 1 ? "s" : ""} à surveiller
         </span>
       </div>
 
@@ -280,7 +279,7 @@ function TwinList({ twins, beekeeperOf, onOpen }) {
                     <CheckCircle2 size={15} />
                     <span>
                       <b>Signaux conformes</b>
-                      <small>Aucune attention requise</small>
+                      <small>Aucun signal à surveiller</small>
                     </span>
                   </>
                 )}

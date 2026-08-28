@@ -114,7 +114,7 @@ export default function AdvancedReplayConsole({
             <span>Période</span>
             <select value={period} onChange={(event) => onPeriodChange(event.target.value)}>
               <option value="1H">1 h</option>
-              <option value="24H">24 h</option>
+              <option value="24H">Aujourd’hui</option>
               <option value="7J">7 jours</option>
               <option value="ALL">Historique</option>
             </select>

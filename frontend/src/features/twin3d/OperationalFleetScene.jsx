@@ -13,6 +13,7 @@ const GROUND_OUTER = "#d9e7d2";
 const GROUND_MAIN = "#c7dab9";
 const GROUND_CENTER = "#d3e2ca";
 const GROUND_BOUNDARY = "#799b6c";
+const operational = false;
 
 function stateColor(severity) {
   if (severity === "CRITICAL") return "#e14b4b";
@@ -24,7 +25,7 @@ function stateColor(severity) {
 function stateLabel(severity) {
   const value = String(severity || "NORMAL").toUpperCase();
   if (value === "CRITICAL") return "Critique";
-  if (value === "WARNING" || value === "DEGRADED") return "À suivre";
+  if (value === "WARNING" || value === "DEGRADED") return "À surveiller";
   return "Normal";
 }
 
@@ -39,10 +40,12 @@ function formatClock(value) {
   if (!value) return "—";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "—";
+  const moroccoTime = new Date(parsed.getTime() + 2 * 60 * 60 * 1000);
   return new Intl.DateTimeFormat("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(parsed);
+    timeZone: "UTC",
+  }).format(moroccoTime);
 }
 
 function reasonLabel(reasonCodes = []) {
@@ -110,7 +113,7 @@ function ApiaryGround({ total }) {
   );
 }
 
-function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNew, onAcknowledgeObservation }) {
+function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNew, onAcknowledgeObservation, demoObservation, onAcknowledgeDemoObservation }) {
   const [hovered, setHovered] = useState(false);
   const [observationAcknowledged, setObservationAcknowledged] = useState(false);
   const { scene } = useGLTF(MODEL_URL);
@@ -142,8 +145,24 @@ function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNe
   const color = stateColor(twin.global_severity);
   const previousState = recentChange?.previous_value;
   const nextState = recentChange?.new_value || twin.global_severity;
-  const showObservationBadge = observationIsNew && !observationAcknowledged;
+  const showObservationBadge = Boolean(demoObservation) || (
+    observationIsNew && !observationAcknowledged
+  );
+  const badgeSeverity = demoObservation?.severity || twin.global_severity;
+  const badgeTimestamp = demoObservation
+    ? recentChange?.projected_at || demoObservation.timestamp
+    : recentChange?.projected_at || recentChange?.observed_at || twin.last_projected_at || twin.last_biological_observed_at;
+  const displayedProjection = demoObservation
+    ? recentChange?.projected_at || twin.last_projected_at
+    : twin.last_projected_at;
   const currentState = stateLabel(twin.global_severity);
+  const biologicalSummary = twin.biological_signal_summary;
+  const availableSignals = operational
+    ? (twin.signals || []).filter((signal) => signal.acquisition_status === "OK").length
+    : biologicalSummary?.available ?? 0;
+  const totalSignals = operational
+    ? (twin.signals || []).length
+    : biologicalSummary?.total ?? 0;
 
   useEffect(() => {
     setObservationAcknowledged(false);
@@ -157,6 +176,7 @@ function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNe
         if (showObservationBadge) {
           setObservationAcknowledged(true);
           onAcknowledgeObservation?.(twin.hive_id);
+          onAcknowledgeDemoObservation?.(twin.hive_id);
         }
         onSelect(twin.hive_id);
       }}
@@ -190,11 +210,11 @@ function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNe
           zIndexRange={[40, 0]}
           style={{ pointerEvents: "none" }}
         >
-          <div className={`fleet-hive-change-badge ${severityClass(twin.global_severity)}`}>
+          <div className={`fleet-hive-change-badge ${severityClass(badgeSeverity)}`}>
             <span className="fleet-hive-observation-energy"><Zap size={11} /></span>
             <span className="fleet-hive-badge-copy">
               <b>Observation reçue</b>
-              <small>{recentChange ? `${stateLabel(nextState)} · ${formatClock(recentChange.projected_at || recentChange.observed_at)}` : `État courant : ${currentState}`}</small>
+              <small>{`${stateLabel(badgeSeverity)} · ${formatClock(badgeTimestamp)}`}</small>
             </span>
           </div>
         </Html>
@@ -222,14 +242,13 @@ function FleetHive({ twin, index, total, onSelect, recentChange, observationIsNe
             <dl>
               <div>
                 <dt>Dernière projection</dt>
-                <dd>{formatClock(twin.last_projected_at)}</dd>
+                <dd>{formatClock(displayedProjection)}</dd>
               </div>
 
               <div>
-                <dt>Signaux exploitables</dt>
+                <dt>{operational ? "Signaux opérationnels" : "Mesures biologiques"}</dt>
                 <dd>
-                  {(twin.signals || []).filter((signal) => signal.acquisition_status === "OK").length}
-                  /{(twin.signals || []).length}
+                  {availableSignals}/{totalSignals}
                 </dd>
               </div>
             </dl>
@@ -262,6 +281,8 @@ export default function OperationalFleetScene({
   twins,
   onSelect,
   recentChangeByHive = {},
+  demoObservationByHive = {},
+  onAcknowledgeDemoObservation,
   className = "",
 }) {
   const [unreadObservationIds, setUnreadObservationIds] = useState({});
@@ -356,6 +377,8 @@ export default function OperationalFleetScene({
               recentChange={recentChangeByHive[String(twin.hive_id)] || null}
               observationIsNew={Boolean(unreadObservationIds[twin.hive_id])}
               onAcknowledgeObservation={acknowledgeObservation}
+              demoObservation={demoObservationByHive[twin.hive_id] || null}
+              onAcknowledgeDemoObservation={onAcknowledgeDemoObservation}
             />
           ))}
         </Suspense>
@@ -381,7 +404,7 @@ export default function OperationalFleetScene({
       </Canvas>
 
       <span className="operational-fleet-hint">
-        Survoler une ruche pour afficher sa fiche · Cliquer pour ouvrir son Twin · Glisser pour tourner
+        Survoler une ruche pour afficher sa fiche · Cliquer pour ouvrir son détail · Glisser pour tourner
       </span>
     </div>
   );

@@ -17,7 +17,7 @@ export const THREE_D_PREFERENCE_KEY = "ibee.preference.3d-enabled";
 
 const MODEL_URL = "/models/ibee_connected_hive.glb";
 const MIN_DISPLAY_MS = 2000;
-const operational = false;
+const operational = true;
 
 function isThreeDPreferenceEnabled() {
   try {

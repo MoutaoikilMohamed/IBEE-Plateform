@@ -20,11 +20,10 @@ const GROUND_BOUNDARY = "#799b6c";
 // These are node names authored inside ibee_connected_hive.glb. The operational
 // Twin colours the real components; it does not add fictional sensor objects.
 const SIGNAL_MESHES = {
-  HIVE_AT_REFERENCE: ["SENSOR_HIVE_PRESENCE", "PRESENCE_MAGNET", "INDICATOR_PRESENCE"],
   LID_CLOSED: ["HIVE_DOOR", "SENSOR_DOOR", "INDICATOR_DOOR"],
   MAIN_POWER_PRESENT: ["IOT_CONTROL_BOX", "SENSOR_BATTERY", "INDICATOR_BATTERY"],
   BACKUP_POWER_AVAILABLE: ["IOT_CONTROL_BOX", "SENSOR_BATTERY", "INDICATOR_BATTERY"],
-  INSIDE_GEOFENCE: ["SENSOR_TILT", "INDICATOR_TILT"],
+  POWER_VOLTAGE: ["IOT_CONTROL_BOX", "SENSOR_BATTERY", "INDICATOR_BATTERY"],
 };
 
 const CONNECTIVITY_MESHES = ["SENSOR_COMMUNICATION", "COMMUNICATION_ANTENNA", "INDICATOR_COMMUNICATION"];
@@ -32,11 +31,10 @@ const CONNECTIVITY_MESHES = ["SENSOR_COMMUNICATION", "COMMUNICATION_ANTENNA", "I
 // Each marker is anchored to an actual named object of the GLB. Two operational
 // signals share the battery enclosure, hence their deliberately separated labels.
 const SIGNAL_HOTSPOTS = [
-  { signalType: "HIVE_AT_REFERENCE", nodeName: "INDICATOR_PRESENCE", label: "Référence", offset: [0, 0.18, 0] },
-  { signalType: "LID_CLOSED", nodeName: "INDICATOR_DOOR", label: "Couvercle", offset: [0, 0.18, 0] },
-  { signalType: "MAIN_POWER_PRESENT", nodeName: "INDICATOR_BATTERY", label: "Principal", offset: [-0.17, 0.18, 0] },
-  { signalType: "BACKUP_POWER_AVAILABLE", nodeName: "INDICATOR_BATTERY", label: "Secours", offset: [0.17, 0.18, 0] },
-  { signalType: "INSIDE_GEOFENCE", nodeName: "INDICATOR_TILT", label: "Position", offset: [0, 0.18, 0] },
+  { signalType: "LID_CLOSED", nodeName: "INDICATOR_DOOR", label: "Couvercle", tooltipLabel: "Couvercle", offset: [0, 0.02, 0.03], radius: 0.1 },
+  { signalType: "MAIN_POWER_PRESENT", nodeName: "INDICATOR_BATTERY", label: "Alimentation principale", tooltipLabel: "Alimentation principale", offset: [-0.12, 0.04, 0.03], radius: 0.085 },
+  { signalType: "BACKUP_POWER_AVAILABLE", nodeName: "INDICATOR_BATTERY", label: "Alimentation secondaire", tooltipLabel: "Alimentation secondaire", offset: [0.12, 0.04, 0.03], radius: 0.085 },
+  { signalType: "POWER_VOLTAGE", nodeName: "INDICATOR_PRESENCE", label: "Tension", tooltipLabel: "Tension d’alimentation", offset: [0, 0.02, 0.03], radius: 0.09 },
 ];
 
 // Mapping for the biological view. The GLB contains operational
@@ -75,8 +73,8 @@ function stateLabel(state) {
     critical: "Critique",
     rejected: "Critique",
     unavailable: "Indisponible",
-    warning: "Attention",
-    candidate: "Attention",
+    warning: "À surveiller",
+    candidate: "À surveiller",
     degraded: "Dégradé",
     stale: "Retardé",
     normal: "Normal",
@@ -112,9 +110,11 @@ function applyMaterialState(mesh, color, selected) {
   mesh.material = Array.isArray(mesh.material) ? styledMaterials : styledMaterials[0];
 }
 
-function SensorHotspot({ hotspot, state, selected, onSelect }) {
+function SensorHotspot({ hotspot, state, signal, selected, onSelect }) {
   const color = stateColor(state);
   const [isHovered, setIsHovered] = useState(false);
+  const radius = hotspot.radius || 0.135;
+  const displayRadius = selected || isHovered ? radius * 1.26 : radius;
 
   return <group position={hotspot.position}>
     <mesh
@@ -132,19 +132,23 @@ function SensorHotspot({ hotspot, state, selected, onSelect }) {
         document.body.style.cursor = "auto";
       }}
     >
-      <sphereGeometry args={[selected || isHovered ? 0.17 : 0.135, 24, 18]} />
+      <sphereGeometry args={[displayRadius, 24, 18]} />
       <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected || isHovered ? 1.1 : 0.55} transparent opacity={selected || isHovered ? 0.48 : 0.28} depthWrite={false} />
     </mesh>
     <Billboard follow>
-      <mesh position={[0, 0, 0.172]}>
-        <ringGeometry args={[selected || isHovered ? 0.12 : 0.095, selected || isHovered ? 0.145 : 0.115, 28]} />
+      <mesh position={[0, 0, displayRadius + 0.035]}>
+        <ringGeometry args={[displayRadius * 0.7, displayRadius * 0.86, 28]} />
         <meshBasicMaterial color={color} transparent opacity={0.96} depthTest={false} />
       </mesh>
     </Billboard>
     {isHovered && <Html position={[0, 0.24, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
       <span className="twin-sensor-tooltip">
         <i style={{ backgroundColor: color }} />
-        {hotspot.label} · {stateLabel(state)}
+        <span>
+          <small>ÉTAT DU CAPTEUR</small>
+          <b>{hotspot.tooltipLabel || hotspot.label}</b>
+          <em>{signal?.value || "Indisponible"} · {stateLabel(state)}</em>
+        </span>
       </span>
     </Html>}
   </group>;
@@ -213,11 +217,13 @@ function ConnectedHiveModel({ sensorStates, selectedSensor, connectivity, onSele
   return <group position={[0, GROUND_Y, 0]} rotation={[0, 0.3, 0]}>
     <primitive object={model} onClick={selectModelSignal} />
     {hotspots.map((hotspot) => {
-      const state = sensorStates[hotspot.signalType]?.state || "normal";
+      const signal = sensorStates[hotspot.signalType];
+      const state = signal?.state || "normal";
       return <SensorHotspot
         key={hotspot.signalType}
         hotspot={hotspot}
         state={state}
+        signal={signal}
         selected={selectedSensor === hotspot.signalType}
         onSelect={onSelect}
       />;

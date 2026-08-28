@@ -454,6 +454,14 @@ async def _twin_payload(
         .order_by(Measurement.id.desc())
         .limit(1)
     )).scalars().first()
+    biological_measurement_fields = (
+        latest_measurement.temperature_c if latest_measurement else None,
+        latest_measurement.humidity_pct if latest_measurement else None,
+        latest_measurement.weight_kg if latest_measurement else None,
+        latest_measurement.battery_v if latest_measurement else None,
+        latest_measurement.door_open if latest_measurement else None,
+        latest_measurement.sound_level if latest_measurement else None,
+    )
     return {
         "id": twin.id,
         "hive_id": twin.hive_id,
@@ -469,6 +477,10 @@ async def _twin_payload(
         "last_observed_at": twin.last_observed_at,
         "last_biological_observation_id": latest_measurement.id if latest_measurement else None,
         "last_biological_observed_at": latest_measurement.ts if latest_measurement else None,
+        "biological_signal_summary": {
+            "available": sum(value is not None for value in biological_measurement_fields),
+            "total": len(biological_measurement_fields),
+        } if latest_measurement else None,
         "last_projected_at": twin.last_projected_at,
         "revision": twin.revision,
         "signals": [_signal_payload(signal) for signal in signals],

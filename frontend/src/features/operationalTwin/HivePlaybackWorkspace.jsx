@@ -5,6 +5,7 @@ import {
   Info,
   MessageSquareText,
 } from "lucide-react";
+import { useState } from "react";
 import "./advancedPlayback.css";
 
 const STATE_LABELS = {
@@ -57,6 +58,8 @@ export default function HivePlaybackWorkspace({
   onOpenMessaging,
   onSelectSignal,
 }) {
+  const [activeJustification, setActiveJustification] = useState(null);
+
   if (!frame) {
     return (
       <section className="advanced-playback-left">
@@ -133,21 +136,59 @@ export default function HivePlaybackWorkspace({
         </div>
 
         <div className="advanced-playback-signal-list">
-          {(frame.signals || []).map((signal) => (
-            <button
-              type="button"
-              key={signal.signal_type}
-              className={`advanced-playback-signal ${String(signal.local_severity || "NORMAL").toLowerCase()}`}
-              onClick={() => onSelectSignal?.(signal.signal_type)}
-            >
-              <span className="advanced-playback-signal-dot" />
-              <span>
-                <small>{signal.label}</small>
-                <b>{signal.renderedValue}</b>
-              </span>
-              <em>{stateLabel(signal.local_severity)}</em>
-            </button>
-          ))}
+          {(frame.signals || []).map((signal) => {
+            const isCriticalVoltage = signal.signal_type === "POWER_VOLTAGE"
+              && String(signal.local_severity || "").toUpperCase() === "CRITICAL";
+            const isUnavailableBackup = signal.signal_type === "BACKUP_POWER_AVAILABLE"
+              && /indisponible/i.test(String(signal.renderedValue || ""));
+            const justificationType = isCriticalVoltage
+              ? "voltage"
+              : isUnavailableBackup
+                ? "backup"
+                : null;
+
+            return (
+              <div className={`advanced-playback-signal-wrap ${String(signal.local_severity || "NORMAL").toLowerCase()}`} key={signal.signal_type}>
+                <button
+                  type="button"
+                  className={`advanced-playback-signal ${String(signal.local_severity || "NORMAL").toLowerCase()}`}
+                  onClick={() => onSelectSignal?.(signal.signal_type)}
+                >
+                  <span className="advanced-playback-signal-dot" />
+                  <span>
+                    <small>{signal.label}</small>
+                    <b>{signal.renderedValue}</b>
+                  </span>
+                  <em>{stateLabel(signal.local_severity)}</em>
+                </button>
+
+                {justificationType ? (
+                  <div className="advanced-playback-voltage-reason">
+                    <button
+                      type="button"
+                      aria-expanded={activeJustification === justificationType}
+                      onClick={() => setActiveJustification((active) => active === justificationType ? null : justificationType)}
+                    >
+                      Justification
+                    </button>
+                    {activeJustification === justificationType ? (
+                      <aside role="status">
+                        {justificationType === "voltage" ? <>
+                          <b>Tension {signal.renderedValue}</b>
+                          <span>Justification : tension inférieure au seuil minimal admissible ; état critique.</span>
+                          <strong>État : critique</strong>
+                        </> : <>
+                          <b>Alimentation secondaire indisponible</b>
+                          <span>Justification : alimentation de secours non disponible ; la ruche reste alimentée par la source principale.</span>
+                          <strong>État : à surveiller</strong>
+                        </>}
+                      </aside>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       </section>
 

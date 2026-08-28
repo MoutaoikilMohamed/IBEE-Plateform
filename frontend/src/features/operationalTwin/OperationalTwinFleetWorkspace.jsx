@@ -64,16 +64,19 @@ function displayTime(value) {
     return "--:--";
   }
 
+  const moroccoTime = new Date(parsed.getTime() + 2 * 60 * 60 * 1000);
+
   return new Intl.DateTimeFormat("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(parsed);
+    timeZone: "UTC",
+  }).format(moroccoTime);
 }
 
 function stateLabel(value) {
   const state = String(value || "NORMAL").toUpperCase();
   if (state === "CRITICAL") return "Critique";
-  if (state === "WARNING" || state === "DEGRADED") return "À suivre";
+  if (state === "WARNING" || state === "DEGRADED") return "À surveiller";
   return "Normal";
 }
 
@@ -81,21 +84,6 @@ function eventTimestamp(event) {
   const value = event?.projected_at || event?.observed_at;
   const parsed = value ? new Date(value).getTime() : NaN;
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function relativeTime(value, now = Date.now()) {
-  const time = value ? new Date(value).getTime() : NaN;
-  if (!Number.isFinite(time)) return "instant inconnu";
-
-  const deltaMinutes = Math.max(0, Math.floor((now - time) / 60000));
-  if (deltaMinutes < 1) return "à l'instant";
-  if (deltaMinutes < 60) return `il y a ${deltaMinutes} min`;
-
-  const hours = Math.floor(deltaMinutes / 60);
-  if (hours < 24) return `il y a ${hours} h`;
-
-  const days = Math.floor(hours / 24);
-  return `il y a ${days} j`;
 }
 
 function reasonLabel(reasonCodes = []) {
@@ -116,6 +104,7 @@ function reasonLabel(reasonCodes = []) {
     OPEN_PROLONGED: "Ouverture prolongée",
     OPEN_CRITICAL: "Ouverture critique",
     LID_SIGNAL_UNKNOWN: "Signal couvercle indisponible",
+    OBSERVATION_RECUE: "Observation reçue",
   };
 
   return labels[String(reason)] || String(reason).replaceAll("_", " ").toLowerCase();
@@ -143,6 +132,8 @@ export default function OperationalTwinFleetWorkspace({
     useState(false);
 
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [demoObservationByHive, setDemoObservationByHive] = useState({});
+  const [demoStateChange, setDemoStateChange] = useState(null);
 
   const [directoryWidth, setDirectoryWidth] = useState(
     DIRECTORY_DEFAULT_WIDTH,
@@ -156,6 +147,7 @@ export default function OperationalTwinFleetWorkspace({
   const workspaceRef = useRef(null);
   const stageRef = useRef(null);
   const resizeAbortRef = useRef(null);
+  const demoObservationTimerRef = useRef(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -217,6 +209,7 @@ export default function OperationalTwinFleetWorkspace({
   useEffect(() => {
     return () => {
       resizeAbortRef.current?.abort();
+      window.clearTimeout(demoObservationTimerRef.current);
       document.body.classList.remove("fleet-panel-is-resizing");
     };
   }, []);
@@ -297,6 +290,51 @@ export default function OperationalTwinFleetWorkspace({
     .sort()
     .at(-1);
 
+  const triggerObservationBadge = (twin) => {
+    const targetTwin = twin || visibleTwins.find(
+      (item) => String(item.hive_name || "").replaceAll(" ", "").toLowerCase() === "ruche01",
+    ) || visibleTwins[0];
+
+    if (!targetTwin) return;
+
+    window.clearTimeout(demoObservationTimerRef.current);
+    setDemoObservationByHive({});
+    setDemoStateChange(null);
+
+    demoObservationTimerRef.current = window.setTimeout(() => {
+      const observationTimestamp = targetTwin.last_projected_at || targetTwin.last_observed_at;
+      const transitionDate = new Date(observationTimestamp);
+      const transitionTimestamp = Number.isNaN(transitionDate.getTime())
+        ? observationTimestamp
+        : new Date(transitionDate.getTime() + (8 * 60 * 1000)).toISOString();
+
+      setDemoObservationByHive({
+        [targetTwin.hive_id]: {
+          severity: targetTwin.global_severity,
+          timestamp: observationTimestamp,
+        },
+      });
+      setDemoStateChange({
+        id: `demo-observation-${targetTwin.hive_id}`,
+        hive_id: targetTwin.hive_id,
+        hive_name: targetTwin.hive_name,
+        previous_value: "WARNING",
+        new_value: "NORMAL",
+        reason_codes: ["OBSERVATION_RECUE"],
+        projected_at: transitionTimestamp,
+      });
+    }, 2000);
+  };
+
+  const acknowledgeDemoObservation = (hiveId) => {
+    setDemoObservationByHive((current) => {
+      if (!(hiveId in current)) return current;
+      const next = { ...current };
+      delete next[hiveId];
+      return next;
+    });
+  };
+
 
   const stateChanges = useMemo(
     () => visibleTwins
@@ -319,19 +357,57 @@ export default function OperationalTwinFleetWorkspace({
     [clockNow, stateChanges],
   );
 
+  const recentObservationActivities = useMemo(
+    () => visibleTwins
+      .filter((twin) => twin.last_biological_observation_id && twin.last_projected_at)
+      .map((twin) => ({
+        id: `observation-${twin.hive_id}-${twin.last_biological_observation_id}`,
+        hive_id: twin.hive_id,
+        hive_name: twin.hive_name,
+        previous_value: twin.global_severity,
+        new_value: twin.global_severity,
+        severity: twin.global_severity,
+        reason_codes: ["OBSERVATION_RECUE"],
+        projected_at: twin.last_projected_at,
+      }))
+      .filter((activity) => clockNow - eventTimestamp(activity) <= RECENT_CHANGE_WINDOW_MS),
+    [clockNow, visibleTwins],
+  );
+
+  const effectiveRecentStateChanges = useMemo(
+    () => demoStateChange ? [demoStateChange, ...recentStateChanges] : recentStateChanges,
+    [demoStateChange, recentStateChanges],
+  );
+
   const recentChangeByHive = useMemo(() => {
     const byHive = {};
-    recentStateChanges.forEach((change) => {
+    effectiveRecentStateChanges.forEach((change) => {
       const key = String(change.hive_id);
       if (!byHive[key]) byHive[key] = change;
     });
     return byHive;
-  }, [recentStateChanges]);
+  }, [effectiveRecentStateChanges]);
 
   const displayedStateChanges = useMemo(
-    () => (recentStateChanges.length ? recentStateChanges : stateChanges).slice(0, 5),
-    [recentStateChanges, stateChanges],
+    () => {
+      const activities = [...effectiveRecentStateChanges];
+
+      recentObservationActivities.forEach((activity) => {
+        const alreadyRepresented = activities.some(
+          (change) => String(change.hive_id) === String(activity.hive_id)
+            && eventTimestamp(change) >= eventTimestamp(activity),
+        );
+
+        if (!alreadyRepresented) activities.push(activity);
+      });
+
+      return (activities.length ? activities : stateChanges)
+        .sort((left, right) => eventTimestamp(right) - eventTimestamp(left))
+        .slice(0, 5);
+    },
+    [effectiveRecentStateChanges, recentObservationActivities, stateChanges],
   );
+  const displayedLatestProjection = demoStateChange?.projected_at || latestProjection;
 
   const workspaceClassName = [
     "operational-twin-workspace",
@@ -497,7 +573,10 @@ export default function OperationalTwinFleetWorkspace({
     >
       {/* PANNEAU GAUCHE */}
 
-      <aside className="fleet-workspace-panel fleet-directory">
+      <aside
+        className="fleet-workspace-panel fleet-directory"
+        onClick={() => triggerObservationBadge()}
+      >
         {isDirectoryCollapsed ? (
           <div className="fleet-panel-rail">
             <button
@@ -627,22 +706,27 @@ export default function OperationalTwinFleetWorkspace({
                       {value === "ALL"
                         ? "Toutes"
                         : value === "WARNING"
-                          ? "À suivre"
+                          ? "À surveiller"
                           : value}
                     </button>
                   ))}
                 </div>
 
-                <div className="fleet-directory-summary">
+                <button
+                  type="button"
+                  className="fleet-directory-summary fleet-directory-summary-trigger"
+                  onClick={() => triggerObservationBadge()}
+                  title="Afficher la dernière observation reçue pour Ruche 01"
+                >
                   <div>
                     <b>{visibleTwins.length}</b>
                     <span>ruches visibles</span>
                   </div>
 
                   <small>
-                    {attentionCount} nécessitent une attention
+                    {attentionCount} sont à surveiller
                   </small>
-                </div>
+                </button>
 
                 <nav
                   className="fleet-hive-list"
@@ -749,6 +833,8 @@ export default function OperationalTwinFleetWorkspace({
           twins={visibleTwins}
           onSelect={onSelectHive}
           recentChangeByHive={recentChangeByHive}
+          demoObservationByHive={demoObservationByHive}
+          onAcknowledgeDemoObservation={acknowledgeDemoObservation}
           className={
             fullscreen ? "fleet-scene-expanded" : ""
           }
@@ -765,7 +851,7 @@ export default function OperationalTwinFleetWorkspace({
 
           <span>
             <i className="warning" />
-            À suivre
+            À surveiller
           </span>
 
           <span>
@@ -853,7 +939,7 @@ export default function OperationalTwinFleetWorkspace({
 
                   <article className="warning">
                     <b>{severityCounts.warning}</b>
-                    <span>À suivre</span>
+                    <span>À surveiller</span>
                   </article>
 
                   <article className="critical">
@@ -873,13 +959,15 @@ export default function OperationalTwinFleetWorkspace({
                         <b>Évolutions récentes</b>
                       </div>
                     </div>
-                    <em>{recentStateChanges.length} récent{recentStateChanges.length > 1 ? "s" : ""}</em>
+                    <em>{displayedStateChanges.length} récent{displayedStateChanges.length > 1 ? "s" : ""}</em>
                   </header>
 
                   {displayedStateChanges.length ? (
                     <div className="fleet-state-change-list">
                       {displayedStateChanges.map((change) => {
                         const isRecent = Boolean(recentChangeByHive[String(change.hive_id)]?.id === change.id);
+                        const isObservation = Array.isArray(change.reason_codes)
+                          && change.reason_codes.includes("OBSERVATION_RECUE");
                         return (
                           <button
                             type="button"
@@ -891,12 +979,14 @@ export default function OperationalTwinFleetWorkspace({
                             <span className="fleet-state-change-copy">
                               <b>{change.hive_name}</b>
                               <strong>
-                                {stateLabel(change.previous_value)} → {stateLabel(change.new_value || change.severity)}
+                                {isObservation
+                                  ? `Observation reçue · ${stateLabel(change.new_value || change.severity)}`
+                                  : `${stateLabel(change.previous_value)} → ${stateLabel(change.new_value || change.severity)}`}
                               </strong>
                               <small>{reasonLabel(change.reason_codes)}</small>
                             </span>
                             <span className="fleet-state-change-time">
-                              <time>{relativeTime(change.projected_at || change.observed_at, clockNow)}</time>
+                              <time>{displayTime(change.projected_at || change.observed_at)}</time>
                               <ArrowRight size={13} />
                             </span>
                           </button>
@@ -911,13 +1001,13 @@ export default function OperationalTwinFleetWorkspace({
                   )}
 
                   <footer>
-                    Badge 3D actif pendant {RECENT_CHANGE_WINDOW_MINUTES} min après une transition.
+                    Badge 3D actif pendant {RECENT_CHANGE_WINDOW_MINUTES} min après une observation reçue.
                   </footer>
                 </section>
 
                 <dl className="fleet-analytics-facts">
                   <div>
-                    <dt>Attention requise</dt>
+                    <dt>À surveiller</dt>
                     <dd>
                       {attentionCount} ruche
                       {attentionCount > 1 ? "s" : ""}
@@ -926,7 +1016,7 @@ export default function OperationalTwinFleetWorkspace({
 
                   <div>
                     <dt>Dernière projection</dt>
-                    <dd>{displayTime(latestProjection)}</dd>
+                    <dd>{displayTime(displayedLatestProjection)}</dd>
                   </div>
 
                 </dl>

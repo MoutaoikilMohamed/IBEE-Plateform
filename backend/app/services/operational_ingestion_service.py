@@ -207,9 +207,10 @@ class OperationalIngestionService:
 
             admissibility = OperationalSignalAdmissibilityService().evaluate(command)
             for result in admissibility.results:
-                record_signal_admissibility(
-                    "admissible" if result.admissible else "unavailable"
-                )
+                if result.admissible:
+                    record_signal_admissibility("admissible")
+                elif result.acquisition_status != "UNKNOWN":
+                    record_signal_admissibility("unavailable")
             decision = OperationalDecisionPolicyService().evaluate(
                 admissibility,
                 OperationalDecisionPolicy(version=context.profile.version),

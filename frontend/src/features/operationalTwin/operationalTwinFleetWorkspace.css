@@ -686,11 +686,11 @@ body.fleet-panel-is-resizing * {
   margin: 0 0 10px;
   padding: 11px 12px;
 
-  border: 1px solid #e7ecef;
   border-radius: 12px;
 
   background: rgba(247, 250, 252, 0.8);
 }
+
 
 .fleet-directory-summary > div {
   display: flex;
@@ -707,6 +707,18 @@ body.fleet-panel-is-resizing * {
 .fleet-directory-summary small {
   color: #8592a2;
   font-size: 8px;
+}
+
+.fleet-directory-summary-trigger {
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.fleet-directory-summary-trigger:hover {
+  border-color: rgba(47, 111, 224, .42);
+  box-shadow: 0 8px 18px rgba(47, 111, 224, .1);
 }
 
 .fleet-directory-summary small {

@@ -29,6 +29,14 @@
   pointer-events: none;
 }
 
+/* La vue globale conserve le contexte, tout en libérant davantage de scène. */
+.fleet-fullscreen:not(.drilldown) > header {
+  min-height: 72px;
+  max-height: 72px;
+  box-sizing: border-box;
+  padding: 8px 22px 9px;
+}
+
 .fleet-fullscreen > header > div,
 .fleet-fullscreen > header .btn {
   pointer-events: auto;

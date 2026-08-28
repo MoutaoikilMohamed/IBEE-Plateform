@@ -82,7 +82,7 @@ function readableFindingLabel(finding) {
 
 function readableFindingState(finding) {
   const value = String(finding?.state || finding?.reason || "").toUpperCase();
-  if (value.includes("ATTENTION") || value.includes("WARNING")) return "Attention";
+  if (value.includes("ATTENTION") || value.includes("WARNING")) return "À surveiller";
   if (value.includes("UNKNOWN") || value.includes("INCONNU")) return "Donnée indisponible";
   if (value.includes("NORMAL") || value.includes("OK")) return "Normal";
   if (value.includes("CRITICAL") || value.includes("URGENT")) return "Urgent";
@@ -839,9 +839,24 @@ function ExportableSummaryView({ twin, biological, refreshToken }) {
   </div>;
 }
 
+function operationalReportSeverity(twin) {
+  const signals = twin.signals || [];
+  if (signals.some((signal) => String(signal.local_severity || "NORMAL").toUpperCase() === "CRITICAL")) {
+    return "CRITICAL";
+  }
+  if (signals.some((signal) => ["WARNING", "DEGRADED"].includes(String(signal.local_severity || "NORMAL").toUpperCase()))) {
+    return "WARNING";
+  }
+  return "NORMAL";
+}
+
+function operationalReportSeverityLabel(severity) {
+  return severity === "CRITICAL" ? "CRITIQUE" : severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+}
+
 function exportOperationalPdf(twin) {
   const labels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
-  const severity = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const severity = operationalReportSeverityLabel(operationalReportSeverity(twin));
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = pdf.internal.pageSize.getWidth();
   const margin = 16;
@@ -886,7 +901,7 @@ function exportOperationalPdf(twin) {
 
 function buildOperationalReport(twin) {
   const labels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
-  const severity = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const severity = operationalReportSeverityLabel(operationalReportSeverity(twin));
   return [
     `Rapport état opérationnel - ${twin.hive_name}`,
     `Généré le ${new Date().toLocaleString("fr-FR")}`,
@@ -902,12 +917,12 @@ function buildOperationalReport(twin) {
 
 function OperationalReportView({ twin }) {
   const labels = { LID_CLOSED: "Porte", MAIN_POWER_PRESENT: "Alim. principale", BACKUP_POWER_AVAILABLE: "Alim. secondaire", POWER_VOLTAGE: "Tension", COMMUNICATION_AVAILABILITY: "Disponibilité" };
-  const severity = twin.global_severity === "CRITICAL" ? "CRITIQUE" : twin.global_severity === "WARNING" ? "À SURVEILLER" : "NORMAL";
+  const severityCode = operationalReportSeverity(twin);
+  const severity = operationalReportSeverityLabel(severityCode);
   const report = buildOperationalReport(twin);
   const copy = () => copyText(report);
   return <div className="smart-workspace-body operational-report-view">
-    <section className="smart-report-intro operational-report-intro"><FileText size={25} /><div><span className="smart-kicker">RAPPORT OPÉRATIONNEL</span><h3>État courant de la ruche</h3><p>Lecture structurée des cinq signaux opérationnels retenus.</p></div><b className={`operational-report-status ${String(twin.global_severity || "NORMAL").toLowerCase()}`}>{severity}</b></section>
-    <section className="operational-report-overview"><article><small>ÉTAT GLOBAL</small><strong>{severity}</strong></article><article><small>RÉVISION</small><strong>{twin.revision || "—"}</strong></article><article><small>ACTUALISATION</small><strong>{dateLabel(twin.last_projected_at)}</strong></article></section>
+    <section className="smart-report-intro operational-report-intro"><FileText size={25} /><div><span className="smart-kicker">RAPPORT OPÉRATIONNEL</span><h3>État courant de la ruche</h3><p>Lecture structurée des cinq signaux opérationnels retenus.</p></div><b className={`operational-report-status ${severityCode.toLowerCase()}`}>{severity}</b></section>
     <section className="operational-report-signals"><header><div><span className="smart-kicker">SIGNAUX ÉVALUÉS</span><h3>Signaux opérationnels</h3></div><span>{(twin.signals || []).length} signaux</span></header><div>{(twin.signals || []).map((signal) => <article key={signal.signal_type} className={String(signal.local_severity || "NORMAL").toLowerCase()}><span>{labels[signal.signal_type] || signal.signal_type}</span><b>{signal.current_state || "Indisponible"}</b><em>{signal.local_severity || "NORMAL"}</em></article>)}</div></section>
     <pre className="smart-report-preview">{report}</pre>
     <div className="smart-report-actions"><button type="button" onClick={copy}><Copy size={17} />Copier</button><button type="button" className="primary" onClick={() => exportOperationalPdf(twin)}><Download size={17} />Télécharger le PDF</button></div>

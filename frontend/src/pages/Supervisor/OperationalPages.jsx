@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { SimulationLauncherCard } from "../../features/simulation";
-import { ArrowUpDown, BrainCircuit, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Focus, GripVertical, KeyRound, Layers3, LayoutGrid, List as ListIcon, LogOut, MonitorCog, RotateCcw, Search, UserRoundCheck, Users } from "lucide-react";
+import { ArrowUpDown, BrainCircuit, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Focus, GripVertical, KeyRound, Layers3, LayoutGrid, List as ListIcon, LogOut, Pencil, RotateCcw, Search, UserRoundCheck, Users } from "lucide-react";
 import UnityOperationalTwinScene from "../../features/unity/UnityOperationalTwinScene";
 import OperationalTwinFleetWorkspace from "../../features/operationalTwin/OperationalTwinFleetWorkspace";
 import ProjectedTwinsExplorer from "../../features/operationalTwin/ProjectedTwinsExplorer";
@@ -30,6 +30,7 @@ import routeLineAsset from "../../assets/line.png";
 import chirpStackAsset from "../../assets/chirpstack.png";
 import ttnAsset from "../../assets/ttn.png";
 import operationalSignalsAsset from "../../assets/operationnal.png";
+import hiveAsset from "../../assets/ruche.png";
 import "./operationalPolicies.css";
 import "./operationalDashboard.css";
 import "../../features/operationalTwin/operationalTwinLayout.css";
@@ -59,7 +60,7 @@ const SIGNAL_LABELS = {
   BIO_DOOR: "Porte",
   BIO_SOUND: "Niveau sonore",
   POWER_VOLTAGE: "Tension d’alimentation",
-  COMMUNICATION_AVAILABILITY: "Disponibilité",
+  COMMUNICATION_AVAILABILITY: "Dernière communication",
 };
 
 const ANNOTATION_CATEGORIES = [
@@ -137,18 +138,18 @@ const SEVERITY_COLORS = {
 
 // Bascule locale : false restaure les données projetées normales.
 const operational = false;
-const OPERATIONAL_STATIC_NOW = "2026-08-27T15:29:07+01:00";
+const OPERATIONAL_STATIC_NOW = "2026-08-27T15:21:07+01:00";
 
 const OPERATIONAL_HIVE_STATES = [
-  { severity: "NORMAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,4 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
+  { severity: "WARNING", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,4 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
   { severity: "NORMAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,1 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
   { severity: "WARNING", signals: [["LID_CLOSED", "Ouverte", "WARNING"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,2 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
   { severity: "NORMAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,3 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
   { severity: "WARNING", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Indisponible", "WARNING"], ["POWER_VOLTAGE", "11,8 V", "WARNING"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
-  { severity: "CRITICAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Indisponible", "CRITICAL"], ["BACKUP_POWER_AVAILABLE", "Indisponible", "CRITICAL"], ["POWER_VOLTAGE", "9,6 V", "CRITICAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
+  { severity: "CRITICAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Indisponible", "CRITICAL"], ["BACKUP_POWER_AVAILABLE", "Indisponible", "CRITICAL"], ["POWER_VOLTAGE", "9,6 V", "CRITICAL"], ["COMMUNICATION_AVAILABILITY", "Absente", "WARNING"]] },
   { severity: "NORMAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,0 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
   { severity: "WARNING", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "10,7 V", "WARNING"], ["COMMUNICATION_AVAILABILITY", "Récente", "NORMAL"]] },
-  { severity: "CRITICAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,2 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Silence prolongé", "CRITICAL"]] },
+  { severity: "CRITICAL", signals: [["LID_CLOSED", "Fermée", "NORMAL"], ["MAIN_POWER_PRESENT", "Disponible", "NORMAL"], ["BACKUP_POWER_AVAILABLE", "Disponible", "NORMAL"], ["POWER_VOLTAGE", "12,2 V", "NORMAL"], ["COMMUNICATION_AVAILABILITY", "Absente", "WARNING"]] },
 ];
 
 const OPERATIONAL_REASON_BY_HIVE = {
@@ -173,8 +174,8 @@ function operationalDashboardData() {
     beekeeper_name: "Rucher central",
     apiary_name: "Rucher central",
     global_severity: state.severity,
-    last_observed_at: new Date(now - (index + 2) * 60 * 1000).toISOString(),
-    last_projected_at: new Date(now - (index + 2) * 60 * 1000).toISOString(),
+    last_observed_at: new Date(now - (index === 0 ? 18 : index === 1 ? 2 : index + 2) * 60 * 1000).toISOString(),
+    last_projected_at: new Date(now - (index === 0 ? 18 : index === 1 ? 2 : index + 2) * 60 * 1000).toISOString(),
     revision: 7 + index,
     signals: state.signals.map(([signal_type, current_state, local_severity]) => ({
       id: `${index + 1}-${signal_type}`,
@@ -318,24 +319,36 @@ function dashboardSeverityLabel(value) {
 
 const OPERATIONAL_DETAIL_SIGNALS = [
   ["LID_CLOSED", "Porte"],
-  ["MAIN_POWER_PRESENT", "Alim. principale"],
-  ["BACKUP_POWER_AVAILABLE", "Alim. secondaire"],
+  ["MAIN_POWER_PRESENT", "Alimentation principale"],
+  ["BACKUP_POWER_AVAILABLE", "Alimentation secondaire"],
   ["POWER_VOLTAGE", "Tension"],
   ["COMMUNICATION_AVAILABILITY", "Disponibilité"],
 ];
 
+const OPERATIONAL_SCENE_SIGNAL_TYPES = new Set(
+  ["LID_CLOSED", "MAIN_POWER_PRESENT", "BACKUP_POWER_AVAILABLE", "POWER_VOLTAGE"],
+);
+
 function OperationalSignalPanel({ twin, selectedSignal, onSelect }) {
   const signals = twin.signals || [];
+  const displayedGlobalSeverity = "NORMAL";
   return <aside className="fleet-twin-operational-panel" aria-label="État courant des signaux">
-    <header><div><span className="section-kicker">PANNEAU DROIT</span><h2>État courant des signaux</h2><p>Résultats de l’observation opérationnelle</p></div><span className="operational-panel-pulse"><i /> LIVE</span></header>
+    <header><div><span className="section-kicker">PANNEAU</span><h2>État courant des signaux</h2><p>Résultats de l’observation opérationnelle</p></div><span className="operational-panel-mark" aria-hidden="true"><i/><i/><i/></span></header>
     <div className="operational-signal-list">{OPERATIONAL_DETAIL_SIGNALS.map(([type, label], index) => {
       const signal = signals.find((item) => item.signal_type === type);
       const severity = String(signal?.local_severity || "NORMAL").toLowerCase();
       return <button type="button" key={type} className={`operational-signal-row ${severity} ${selectedSignal === type ? "selected" : ""}`} onClick={() => onSelect(type)}>
-        <span className="operational-signal-index">0{index + 1}</span><span className="operational-signal-copy"><b>{label}</b><small>{type === "COMMUNICATION_AVAILABILITY" ? "État dérivé · communication" : "Signal opérationnel contrôlé"}</small></span><span className={`operational-signal-state ${severity}`}>{signal?.current_state || "Indisponible"}</span><span className={`operational-signal-dot ${severity}`}>{severity === "critical" ? "!" : severity === "warning" ? "!" : "✓"}</span>
+      <span className="operational-signal-index">0{index + 1}</span><span className="operational-signal-copy"><b>{label}</b><small>Signal opérationnel contrôlé</small></span><span className={`operational-signal-state ${severity}`}>{signal?.current_state || "Indisponible"}</span><span className={`operational-signal-dot ${severity}`}>{severity === "critical" ? "!" : severity === "warning" ? "!" : "✓"}</span>
       </button>;
     })}</div>
-    <footer><span>État global</span><b className={String(twin.global_severity || "NORMAL").toLowerCase()}>{dashboardSeverityLabel(twin.global_severity)}</b></footer>
+    <footer className="operational-global-state">
+      <img src={hiveAsset} alt="" aria-hidden="true" />
+      <div>
+        <small>ÉTAT GLOBAL DE LA RUCHE</small>
+        <span>Lecture consolidée des signaux</span>
+      </div>
+      <b className={displayedGlobalSeverity.toLowerCase()}>{dashboardSeverityLabel(displayedGlobalSeverity)}</b>
+    </footer>
   </aside>;
 }
 
@@ -415,7 +428,7 @@ export function OperationalDashboardPage({ data, openTwin, openEvent, go, open3D
       <section className="dashboard-command-center two-columns">
         <div className="dashboard-command-copy">
           <span className="section-kicker">CENTRE DE PILOTAGE</span>
-          <h2>{criticalCount > 0 ? "Certaines ruches demandent une attention prioritaire." : "La flotte ne présente pas de priorité critique."}</h2>
+          <h2>{criticalCount > 0 ? "Certaines ruches sont à surveiller en priorité." : "La flotte ne présente pas de priorité critique."}</h2>
           <p>{criticalCount > 0
             ? `${criticalCount} ruche${criticalCount > 1 ? "s" : ""} critique${criticalCount > 1 ? "s" : ""} et ${attentionCount} état${attentionCount > 1 ? "s" : ""} à suivre nécessitent une lecture ciblée.`
             : "Les observations admises alimentent les états projetés et la file de supervision."}</p>
@@ -1105,12 +1118,11 @@ export function FleetTwinDrilldown({
   const [replayIndex, setReplayIndex] = useState(0);
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState(1);
-  const [replayPeriod, setReplayPeriod] = useState("ALL");
+  const [replayPeriod, setReplayPeriod] = useState("24H");
 
   // AJOUTER ICI — UNE SEULE FOIS
   const [leftPanelView, setLeftPanelView] = useState("tools");
 
-  const [sceneExpanded, setSceneExpanded] = useState(false);
 
   const signalsResizeRef = useRef(null);
 
@@ -1138,12 +1150,16 @@ export function FleetTwinDrilldown({
     displayedBiologicalMeasurement,
     replayOpen || simulationProjection ? null : biologicalInsight,
   );
-  const operationalSignals = (twin.signals || []).map((signal) => ({
+  const operationalSignals = (twin.signals || [])
+    .filter((signal) => OPERATIONAL_SCENE_SIGNAL_TYPES.has(signal.signal_type))
+    .map((signal) => ({
     ...signal,
     scene_state: String(signal.local_severity || "NORMAL").toLowerCase(),
   }));
   const sceneSignals = operational
-    ? (replayFrame?.signals || operationalSignals).map((signal) => ({
+    ? (replayFrame?.signals || operationalSignals)
+      .filter((signal) => OPERATIONAL_SCENE_SIGNAL_TYPES.has(signal.signal_type))
+      .map((signal) => ({
       ...signal,
       scene_state: String(signal.local_severity || "NORMAL").toLowerCase(),
     }))
@@ -1151,6 +1167,7 @@ export function FleetTwinDrilldown({
   const activeSignal = sceneSignals.find((signal) => signal.signal_type === selectedSignal) || sceneSignals[0];
   const sensorStates = Object.fromEntries(sceneSignals.map((signal) => [signal.signal_type, {
     state: signal.scene_state,
+    value: signal.renderedValue || signal.current_state || "Indisponible",
   }]));
   const displayedSeverity = operational ? (replayFrame?.severity || twin.global_severity) : biologicalSceneSeverity(biologicalSignals);
 
@@ -1269,7 +1286,7 @@ export function FleetTwinDrilldown({
   useEffect(() => () => onActionsReady?.(null), [onActionsReady]);
 
   return <section
-    className={`fleet-twin-drilldown ${signalsCollapsed ? "signals-collapsed" : ""} ${sceneExpanded ? "scene-expanded" : ""} ${replayOpen ? "playback-mode" : ""}` }
+    className={`fleet-twin-drilldown ${signalsCollapsed ? "signals-collapsed" : ""} ${replayOpen ? "playback-mode" : ""}` }
     style={{ "--twin-signals-width": `${signalsWidth}px` }}
     aria-label={`Twin détaillé de ${twin.hive_name}`}
   >
@@ -1614,14 +1631,11 @@ export function FleetTwinDrilldown({
       ) : null}
       {!replayOpen && <>
         <p className="fleet-twin-hint">Glisser pour tourner · Molette pour zoomer · Cliquer un composant pour afficher son signal</p>
-        <button
-          type="button"
-          className={`fleet-twin-scene-zoom-toggle ${sceneExpanded ? "active" : ""}`}
-          onClick={() => setSceneExpanded((current) => !current)}
-        >
-          {sceneExpanded ? <ArrowsIn/> : <ArrowsOut/>}
-          <span>{sceneExpanded ? "Vue standard" : "Agrandir la scène"}</span>
-        </button>
+        <div className="fleet-twin-scene-legend" aria-label="Légende des états">
+          <span className="normal">Normal</span>
+          <span className="warning">À surveiller</span>
+          <span className="critical">Critique</span>
+        </div>
       </>}
     </section>
 
@@ -1833,7 +1847,7 @@ export function OperationalEventPage({ data, selectedEventId, go }) {
       <div>
         <small>LOCALISATION DU DIAGNOSTIC</small>
         <strong>{hasOperationalDeviation ? "Écart opérationnel localisé dans la décision" : "Aucune rupture détectée dans le parcours"}</strong>
-        <p>{hasOperationalDeviation ? "Le transport, le contrat et les contrôles sont valides. La politique métier a produit un état nécessitant une attention." : "Toutes les étapes ont abouti et l’état fiable a été projeté dans l’Operational Twin."}</p>
+        <p>{hasOperationalDeviation ? "Le transport, le contrat et les contrôles sont valides. La politique métier a produit un état à surveiller." : "Toutes les étapes ont abouti et l’état fiable a été projeté dans l’Operational Twin."}</p>
       </div>
       <Badge tone={hasOperationalDeviation ? tone(event.severity) : "ok"}>{hasOperationalDeviation ? stages[problemStage].title : "PARCOURS COMPLET"}</Badge>
     </section>
@@ -2001,7 +2015,7 @@ export function OperationalBeekeepersPage({ data, openTwin }) {
     <PageHeader
       eyebrow="SUPERVISION MÉTIER"
       title="Apiculteurs suivis"
-      subtitle="Vue consolidée des apiculteurs, de leurs ruches projetées et des états qui nécessitent une attention opérationnelle."
+      subtitle="Vue consolidée des apiculteurs, de leurs ruches projetées et des états à surveiller."
     />
 
     <section className="beekeeper-summary-grid" aria-label="Synthèse de la supervision des apiculteurs">
@@ -2015,7 +2029,7 @@ export function OperationalBeekeepersPage({ data, openTwin }) {
       </article>
       <article className="beekeeper-summary-card warning">
         <span><WarningCircle size={20} /></span>
-        <div><small>Attention requise</small><b>{totalCritical + totalWarning}</b><p>{totalCritical} critiques · {totalWarning} à surveiller.</p></div>
+        <div><small>À surveiller</small><b>{totalCritical + totalWarning}</b><p>{totalCritical} critiques · {totalWarning} à surveiller.</p></div>
       </article>
       <article className="beekeeper-summary-card healthy">
         <span><ShieldCheck size={20} /></span>
@@ -2072,7 +2086,7 @@ export function OperationalBeekeepersPage({ data, openTwin }) {
         });
         const visibleTwins = expanded || viewMode === "list" ? sortedTwins : sortedTwins.slice(0, 5);
         const groupTone = group.critical ? "bad" : attentionCount ? "warn" : "ok";
-        const statusLabel = group.critical ? "Attention immédiate" : attentionCount ? "À surveiller" : "Opérationnel";
+        const statusLabel = group.critical ? "À surveiller immédiatement" : attentionCount ? "À surveiller" : "Opérationnel";
 
         return <article className={`panel operational-beekeeper-card refined ${groupTone}`} key={group.name}>
           <header className="beekeeper-card-header">
@@ -2133,9 +2147,10 @@ export function OperationalBeekeepersPage({ data, openTwin }) {
   </>;
 }
 
-export function OperationalAccountPage({ user, onLogout, go, open3DSupervision }) {
+export function OperationalAccountPage({ user, onLogout, open3DSupervision }) {
   const displayName = user?.full_name || user?.name || user?.email?.split("@")[0] || "Superviseur";
   const email = user?.email || "superviseur@ibee.local";
+  const phone = user?.phone || user?.phone_number || "+212 6 00 00 00 00";
   const [copied, setCopied] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [compactMode, setCompactMode] = useState(() => localStorage.getItem("ibee.preference.compact") === "true");
@@ -2163,18 +2178,15 @@ export function OperationalAccountPage({ user, onLogout, go, open3DSupervision }
     if (ok) window.setTimeout(() => setCopied(false), 1400);
   };
 
-  const sessionDevice = globalThis.navigator?.platform || "Navigateur actif";
-  const sessionBrowser = globalThis.navigator?.userAgentData?.brands?.[0]?.brand || "Session web sécurisée";
-
   return <>
     <PageHeader
       eyebrow="ESPACE SUPERVISEUR"
       title="Compte et paramètres"
-      subtitle="Gérez votre session, vos préférences d’affichage et vos accès aux outils de supervision."
+      subtitle="Consultez vos informations et ajustez l’affichage de votre espace de supervision."
       actions={<button type="button" className="btn secondary account-header-action" onClick={() => open3DSupervision?.()}><Cube/> Ouvrir la supervision</button>}
     />
 
-    <section className="account-overview-grid">
+    <section className="account-overview-grid account-overview-grid-single">
       <article className="panel account-profile-card">
         <div className="account-profile-cover" />
         <div className="account-profile-main">
@@ -2192,39 +2204,26 @@ export function OperationalAccountPage({ user, onLogout, go, open3DSupervision }
         </div>
         <div className="account-profile-facts">
           <span><small>Rôle</small><b>Superviseur</b></span>
-          <span><small>Espace</small><b>Supervision opérationnelle</b></span>
+          <span><small>Téléphone</small><b>{phone}</b></span>
           <span><small>Coopérative</small><b>Mohamed Moutaoikil</b></span>
-        </div>
-      </article>
-
-      <article className="panel account-access-card">
-        <header>
-          <div><span className="section-kicker">PÉRIMÈTRE D’ACCÈS</span><h2>Capacités disponibles</h2></div>
-          <span className="account-access-count">4 modules</span>
-        </header>
-        <div className="account-access-grid">
-          <button type="button" onClick={() => go?.("pipeline")}><Broadcast/><span><b>Sources et pipeline</b><small>Contrats, événements et santé du flux</small></span><CaretRight/></button>
-          <button type="button" onClick={() => go?.("decisions")}><ListChecks/><span><b>Décisions opérationnelles</b><small>Lecture des décisions et preuves persistantes</small></span><CaretRight/></button>
-          <button type="button" onClick={() => go?.("twins")}><Cube/><span><b>Operational Twins</b><small>Supervision 3D et état courant des ruches</small></span><CaretRight/></button>
-          <button type="button" onClick={() => go?.("simulation")}><Flask/><span><b>Laboratoire isolé</b><small>Rejouer une panne sans toucher à la production</small></span><CaretRight/></button>
         </div>
       </article>
     </section>
 
     <section className="account-settings-grid">
-      <article className="panel account-session-card">
+      <article className="panel account-security-actions-card">
         <header>
-          <span className="account-section-icon"><MonitorCog size={20}/></span>
-          <div><span className="section-kicker">SESSION COURANTE</span><h2>Connexion active</h2></div>
-          <Badge tone="ok">SÉCURISÉE</Badge>
+          <span className="account-section-icon"><UserRoundCheck size={20}/></span>
+          <div><span className="section-kicker">INFORMATIONS DU COMPTE</span><h2>Profil et sécurité</h2></div>
         </header>
-        <dl>
-          <div><dt>Appareil</dt><dd>{sessionDevice}</dd></div>
-          <div><dt>Environnement</dt><dd>{sessionBrowser}</dd></div>
-          <div><dt>Canal</dt><dd>Interface Web I-BEE</dd></div>
-          <div><dt>État</dt><dd>Authentifié</dd></div>
-        </dl>
-        <div className="account-security-note"><KeyRound size={16}/><span>La déconnexion ferme uniquement la session active sur cet appareil.</span></div>
+        <div className="account-basic-details">
+          <span><small>Adresse e-mail</small><b>{email}</b></span>
+          <span><small>Numéro de téléphone</small><b>{phone}</b></span>
+        </div>
+        <div className="account-decorative-actions">
+          <button type="button"><Pencil size={17}/><span><b>Modifier mes informations</b><small>Nom et numéro de téléphone</small></span><CaretRight/></button>
+          <button type="button"><KeyRound size={17}/><span><b>Changer le mot de passe</b><small>Action disponible prochainement</small></span><CaretRight/></button>
+        </div>
       </article>
 
       <article className="panel account-preferences-card">
@@ -2297,7 +2296,7 @@ export function OperationalNotificationsPage({ data, go, openEvent }) {
       id: `event-${event.id}`,
       kind: "EVENEMENT",
       severity: event.severity || "WARNING",
-      title: `${event.hive_name || "Ruche non résolue"} nécessite une attention`,
+      title: `${event.hive_name || "Ruche non résolue"} est à surveiller`,
       description: `${SIGNAL_LABELS[event.signal_type] || event.signal_type || event.event_type || "Signal opérationnel"} · ${(event.reason_codes || ["Décision opérationnelle"])[0]}`,
       timestamp: event.projected_at || event.observed_at,
       eventId: event.source_event_id,
@@ -2344,7 +2343,10 @@ export function OperationalNotificationsPage({ data, go, openEvent }) {
 }
 
 function buildOperationalReplayFrames(twin) {
-  const now = timestamp(twin.last_projected_at) || Date.now();
+  const projectedAt = timestamp(twin.last_projected_at);
+  const now = projectedAt
+    ? projectedAt + 8 * 60 * 1000
+    : Date.now();
   const currentSignals = (twin.signals || []).map((signal) => ({
     ...signal,
     label: SIGNAL_LABELS[signal.signal_type] || signal.signal_type,
@@ -2353,14 +2355,14 @@ function buildOperationalReplayFrames(twin) {
   const normalSignals = currentSignals.map((signal) => ({ ...signal, local_severity: "NORMAL" }));
   const warningSignals = currentSignals.map((signal) => {
     if (signal.signal_type === "BACKUP_POWER_AVAILABLE") return { ...signal, current_state: "Indisponible", renderedValue: "Indisponible", local_severity: "WARNING" };
-    if (signal.signal_type === "POWER_VOLTAGE") return { ...signal, current_state: "11,8 V", renderedValue: "11,8 V", local_severity: "WARNING" };
+    if (signal.signal_type === "POWER_VOLTAGE") return { ...signal, current_state: "12,2 V", renderedValue: "12,2 V", local_severity: "NORMAL" };
     return { ...signal, local_severity: "NORMAL" };
   });
   const criticalSignals = warningSignals.map((signal) => signal.signal_type === "POWER_VOLTAGE"
     ? { ...signal, current_state: "9,6 V", renderedValue: "9,6 V", local_severity: "CRITICAL" }
     : signal);
   const restoredSignals = currentSignals.map((signal) => signal.signal_type === "POWER_VOLTAGE"
-    ? { ...signal, current_state: "12,2 V", renderedValue: "12,2 V", local_severity: "WARNING" }
+    ? { ...signal, current_state: "12,2 V", renderedValue: "12,2 V", local_severity: "NORMAL" }
     : signal.signal_type === "BACKUP_POWER_AVAILABLE"
       ? { ...signal, current_state: "Indisponible", renderedValue: "Indisponible", local_severity: "WARNING" }
       : { ...signal, local_severity: "NORMAL" });
@@ -2368,7 +2370,7 @@ function buildOperationalReplayFrames(twin) {
     const primarySignal = playbackPrimarySignal(signals);
     return {
       id: `operational-${twin.hive_id}-${index}`,
-      timestamp: new Date(now - [32, 25, 17, 8, 0][index] * 60 * 1000).toISOString(),
+      timestamp: new Date(now - [40, 33, 25, 8, 0][index] * 60 * 1000).toISOString(),
       title: playbackStateLabel(severity),
       detail: primarySignal ? `${primarySignal.label} : ${primarySignal.renderedValue}` : "Aucune raison",
       severity,
@@ -2432,7 +2434,7 @@ export function OperationalIncidentsPage({ data, openEvent, go }) {
     <PageHeader
       eyebrow="SUPERVISION TECHNIQUE"
       title="Incidents techniques"
-      subtitle="Analyse technique des changements opérationnels nécessitant une attention du superviseur."
+      subtitle="Analyse technique des changements opérationnels à surveiller par le superviseur."
     />
 
     <div className="metric-row operational-metrics attention-metrics refined-incident-metrics">
