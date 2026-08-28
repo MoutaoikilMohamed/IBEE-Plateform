@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   DOCKERHUB_BACKEND_IMAGE: moutaoikil26/ibee-team
@@ -75,9 +74,9 @@ jobs:
           if-no-files-found: warn
 
   build-and-push-images:
-    name: Build and publish I-BEE images
+    name: Build and publish I-BEE images (temporarily disabled)
     needs: test-and-build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
