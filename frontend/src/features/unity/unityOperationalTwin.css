@@ -58,8 +58,6 @@
   font-size: 11px;
 }
 
-.unity-hive-messages{position:absolute;z-index:3;left:31%;top:49%;display:inline-flex;align-items:center;gap:5px;border:1px solid #b8dfc4;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 6px 15px rgba(29,69,43,.18);padding:7px 9px;color:#237f49;font-size:10px;font-weight:900;cursor:pointer}.unity-hive-messages:hover{transform:translateY(-1px);background:#effaf2}.unity-hive-messages span{display:grid;min-width:17px;height:17px;place-items:center;border-radius:50%;background:#237f49;color:#fff;font-size:9px}
-
 @media (max-width: 760px) {
   .unity-operational-twin,
   .unity-operational-twin-canvas {

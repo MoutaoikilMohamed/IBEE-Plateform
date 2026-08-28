@@ -10,11 +10,9 @@ import {
   ChevronRight,
   ClipboardCheck,
   History,
-  MessageSquareText,
   CheckCircle2,
   Clock3,
   ShieldAlert,
-  SlidersHorizontal,
   Zap,
 } from "lucide-react";
 
@@ -50,13 +48,6 @@ const TOOL_ITEMS = [
     tone: "playback",
   },
   {
-    id: "simulation",
-    title: "Simulation isolée",
-    description: "Tester un scénario sans modifier l’état opérationnel.",
-    Icon: SlidersHorizontal,
-    tone: "simulation",
-  },
-  {
     id: "report",
     title: "Rapport état de ruche",
     description:
@@ -64,16 +55,9 @@ const TOOL_ITEMS = [
     Icon: ClipboardCheck,
     tone: "report",
   },
-  {
-    id: "messages",
-    title: "Messagerie intelligente",
-    description: "Échanger autour de la ruche et de ses observations.",
-    Icon: MessageSquareText,
-    tone: "messages",
-  },
 ];
 
-const operational = true;
+const operational = false;
 
 const DEMO_SNAPSHOTS = [
   { temperature_c: 34.2, humidity_pct: 62, weight_kg: 41.8, battery_v: 3.9, sound_level: 45, door_open: false },
@@ -274,7 +258,7 @@ function SmartToolsPanel({ biological, onSelect, operationalMode = false }) {
           <span className="section-kicker">BOÎTE À OUTILS</span>
           <h2>Panneau intelligent de la ruche</h2>
           <p>
-            {operationalMode ? "Consulter la synthèse et les états résultants de la ruche." : "Analyser, rejouer, discuter et simuler autour des observations biologiques."}
+            {operationalMode ? "Consulter la synthèse et les états résultants de la ruche." : "Analyser et rejouer les observations biologiques de la ruche."}
           </p>
         </div>
       </header>
@@ -290,7 +274,7 @@ function SmartToolsPanel({ biological, onSelect, operationalMode = false }) {
       </div>
 
       <nav aria-label={operationalMode ? "Outils de supervision opérationnelle" : "Outils d'analyse biologique"}>
-        {TOOL_ITEMS.filter((tool) => !operationalMode || ["summary", "playback", "report"].includes(tool.id)).map((tool) => (
+        {TOOL_ITEMS.map((tool) => (
           <button
             type="button"
             key={tool.id}
@@ -351,27 +335,15 @@ export default function OperationalTwinToolbox({
   onBiologicalHistory,
   onBiologicalInsight,
   onSelectBiologicalHistory,
-  onOpenMessaging,
   onOpenPlayback,
-  onOpenSimulation,
 }) {
   const [selectedTool, setSelectedTool] = useState(null);
   const operationalMode = operationalProp === true;
   const biological = useBiologicalContext(twin.hive_id, operationalMode);
 
   const handleToolSelect = (toolId) => {
-    if (!operationalMode && toolId === "messages") {
-      onOpenMessaging?.();
-      return;
-    }
-
     if (toolId === "playback") {
       onOpenPlayback?.();
-      return;
-    }
-
-    if (!operationalMode && toolId === "simulation") {
-      onOpenSimulation?.();
       return;
     }
 

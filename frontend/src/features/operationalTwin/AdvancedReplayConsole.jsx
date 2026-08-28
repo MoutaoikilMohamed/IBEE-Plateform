@@ -7,8 +7,6 @@ import {
 } from "lucide-react";
 import "./advancedPlayback.css";
 
-const DND_TYPE = "application/x-ibee-context";
-
 const STATE_LABELS = {
   NORMAL: "NORMAL",
   DEGRADED: "À SUIVRE",
@@ -30,34 +28,6 @@ function timeLabel(value) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(parsed);
-}
-
-function playbackDragContext(transition) {
-  const previous = transition.previousSeverity
-    ? stateLabel(transition.previousSeverity)
-    : null;
-  const current = stateLabel(transition.severity);
-
-  return {
-    type: "PLAYBACK_STATE",
-    label: transition.title || current,
-    state: transition.severity || "UNKNOWN",
-    captured_at: transition.timestamp || null,
-    payload: {
-      frame_id: transition.id,
-      title: transition.title,
-      detail: transition.detail,
-      cause: transition.primaryCause,
-      transition: previous ? `${previous} → ${current}` : "Début de période",
-      severity: transition.severity,
-      signals: (transition.signals || []).map((signal) => ({
-        signal_type: signal.signal_type,
-        label: signal.label,
-        value: signal.renderedValue,
-        severity: signal.local_severity,
-      })),
-    },
-  };
 }
 
 export default function AdvancedReplayConsole({
@@ -152,18 +122,11 @@ export default function AdvancedReplayConsole({
               key={transition.id}
               className={`advanced-replay-marker ${String(transition.severity || "UNKNOWN").toLowerCase()} ${active ? "active" : ""}`}
               style={{ left: `${position}%` }}
-              draggable
-              onDragStart={(event) => {
-                const context = playbackDragContext(transition);
-                event.dataTransfer.effectAllowed = "copy";
-                event.dataTransfer.setData(DND_TYPE, JSON.stringify(context));
-                event.dataTransfer.setData("text/plain", JSON.stringify(context));
-              }}
               onClick={() => {
                 onPlaying(false);
                 onIndex(transition.sourceIndex);
               }}
-              title={`${timeLabel(transition.timestamp)} · ${transition.primaryCause || transition.severity} · Glisser vers la messagerie`}
+              title={`${timeLabel(transition.timestamp)} · ${transition.primaryCause || transition.severity}`}
             >
               <i />
               <time>{timeLabel(transition.timestamp)}</time>
@@ -174,7 +137,7 @@ export default function AdvancedReplayConsole({
 
       <footer className="advanced-replay-console-foot">
         <span>Les points représentent les changements d'état significatifs.</span>
-        <small>Cliquer pour afficher · glisser un point vers la messagerie pour partager cet instant.</small>
+        <small>Cliquer sur un point pour afficher l’état correspondant.</small>
       </footer>
     </section>
   );

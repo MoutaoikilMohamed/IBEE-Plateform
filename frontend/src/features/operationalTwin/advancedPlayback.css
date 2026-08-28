@@ -620,39 +620,13 @@
 }
 
 /* =========================================================
-   I-BEE — POLISH PLAYBACK / COLLABORATION
+   I-BEE — POLISH PLAYBACK
    ========================================================= */
 
 .advanced-playback-top-actions {
   display: grid;
   grid-template-columns: 1fr;
   gap: 7px;
-}
-
-.advanced-playback-message-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  width: 100%;
-  padding: 0 11px;
-  border: 1px solid #d5e4dc;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #f4fbf7, #fff);
-  color: #23734d;
-  font: inherit;
-  font-size: 9px;
-  font-weight: 850;
-  cursor: pointer;
-  box-shadow: 0 7px 18px rgba(31, 107, 70, .055);
-  transition: .16s ease;
-}
-
-.advanced-playback-message-action:hover {
-  transform: translateY(-1px);
-  border-color: #a9ceb9;
-  box-shadow: 0 10px 22px rgba(31, 107, 70, .09);
 }
 
 .advanced-playback-left {
@@ -750,18 +724,6 @@
   font-size: 7px;
 }
 
-.advanced-playback-collaboration-note {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  align-items: start;
-  gap: 9px;
-  padding: 12px;
-  border: 1px solid #d8e8df;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #f3fbf6, #fff);
-  color: #34664e;
-}
-
 /* Synthèse opérationnelle du Playback */
 .advanced-playback-period-overview { display: grid; gap: 10px; }
 .advanced-playback-period-states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -797,40 +759,6 @@
 
 @media (max-width: 520px) {
   .advanced-playback-period-states, .advanced-playback-duration-legend { grid-template-columns: 1fr; }
-}
-
-.advanced-playback-collaboration-note > svg {
-  width: 32px;
-  height: 32px;
-  padding: 8px;
-  box-sizing: border-box;
-  border-radius: 10px;
-  background: #e8f7ef;
-  color: #21945c;
-}
-
-.advanced-playback-collaboration-note > div {
-  display: grid;
-  gap: 4px;
-}
-
-.advanced-playback-collaboration-note b {
-  color: #24583e;
-  font-size: 9px;
-}
-
-.advanced-playback-collaboration-note span {
-  color: #62806f;
-  font-size: 8px;
-  line-height: 1.45;
-}
-
-.advanced-replay-marker[draggable="true"] {
-  cursor: grab;
-}
-
-.advanced-replay-marker[draggable="true"]:active {
-  cursor: grabbing;
 }
 
 .advanced-replay-marker[draggable="true"]::after {

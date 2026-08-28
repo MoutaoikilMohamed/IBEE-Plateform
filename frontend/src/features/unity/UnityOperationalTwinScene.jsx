@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircleMore } from "lucide-react";
 import OperationalTwinScene from "../twin3d/OperationalTwinScene";
 import "./unityOperationalTwin.css";
 
@@ -46,8 +45,6 @@ export default function UnityOperationalTwinScene({
   sensorStates = {},
   onSelect,
   onAddAnnotation,
-  messageCount = 0,
-  onOpenMessages,
   mode = "operational",
 }) {
   const canvasRef = useRef(null);
@@ -127,17 +124,12 @@ export default function UnityOperationalTwinScene({
       sensorStates={sensorStates}
       onSelect={onSelect}
       onAddAnnotation={onAddAnnotation}
-      messageCount={messageCount}
-      onOpenMessages={onOpenMessages}
       mode={mode}
     />;
   }
 
   return <div className="unity-operational-twin" aria-label={mode === "operational" ? "Scène 3D opérationnelle de la ruche" : "Scène Unity WebGL de la ruche"} onContextMenu={openAnnotation}>
     <canvas ref={canvasRef} className="unity-operational-twin-canvas" />
-    {onOpenMessages && <button type="button" className="unity-hive-messages" onClick={onOpenMessages} aria-label={`Ouvrir les messages de la ruche (${messageCount})`} title="Messages liés à la ruche">
-      <MessageCircleMore size={18}/><span>{messageCount}</span>
-    </button>}
     {status === "loading" && <div className="unity-operational-twin-loading" aria-live="polite">
       <span>CHARGEMENT DE LA SCÈNE UNITY</span>
       <b>{progress}%</b>

@@ -3,7 +3,6 @@ import {
   Clock3,
   History,
   Info,
-  MessageSquareText,
 } from "lucide-react";
 import { useState } from "react";
 import "./advancedPlayback.css";
@@ -49,13 +48,11 @@ function periodLabel(start, end) {
 
 export default function HivePlaybackWorkspace({
   twin,
-  operational = false,
   frame,
   frameMeta,
   periodStart,
   periodEnd,
   onBack,
-  onOpenMessaging,
   onSelectSignal,
 }) {
   const [activeJustification, setActiveJustification] = useState(null);
@@ -191,27 +188,6 @@ export default function HivePlaybackWorkspace({
           })}
         </div>
       </section>
-
-      {!operational ? <>
-        <button
-          type="button"
-          className="advanced-playback-message-action"
-          onClick={onOpenMessaging}
-        >
-          <MessageSquareText size={15} />
-          <span>Messagerie contextuelle</span>
-        </button>
-
-        <div className="advanced-playback-collaboration-note">
-          <MessageSquareText size={15} />
-          <div>
-            <b>Contexte partageable</b>
-            <span>
-              Ouvrez les échanges sans quitter le Playback : la timeline reste active et ses transitions peuvent être glissées dans un message.
-            </span>
-          </div>
-        </div>
-      </> : null}
 
     </section>
   );

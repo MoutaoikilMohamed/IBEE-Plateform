@@ -39,9 +39,6 @@ import {
   FileText, ListChecks, NotePencil, Pause, Play, Pulse, ShieldCheck, SlidersHorizontal, WarningCircle, X,
 } from "./phosphorShim";
 import { Badge, Metric, PageHeader } from "./components/UI";
-import HiveContextMessaging
-from "../../features/operationalTwin/HiveContextMessaging";
-import HiveSimulationWorkspace from "../../features/operationalTwin/HiveSimulationWorkspace";
 import HivePlaybackWorkspace from "../../features/operationalTwin/HivePlaybackWorkspace";
 import PlaybackPeriodSummary from "../../features/operationalTwin/PlaybackPeriodSummary";
 import AdvancedReplayConsole from "../../features/operationalTwin/AdvancedReplayConsole";
@@ -137,7 +134,7 @@ const SEVERITY_COLORS = {
 };
 
 // Bascule locale : false restaure les données projetées normales.
-const operational = true;
+const operational = false;
 const OPERATIONAL_STATIC_NOW = "2026-08-27T15:21:07+01:00";
 
 const OPERATIONAL_HIVE_STATES = [
@@ -436,9 +433,6 @@ export function OperationalDashboardPage({ data, openTwin, openEvent, go, open3D
             <button type="button" className="btn primary" onClick={() => go?.("twins")}>
               <Cube size={16} /> Explorer la flotte
             </button>
-            <button type="button" className="btn secondary" onClick={() => go?.("decisions")}>
-              <ListChecks size={16} /> Décisions récentes
-            </button>
           </div>
         </div>
 
@@ -640,7 +634,6 @@ export function OperationalDashboardPage({ data, openTwin, openEvent, go, open3D
                 <strong>Justification opérationnelle</strong>
               </div>
             </div>
-            <button type="button" className="text-btn" onClick={() => go?.("decisions")}>Centre de décisions <ArrowRight size={14} /></button>
           </div>
           <div className="dashboard-decision-table">
             {decisions.slice(0, 5).map((decision) => (
@@ -1089,7 +1082,6 @@ export function FleetTwinDrilldown({
   annotationSlot = null,
   onAddAnnotation = null,
   comparisonTwins = [],
-  onOpenSimulation = null,
 }) {
   const [biologicalMeasurement, setBiologicalMeasurement] = useState(null);
   const [biologicalHistory, setBiologicalHistory] = useState([]);
@@ -1361,10 +1353,6 @@ export function FleetTwinDrilldown({
                 setBiologicalInsight
               }
 
-              onOpenMessaging={() => {
-                setLeftPanelView("messages");
-              }}
-
               onOpenPlayback={() => {
                 if (!replayFrames.length) return;
 
@@ -1372,10 +1360,6 @@ export function FleetTwinDrilldown({
                 setReplayPlaying(false);
                 setReplayOpen(true);
                 setLeftPanelView("playback");
-              }}
-
-              onOpenSimulation={() => {
-                setLeftPanelView("simulation");
               }}
 
               onSelectBiologicalHistory={(
@@ -1426,7 +1410,6 @@ export function FleetTwinDrilldown({
           ) : leftPanelView === "playback" ? (
             <HivePlaybackWorkspace
               twin={twin}
-              operational={operational}
               frame={replayFrame}
               frameMeta={replayFrameMeta}
               periodStart={replaySummary?.periodStart}
@@ -1436,123 +1419,14 @@ export function FleetTwinDrilldown({
                 setReplayPlaying(false);
                 setLeftPanelView("tools");
               }}
-              onOpenMessaging={() => {
-                setReplayPlaying(false);
-                setLeftPanelView("messages");
-              }}
               onSelectSignal={(signalType) => {
                 if (!signalType) return;
                 setSelectedSignal(signalType);
               }}
             />
-          ) : leftPanelView === "messages" ? (
-            <HiveContextMessaging
-              twin={twin}
-
-              selectedSignal={
-                activeSignal
-              }
-
-              signalCapturedAt={
-                biologicalRecordTime(
-                  displayedBiologicalMeasurement
-                )
-              }
-
-              replayFrame={
-                replayFrame
-              }
-
-              replayFrameMeta={
-                replayFrameMeta
-              }
-
-              replayOpen={
-                replayOpen
-              }
-
-              onBack={() => {
-                setLeftPanelView(replayOpen ? "playback" : "tools");
-              }}
-
-              onOpenSignal={(signalType) => {
-                if (!signalType) return;
-
-                setSelectedSignal(
-                  signalType
-                );
-
-                if (!replayOpen) {
-                  setReplayPlaying(false);
-                }
-              }}
-
-              onOpenPlayback={(
-                capturedAt,
-                frameId
-              ) => {
-                let frameIndex =
-                  replayFrames.findIndex(
-                    (frame) =>
-                      frame.id === frameId
-                  );
-
-                if (
-                  frameIndex < 0 &&
-                  capturedAt
-                ) {
-                  const target =
-                    new Date(
-                      capturedAt
-                    ).getTime();
-
-                  frameIndex =
-                    replayFrames.findIndex(
-                      (frame) =>
-                        new Date(
-                          frame.timestamp
-                        ).getTime() === target
-                    );
-                }
-
-                if (frameIndex >= 0) {
-                  setReplayIndex(
-                    frameIndex
-                  );
-
-                  setReplayPlaying(
-                    false
-                  );
-
-                  setReplayOpen(
-                    true
-                  );
-                  setLeftPanelView("playback");
-                }
-              }}
-            />
-          ) : leftPanelView === "simulation" ? (
-            <HiveSimulationWorkspace
-              twin={twin}
-              onSimulationComplete={({ payload, result }) => {
-                if (payload?.simulationType !== "BIOLOGICAL") return;
-                setSimulationProjection(buildSimulationProjection({ payload, result }));
-                setReplayOpen(false);
-                setReplayPlaying(false);
-                setLeftPanelView("tools");
-              }}
-              onBack={() => {
-                setLeftPanelView("tools");
-              }}
-            />
           ) : (
             <OperationalTwinToolbox
               twin={twin}
-
-              onOpenMessaging={() => {
-                setLeftPanelView("messages");
-              }}
-
               onOpenPlayback={() => {
                 if (!replayFrames.length) {
                   return;
@@ -1564,9 +1438,6 @@ export function FleetTwinDrilldown({
                 setLeftPanelView("playback");
               }}
 
-              onOpenSimulation={() => {
-                setLeftPanelView("simulation");
-              }}
             />
           )}
         </div>
@@ -3125,7 +2996,6 @@ export function OperationalTwinDetailPage({ data, selectedHiveId, go }) {
     />
   }
   onAddAnnotation={() => setAnnotationOpen(true)}
-  onOpenSimulation={() => go("simulation")}
 />
 
     {annotationOpen && <AnnotationDialog hiveName={twin.hive_name} author={author} onClose={() => setAnnotationOpen(false)} onSave={saveAnnotation}/>}

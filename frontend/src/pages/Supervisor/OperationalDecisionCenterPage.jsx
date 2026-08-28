@@ -30,7 +30,7 @@ const SEVERITY_META = {
 };
 
 // Bascule locale : false restaure la lecture API initiale.
-const operational = true;
+const operational = false;
 
 const STATIC_OBSERVATIONS = [
   { id: "OBS-2026-000845", hive: "Ruche-4A12", source: "ChirpStack", delivery: "LIV-2026-08-27-0945", boot: "BOOT-03", sequence: 845, observedAt: "2026-08-27T10:21:15", receivedAt: "2026-08-27T10:21:17", qualification: "QUALIFIÉE", qualificationStep: "ADMISSIBILITÉ", qualificationCode: "QUALIFICATION_OK", qualificationReason: "Observation exploitable", decision: { state: "CRITICAL", signal: "TENSION", rule: "POWER_VOLTAGE_CRITICAL", reason: "Tension sous le seuil critique", decidedAt: "2026-08-27T10:21:18" }, signals: [["Alimentation principale", "Disponible", "NORMAL"], ["Alimentation secondaire", "Disponible", "NORMAL"], ["Tension d’alimentation", "9,6 V", "CRITICAL"], ["Disponibilité", "Récente", "NORMAL"]] },

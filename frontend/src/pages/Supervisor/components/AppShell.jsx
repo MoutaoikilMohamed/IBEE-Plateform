@@ -4,38 +4,28 @@ import { createElement, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Broadcast,
   CaretRight,
   Clock,
   Cube,
-  FlowArrow,
   Gear,
   House,
   ListChecks,
   Pulse,
-  ShieldCheck,
   SlidersHorizontal,
-  WarningCircle,
 } from "../phosphorShim";
 
 import useAuthStore from "../../../store/useAuthStore";
 import useOperationalSupervisionData from "../useOperationalSupervisionData";
 import SupervisorCoordinationPage from "../../../features/coordination/SupervisorCoordinationPage";
 import BiologicalProfilesPage from "../BiologicalProfilesPage";
-import OperationalDecisionCenterPage from "../OperationalDecisionCenterPage";
-import OperationalRulesReferencePage from "../OperationalRulesReferencePage";
+import BiologicalObservationCenterPage from "../BiologicalObservationCenterPage";
 import ThreeDReadinessGate from "../../../features/operationalTwin/ThreeDReadinessGate";
 
 import {
   OperationalDashboardPage,
   OperationalBeekeepersPage,
   OperationalAccountPage,
-  OperationalEventPage,
-  OperationalGovernancePage,
-  OperationalIncidentsPage,
   OperationalNotificationsPage,
-  OperationalPipelinePage,
-  OperationalPoliciesPage,
   OperationalSimulationPage,
   OperationalTwinDetailPage,
   OperationalTwinsPage,
@@ -69,17 +59,12 @@ const supervisionNav = [
     ],
   },
   {
-    section: "COORDINATION",
+    section: "OBSERVATIONS",
     items: [
       {
-        id: "rules-reference",
-        label: "Référentiel des règles",
-        icon: ListChecks,
-      },
-      {
-        id: "decisions",
-        label: "Centre d’observations",
-        icon: ShieldCheck,
+        id: "biological-observations",
+        label: "Centre des observations",
+        icon: Pulse,
       },
     ],
   },
@@ -120,80 +105,14 @@ const supervisionNav = [
   },
 ];
 
-/**
- * Espace secondaire destiné à l'investigation technique.
- */
-const diagnosticNav = [
-  {
-    section: "SANTÉ DU SYSTÈME",
-    items: [
-      {
-        id: "pipeline",
-        label: "Santé du pipeline",
-        icon: FlowArrow,
-      },
-      {
-        id: "incidents",
-        label: "Incidents techniques",
-        icon: WarningCircle,
-        badge: "technicalIncidents",
-      },
-    ],
-  },
-  {
-    section: "FLUX ET DONNÉES",
-    items: [
-      {
-        id: "governance",
-        label: "Sources IoT et contrats",
-        icon: Broadcast,
-      },
-      {
-        id: "event",
-        label: "Événements IoT",
-        icon: Pulse,
-      },
-    ],
-  },
-  {
-    section: "TRAITEMENT",
-    items: [
-      {
-        id: "policies",
-        label: "Règles décisionnelles",
-        icon: ListChecks,
-      },
-    ],
-  },
-];
-
-const navigationByWorkspace = {
-  supervision: supervisionNav,
-  diagnostic: diagnosticNav,
-};
-
-const technicalScreens = new Set([
-  "pipeline",
-  "governance",
-  "event",
-  "incidents",
-  "policies",
-]);
-
 const pages = {
-  pipeline: OperationalPipelinePage,
-  event: OperationalEventPage,
-  governance: OperationalGovernancePage,
-  incidents: OperationalIncidentsPage,
   notifications: OperationalNotificationsPage,
-  decisions: OperationalDecisionCenterPage,
-  "rules-reference": OperationalRulesReferencePage,
   coordination: SupervisorCoordinationPage,
   dashboard: OperationalDashboardPage,
-  policies: OperationalPoliciesPage,
   twins: OperationalTwinsPage,
   twin: OperationalTwinDetailPage,
   simulation: OperationalSimulationPage,
+  "biological-observations": BiologicalObservationCenterPage,
   "biological-profiles": BiologicalProfilesPage,
   apiculteurs: OperationalBeekeepersPage,
   account: OperationalAccountPage,
@@ -207,12 +126,7 @@ function renderNavIcon(icon, active) {
 }
 
 function findNavigationItem(screen) {
-  const allGroups = [
-    ...supervisionNav,
-    ...diagnosticNav,
-  ];
-
-  return allGroups
+  return supervisionNav
     .flatMap((group) => group.items)
     .find((item) => item.id === screen);
 }
@@ -222,12 +136,10 @@ export default function AppShell() {
    * Le superviseur arrive d'abord sur la supervision métier,
    * et non sur le pipeline technique.
    */
-  const [workspace, setWorkspace] = useState("supervision");
   const [screen, setScreen] = useState("dashboard");
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [selectedHiveId, setSelectedHiveId] = useState(null);
-  const [selectedEventId, setSelectedEventId] = useState(null);
   const [threeDGateOpen, setThreeDGateOpen] = useState(false);
   const [twinsLaunchMode, setTwinsLaunchMode] = useState("list");
   const [twinsLaunchToken, setTwinsLaunchToken] = useState(0);
@@ -240,7 +152,7 @@ export default function AppShell() {
   const logout = useAuthStore((state) => state.logout);
 
   const Page = pages[screen] ?? OperationalDashboardPage;
-  const currentNavigation = navigationByWorkspace[workspace];
+  const currentNavigation = supervisionNav;
 
   const title = useMemo(() => {
     if (screen === "twin") {
@@ -250,26 +162,13 @@ export default function AppShell() {
     return findNavigationItem(screen)?.label ?? "I-BEE";
   }, [screen]);
 
-  const breadcrumbs = [
-    workspace === "supervision"
-      ? "Supervision opérationnelle"
-      : "Diagnostic technique",
-    title,
-  ];
+  const breadcrumbs = ["Supervision opérationnelle", title];
 
   const displayName =
     user?.name ||
     user?.email?.split("@")[0] ||
     "Superviseur";
 
-  const technicalIncidentCount = Number(
-    supervisionData.summary?.incidents_open || 0,
-  );
-
-  /**
-   * Centralise toute navigation afin de maintenir la cohérence
-   * entre la page affichée et l'espace actif.
-   */
   const goToScreen = (nextScreen) => {
     if (!pages[nextScreen]) {
       return;
@@ -280,23 +179,7 @@ export default function AppShell() {
       setTwinsLaunchToken((current) => current + 1);
     }
 
-    setWorkspace(
-      technicalScreens.has(nextScreen)
-        ? "diagnostic"
-        : "supervision",
-    );
-
     setScreen(nextScreen);
-  };
-
-  const changeWorkspace = (nextWorkspace) => {
-    setWorkspace(nextWorkspace);
-
-    setScreen(
-      nextWorkspace === "supervision"
-        ? "dashboard"
-        : "pipeline",
-    );
   };
 
   const open3DSupervision = useCallback(() => {
@@ -307,7 +190,6 @@ export default function AppShell() {
     setThreeDGateOpen(false);
     setTwinsLaunchMode(mode === "3d" ? "3d" : "list");
     setTwinsLaunchToken((current) => current + 1);
-    setWorkspace("supervision");
     setScreen("twins");
   }, []);
 
@@ -321,22 +203,7 @@ export default function AppShell() {
 
   const openTwin = (hiveId) => {
     setSelectedHiveId(hiveId ?? null);
-    setWorkspace("supervision");
     setScreen("twin");
-  };
-
-  const openEvent = (sourceEventId = null) => {
-    setSelectedEventId(sourceEventId);
-    setWorkspace("diagnostic");
-    setScreen("event");
-  };
-
-  const getBadgeValue = (item) => {
-    if (item.badge === "technicalIncidents") {
-      return technicalIncidentCount;
-    }
-
-    return 0;
   };
 
   return (
@@ -383,38 +250,6 @@ export default function AppShell() {
           <strong>Mohamed Moutaoikil</strong>
         </div>
 
-        <div
-          className="workspace-switcher"
-          role="group"
-          aria-label="Choisir un espace de travail"
-        >
-          <button
-            type="button"
-            className={
-              workspace === "supervision" ? "active" : ""
-            }
-            aria-pressed={workspace === "supervision"}
-            onClick={() => changeWorkspace("supervision")}
-            title="Supervision opérationnelle"
-          >
-            <House size={17} />
-            <span>Supervision</span>
-          </button>
-
-          <button
-            type="button"
-            className={
-              workspace === "diagnostic" ? "active" : ""
-            }
-            aria-pressed={workspace === "diagnostic"}
-            onClick={() => changeWorkspace("diagnostic")}
-            title="Diagnostic technique"
-          >
-            <FlowArrow size={17} />
-            <span>Diagnostic</span>
-          </button>
-        </div>
-
         <nav>
           {currentNavigation.map((group) => (
             <div
@@ -427,7 +262,6 @@ export default function AppShell() {
 
               {group.items.map((item) => {
                 const active = screen === item.id;
-                const badgeValue = getBadgeValue(item);
 
                 return (
                   <button
@@ -449,13 +283,6 @@ export default function AppShell() {
 
                     <span>{item.label}</span>
 
-                    {badgeValue > 0 && (
-                      <em>
-                        {badgeValue > 99
-                          ? "99+"
-                          : badgeValue}
-                      </em>
-                    )}
                   </button>
                 );
               })}
@@ -509,9 +336,7 @@ export default function AppShell() {
             <div className="date">
               <Clock size={17} />
 
-              {workspace === "supervision"
-                ? "Supervision opérationnelle"
-                : "Diagnostic technique"}
+              Supervision opérationnelle
             </div>
           </div>
         </div>
@@ -523,9 +348,7 @@ export default function AppShell() {
             user={user}
             onLogout={handleLogout}
             selectedHiveId={selectedHiveId}
-            selectedEventId={selectedEventId}
             openTwin={openTwin}
-            openEvent={openEvent}
             open3DSupervision={open3DSupervision}
             initialPresentationMode={twinsLaunchMode}
             presentationLaunchToken={twinsLaunchToken}
