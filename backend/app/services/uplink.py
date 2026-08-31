@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from math import isfinite
 from uuid import uuid4
 from typing import Any
 
@@ -19,13 +20,38 @@ from app.services.operational_ingestion_service import OperationalIngestionServi
 
 
 def _coordinate(value: Any, minimum: float, maximum: float) -> float | None:
+    return _measurement_number(value, minimum=minimum, maximum=maximum)
+
+
+def _measurement_number(
+    value: Any,
+    *,
+    minimum: float | None = None,
+    maximum: float | None = None,
+) -> float | None:
     if isinstance(value, bool):
         return None
     try:
-        coordinate = float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
-    return coordinate if minimum <= coordinate <= maximum else None
+    if not isfinite(number):
+        return None
+    if minimum is not None and number < minimum:
+        return None
+    if maximum is not None and number > maximum:
+        return None
+    return number
+
+
+def _door_value(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if value in (0, "0", "closed", "CLOSED", "fermée", "FERMÉE"):
+        return False
+    if value in (1, "1", "open", "OPEN", "ouverte", "OUVERTE"):
+        return True
+    return None
 
 
 def _chirpstack_coordinates(payload: dict[str, Any], decoded: dict[str, Any]) -> tuple[float | None, float | None]:
@@ -61,18 +87,16 @@ def _normalize_biological_payload(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(decoded, dict):
         return {}
     latitude, longitude = _chirpstack_coordinates(payload, decoded)
-    if decoded.get("payload_version") == "1.0.0":
-        return {**decoded, "gps_lat": latitude, "gps_lng": longitude}
     return {
         "payload_version": "1.0.0",
-        "temperature_c": decoded.get("temperature_c", decoded.get("temperature")),
-        "humidity_pct": decoded.get("humidity_pct", decoded.get("humidity")),
-        "weight_kg": decoded.get("weight_kg", decoded.get("weightKg")),
+        "temperature_c": _measurement_number(decoded.get("temperature_c", decoded.get("temperature"))),
+        "humidity_pct": _measurement_number(decoded.get("humidity_pct", decoded.get("humidity")), minimum=0, maximum=100),
+        "weight_kg": _measurement_number(decoded.get("weight_kg", decoded.get("weightKg")), minimum=0),
         "gps_lat": latitude,
         "gps_lng": longitude,
-        "battery_v": decoded.get("battery_v"),
-        "door_open": decoded.get("door_open") if decoded.get("door_open") is not None else (bool(decoded.get("door")) if decoded.get("door") is not None else None),
-        "sound_level": decoded.get("sound_level", decoded.get("micAnalog")),
+        "battery_v": _measurement_number(decoded.get("battery_v"), minimum=0),
+        "door_open": _door_value(decoded.get("door_open") if decoded.get("door_open") is not None else decoded.get("door")),
+        "sound_level": _measurement_number(decoded.get("sound_level", decoded.get("micAnalog")), minimum=0),
     }
 
 
@@ -183,6 +207,20 @@ async def _persist_biological_uplink(envelope: RawIoTEnvelope, session: AsyncSes
         "door_open": measurement.door_open,
     }
     await session.rollback()
+
+    if not settings.biological_operational_projection_enabled:
+        return {
+            "ok": True,
+            "status": "biological_persisted",
+            "measurement_id": measurement_id,
+            "measurement": persisted_measurement,
+            "source_device_eui": source_device_eui,
+            "target_device_eui": target_device_eui,
+            "twin_id": None,
+            "hive_id": hive_id,
+            "source_event_id": command.source_event_id,
+            "reason_code": None,
+        }
 
     operational_envelope = RawIoTEnvelope(
         source=envelope.source,

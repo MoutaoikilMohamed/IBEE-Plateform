@@ -109,5 +109,9 @@ class Settings(BaseModel):
         "BIOLOGICAL_FALLBACK_DEVICE_EUI",
         "70b3d57ed0064a12",
     ).lower()
+    biological_operational_projection_enabled: bool = (
+        os.getenv("BIOLOGICAL_OPERATIONAL_PROJECTION_ENABLED", "false").lower()
+        == "true"
+    )
 
 settings = Settings()
