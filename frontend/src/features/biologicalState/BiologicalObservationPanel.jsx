@@ -12,17 +12,6 @@ import { getBiologicalInsight, getHiveLatest } from "../../api/hives";
 import { subscribeToBiologicalProfileActivation } from "./profileActivationEvents";
 import "./biologicalObservationPanel.css";
 
-const DEMO_SNAPSHOTS = [
-  { temperature_c: 34.2, humidity_pct: 62, gps_lat: 22.7, gps_lng: 114.24, battery_v: 3.9, sound_level: 45, door_open: false },
-  { temperature_c: 38.5, humidity_pct: 58, gps_lat: 22.7, gps_lng: 114.24, battery_v: 3.8, sound_level: 49, door_open: false },
-  { temperature_c: 33.8, humidity_pct: 71, gps_lat: 22.7, gps_lng: 114.24, battery_v: 3.2, sound_level: 52, door_open: false },
-];
-
-function snapshotFor(hiveId) {
-  const seed = String(hiveId || "ibee").split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return DEMO_SNAPSHOTS[seed % DEMO_SNAPSHOTS.length];
-}
-
 function severityFor(metric, insight) {
   return insight?.issues?.find((issue) => issue.metric === metric)?.severity || "NORMAL";
 }
@@ -41,11 +30,15 @@ function displayCoordinate(value) {
   return value === null || value === undefined ? "Non mesurée" : `${Number(value).toFixed(5)}°`;
 }
 
+function hasValue(value) {
+  return value !== null && value !== undefined;
+}
+
 export default function BiologicalObservationPanel({ hiveId, compact = false, measurementOverride = null, sourceOverride = "" }) {
   const [measurementState, setMeasurementState] = useState(() => ({
     hiveId,
-    measurement: snapshotFor(hiveId),
-    source: "Source disponible",
+    measurement: {},
+    source: "Aucune observation disponible",
     resolved: false,
   }));
   const [insight, setInsight] = useState(null);
@@ -54,7 +47,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
   const refreshBiologicalContext = useCallback(async () => {
     setMeasurementState((current) => ({
       hiveId,
-      measurement: current.hiveId === hiveId ? current.measurement : snapshotFor(hiveId),
+      measurement: current.hiveId === hiveId ? current.measurement : {},
       source: "Actualisation de la lecture biologique",
       resolved: false,
     }));
@@ -75,8 +68,8 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
     } else {
       setMeasurementState({
         hiveId,
-        measurement: snapshotFor(hiveId),
-        source: "Source disponible",
+        measurement: {},
+        source: "Aucune observation disponible",
         resolved: true,
       });
     }
@@ -106,20 +99,20 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
   }), [hiveId, refreshBiologicalContext]);
 
   const isCurrentMeasurement = measurementState.hiveId === hiveId;
-  const measurement = measurementOverride || (isCurrentMeasurement ? measurementState.measurement : snapshotFor(hiveId));
-  const source = measurementOverride ? (sourceOverride || "Mode simulation") : (isCurrentMeasurement ? measurementState.source : "Source disponible");
+  const measurement = measurementOverride || (isCurrentMeasurement ? measurementState.measurement : {});
+  const source = measurementOverride ? (sourceOverride || "Mode simulation") : (isCurrentMeasurement ? measurementState.source : "Aucune observation disponible");
   const loading = !measurementOverride && (!isCurrentMeasurement || !measurementState.resolved);
   const currentInsight = insight?.hiveId === hiveId ? insight.data : null;
   const currentAnalysisState = analysisState.hiveId === hiveId ? analysisState.status : "idle";
 
   const metrics = useMemo(() => [
-    { key: "temperature", label: "Température", value: display(measurement.temperature_c, " °C"), icon: <Thermometer size={17} /> },
-    { key: "humidity", label: "Humidité", value: display(measurement.humidity_pct, " %"), icon: <Droplets size={17} /> },
-    { key: "latitude", label: "Latitude", value: displayCoordinate(measurement.gps_lat), icon: <MapPin size={17} /> },
-    { key: "longitude", label: "Longitude", value: displayCoordinate(measurement.gps_lng), icon: <MapPin size={17} /> },
-    { key: "battery", label: "Batterie", value: display(measurement.battery_v, " V"), icon: <BatteryCharging size={17} /> },
-    { key: "door", label: "Porte", value: measurement.door_open ? "Ouverte" : "Fermée", icon: <DoorOpen size={17} /> },
-    { key: "sound", label: "Niveau sonore", value: display(measurement.sound_level, " dB"), icon: <Volume2 size={17} /> },
+    { key: "temperature", label: "Température", value: display(measurement.temperature_c, " °C"), icon: <Thermometer size={17} />, available: hasValue(measurement.temperature_c) },
+    { key: "humidity", label: "Humidité", value: display(measurement.humidity_pct, " %"), icon: <Droplets size={17} />, available: hasValue(measurement.humidity_pct) },
+    { key: "latitude", label: "Latitude", value: displayCoordinate(measurement.gps_lat), icon: <MapPin size={17} />, available: hasValue(measurement.gps_lat) },
+    { key: "longitude", label: "Longitude", value: displayCoordinate(measurement.gps_lng), icon: <MapPin size={17} />, available: hasValue(measurement.gps_lng) },
+    { key: "battery", label: "Batterie", value: display(measurement.battery_v, " V"), icon: <BatteryCharging size={17} />, available: hasValue(measurement.battery_v) },
+    { key: "door", label: "Porte", value: measurement.door_open ? "Ouverte" : "Fermée", icon: <DoorOpen size={17} />, available: typeof measurement.door_open === "boolean" },
+    { key: "sound", label: "Niveau sonore", value: display(measurement.sound_level, " dB"), icon: <Volume2 size={17} />, available: hasValue(measurement.sound_level) },
   ], [measurement]);
 
   const requestInsight = () => refreshBiologicalContext();
@@ -134,7 +127,7 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
     </header>
 
     <div className="biological-observation-grid">
-      {metrics.filter((metric) => metric.key !== "battery" || measurement?.battery_v !== null && measurement?.battery_v !== undefined).map(({ key, label, value, icon }) => {
+      {metrics.filter((metric) => metric.available).map(({ key, label, value, icon }) => {
         const severity = severityFor(key, currentInsight);
         return <article key={key} className={metricTone(severity)}>
           <span className="biological-metric-icon">{icon}</span>

@@ -105,4 +105,9 @@ class Settings(BaseModel):
     kafka_topic:   str  = os.getenv("KAFKA_TOPIC",   "chirpstack.events")
     kafka_enabled: bool = os.getenv("KAFKA_ENABLED", "true").lower() == "true"
 
+    biological_fallback_device_eui: str = os.getenv(
+        "BIOLOGICAL_FALLBACK_DEVICE_EUI",
+        "70b3d57ed0064a12",
+    ).lower()
+
 settings = Settings()
