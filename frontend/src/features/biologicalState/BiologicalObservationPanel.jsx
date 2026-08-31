@@ -3,7 +3,7 @@ import {
   BatteryCharging,
   DoorOpen,
   Droplets,
-  Scale,
+  MapPin,
   Sparkles,
   Thermometer,
   Volume2,
@@ -13,9 +13,9 @@ import { subscribeToBiologicalProfileActivation } from "./profileActivationEvent
 import "./biologicalObservationPanel.css";
 
 const DEMO_SNAPSHOTS = [
-  { temperature_c: 34.2, humidity_pct: 62, weight_kg: 41.8, battery_v: 3.9, sound_level: 45, door_open: false },
-  { temperature_c: 38.5, humidity_pct: 58, weight_kg: 40.9, battery_v: 3.8, sound_level: 49, door_open: false },
-  { temperature_c: 33.8, humidity_pct: 71, weight_kg: 42.4, battery_v: 3.2, sound_level: 52, door_open: false },
+  { temperature_c: 34.2, humidity_pct: 62, gps_lat: 22.7, gps_lng: 114.24, battery_v: 3.9, sound_level: 45, door_open: false },
+  { temperature_c: 38.5, humidity_pct: 58, gps_lat: 22.7, gps_lng: 114.24, battery_v: 3.8, sound_level: 49, door_open: false },
+  { temperature_c: 33.8, humidity_pct: 71, gps_lat: 22.7, gps_lng: 114.24, battery_v: 3.2, sound_level: 52, door_open: false },
 ];
 
 function snapshotFor(hiveId) {
@@ -35,6 +35,10 @@ function metricTone(severity) {
 
 function display(value, unit) {
   return value === null || value === undefined ? "Non mesurée" : `${value}${unit}`;
+}
+
+function displayCoordinate(value) {
+  return value === null || value === undefined ? "Non mesurée" : `${Number(value).toFixed(5)}°`;
 }
 
 export default function BiologicalObservationPanel({ hiveId, compact = false, measurementOverride = null, sourceOverride = "" }) {
@@ -111,7 +115,8 @@ export default function BiologicalObservationPanel({ hiveId, compact = false, me
   const metrics = useMemo(() => [
     { key: "temperature", label: "Température", value: display(measurement.temperature_c, " °C"), icon: <Thermometer size={17} /> },
     { key: "humidity", label: "Humidité", value: display(measurement.humidity_pct, " %"), icon: <Droplets size={17} /> },
-    { key: "weight", label: "Poids", value: display(measurement.weight_kg, " kg"), icon: <Scale size={17} /> },
+    { key: "latitude", label: "Latitude", value: displayCoordinate(measurement.gps_lat), icon: <MapPin size={17} /> },
+    { key: "longitude", label: "Longitude", value: displayCoordinate(measurement.gps_lng), icon: <MapPin size={17} /> },
     { key: "battery", label: "Batterie", value: display(measurement.battery_v, " V"), icon: <BatteryCharging size={17} /> },
     { key: "door", label: "Porte", value: measurement.door_open ? "Ouverte" : "Fermée", icon: <DoorOpen size={17} /> },
     { key: "sound", label: "Niveau sonore", value: display(measurement.sound_level, " dB"), icon: <Volume2 size={17} /> },

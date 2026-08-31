@@ -48,6 +48,8 @@ class ChirpStackBiologicalAdapter:
             "temperature_c": decoded.get("temperature_c"),
             "humidity_pct": decoded.get("humidity_pct"),
             "weight_kg": decoded.get("weight_kg"),
+            "gps_lat": decoded.get("gps_lat"),
+            "gps_lng": decoded.get("gps_lng"),
             "battery_v": decoded.get("battery_v"),
             "door_open": decoded.get("door_open"),
             "sound_level": decoded.get("sound_level"),

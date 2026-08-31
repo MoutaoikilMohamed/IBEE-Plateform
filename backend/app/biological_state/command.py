@@ -14,6 +14,8 @@ class BiologicalMeasurements(BaseModel):
     temperature_c: float | None = None
     humidity_pct: float | None = Field(default=None, ge=0, le=100)
     weight_kg: float | None = Field(default=None, ge=0)
+    gps_lat: float | None = Field(default=None, ge=-90, le=90)
+    gps_lng: float | None = Field(default=None, ge=-180, le=180)
     battery_v: float | None = Field(default=None, ge=0)
     door_open: bool | None = None
     sound_level: float | None = Field(default=None, ge=0)

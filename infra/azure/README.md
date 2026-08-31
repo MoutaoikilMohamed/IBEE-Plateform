@@ -18,7 +18,7 @@ ACR est un registre d'images ; il n'exécute aucun conteneur. Cette configuratio
 - images ACR construites par le workflow GitHub après le push sur `main` ;
 - extension Azure Container Apps installable par Azure CLI.
 
-Le workflow `.github/workflows/quality.yml` publie quatre images : `ibee-backend`, `ibee-frontend`, `ibee-prometheus` et `ibee-grafana`. Configurez dans GitHub les secrets OIDC Azure déjà listés dans le workflow, ainsi que les variables `ACR_NAME` et `ACR_LOGIN_SERVER`.
+Le workflow `.github/workflows/quality.yml` publie uniquement `ibee-backend` et `ibee-frontend` dans ACR, puis met à jour uniquement ces deux Azure Container Apps. Grafana, Prometheus et PostgreSQL ne sont ni reconstruits ni modifiés par le pipeline. Configurez dans GitHub les secrets OIDC Azure déjà listés dans le workflow, ainsi que les variables `ACR_NAME`, `ACR_LOGIN_SERVER` et `AZURE_RESOURCE_GROUP`.
 
 ## Déploiement initial
 

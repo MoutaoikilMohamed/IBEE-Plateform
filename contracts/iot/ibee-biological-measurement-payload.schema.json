@@ -32,6 +32,18 @@
       "minimum": 0,
       "description": "Poids observé de la ruche en kilogrammes, lorsque l'équipement le fournit."
     },
+    "gps_lat": {
+      "type": ["number", "null"],
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Latitude de la ruche ou de la passerelle ChirpStack lorsque le GPS de la ruche est indisponible."
+    },
+    "gps_lng": {
+      "type": ["number", "null"],
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Longitude de la ruche ou de la passerelle ChirpStack lorsque le GPS de la ruche est indisponible."
+    },
     "battery_v": {
       "type": ["number", "null"],
       "minimum": 0,

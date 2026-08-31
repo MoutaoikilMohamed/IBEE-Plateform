@@ -17,18 +17,58 @@ from app.models.models import Device, Hive, Measurement
 from app.services.operational_ingestion_service import OperationalIngestionService
 
 
+def _coordinate(value: Any, minimum: float, maximum: float) -> float | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        coordinate = float(value)
+    except (TypeError, ValueError):
+        return None
+    return coordinate if minimum <= coordinate <= maximum else None
+
+
+def _chirpstack_coordinates(payload: dict[str, Any], decoded: dict[str, Any]) -> tuple[float | None, float | None]:
+    """Prefer validated hive GPS coordinates, then ChirpStack receiver location."""
+    if decoded.get("gpsValid") is True:
+        latitude = _coordinate(decoded.get("latitude"), -90, 90)
+        longitude = _coordinate(decoded.get("longitude"), -180, 180)
+        if latitude is not None and longitude is not None:
+            return latitude, longitude
+
+    latitude = _coordinate(decoded.get("gps_lat"), -90, 90)
+    longitude = _coordinate(decoded.get("gps_lng"), -180, 180)
+    if latitude is not None and longitude is not None:
+        return latitude, longitude
+
+    rx_info = payload.get("rxInfo")
+    if not isinstance(rx_info, list):
+        return None, None
+    for receiver in rx_info:
+        location = receiver.get("location") if isinstance(receiver, dict) else None
+        if not isinstance(location, dict):
+            continue
+        latitude = _coordinate(location.get("latitude"), -90, 90)
+        longitude = _coordinate(location.get("longitude"), -180, 180)
+        if latitude is not None and longitude is not None:
+            return latitude, longitude
+    return None, None
+
+
 def _normalize_biological_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Map the exact ChirpStack decoder object to the local measurement contract."""
     decoded = payload.get("object")
     if not isinstance(decoded, dict):
         return {}
+    latitude, longitude = _chirpstack_coordinates(payload, decoded)
     if decoded.get("payload_version") == "1.0.0":
-        return decoded
+        return {**decoded, "gps_lat": latitude, "gps_lng": longitude}
     return {
         "payload_version": "1.0.0",
         "temperature_c": decoded.get("temperature"),
         "humidity_pct": decoded.get("humidity"),
         "weight_kg": decoded.get("weightKg"),
+        "gps_lat": latitude,
+        "gps_lng": longitude,
         "battery_v": None,
         "door_open": bool(decoded.get("door")) if decoded.get("door") is not None else None,
         "sound_level": decoded.get("micAnalog"),
@@ -107,6 +147,8 @@ async def _persist_biological_uplink(envelope: RawIoTEnvelope, session: AsyncSes
         temperature_c=measurements.temperature_c,
         humidity_pct=measurements.humidity_pct,
         weight_kg=measurements.weight_kg,
+        gps_lat=measurements.gps_lat,
+        gps_lng=measurements.gps_lng,
         battery_v=measurements.battery_v,
         door_open=measurements.door_open,
         sound_level=int(round(measurements.sound_level)) if measurements.sound_level is not None else None,
@@ -122,6 +164,8 @@ async def _persist_biological_uplink(envelope: RawIoTEnvelope, session: AsyncSes
         "temperature_c": measurement.temperature_c,
         "humidity_pct": measurement.humidity_pct,
         "weight_kg": measurement.weight_kg,
+        "gps_lat": measurement.gps_lat,
+        "gps_lng": measurement.gps_lng,
         "battery_v": measurement.battery_v,
         "sound_level": measurement.sound_level,
         "door_open": measurement.door_open,
